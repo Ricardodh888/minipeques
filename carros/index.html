@@ -369,6 +369,7 @@ $("cars").addEventListener("click",e=>{const el=e.target.closest("[data-act]");i
   if(a==="delCarNo"){confirmDel=null;render()}
   if(a==="delCarYes"){confirmDel=null;CARS=CARS.filter(c=>c.id!==id);ITEMS=ITEMS.filter(i=>i.carro!==id);call("delCar",id)}});
 $("cars").addEventListener("change",e=>{const el=e.target;if(!el.dataset.act||String(el.dataset.id).startsWith("tmp"))return;
+  if(el.type==="date"&&el.value&&!/^20\d\d-/.test(el.value))return; // mientras se escribe el año (ej. 0002, 1902) no guardar
   if(el.dataset.act==="toggle"){const it=ITEMS.find(i=>i.id===el.dataset.id);if(!it)return;it.hecho=el.checked;const car=CARS.find(c=>c.id===it.carro);if(!it.hecho&&car)car.listo=false;call("setItem",it.id,it.hecho)}
   if(el.dataset.act==="resp"){const it=ITEMS.find(i=>i.id===el.dataset.id);if(!it)return;it.responsable=el.value;call("setResp",it.id,el.value)}
   const car=CARS.find(c=>c.id===el.dataset.id),k=el.dataset.k;
