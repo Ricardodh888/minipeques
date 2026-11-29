@@ -65,6 +65,27 @@ details.panel summary small{font-family:var(--body);font-size:13px;color:var(--m
 .res h5{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:10px 0 4px;font-weight:600}.res ul{margin:0;padding-left:20px}.res li{padding:2px 0;overflow-wrap:anywhere}
 .res .ok-line{color:var(--ok);font-weight:600;font-size:14px}
 .summary b{font-family:var(--display);font-size:24px;color:var(--ink);display:block;line-height:1}
+.sem{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.sem::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor}
+.sem.verde{background:#e3f4e8;color:#1d7a3e}.sem.amarillo{background:#fbf3d0;color:#8a6a00}.sem.naranja{background:#fde6d2;color:#b4570c}.sem.rojo{background:#fbe1df;color:#b3261e}.sem.gris{background:var(--bg);color:var(--muted)}.sem.vendido{background:var(--ok-bg);color:var(--ok)}
+@media (prefers-color-scheme:dark){.sem.verde{background:#15301f;color:#6fd294}.sem.amarillo{background:#332b0c;color:#e8c95a}.sem.naranja{background:#33240f;color:#f0a35e}.sem.rojo{background:#3a1715;color:#f2867e}}
+.head-tags{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.info{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.info h4{font-family:var(--display);font-size:19px;font-weight:600;margin:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.fld input,.fld select{width:100%}
+input[type=date],input[type=number]{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink);font-size:16px;min-height:44px;width:100%}
+.etapas{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.etapas li{display:grid;grid-template-columns:22px minmax(0,1fr) 150px;gap:8px;align-items:center;font-size:15px;padding:3px 0}
+.etapas li .dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);justify-self:center}
+.etapas li.hecha .dot{background:var(--accent);border-color:var(--accent)}.etapas li.actual .dot{background:var(--warn);border-color:var(--warn)}
+.etapas li.actual span.lbl{font-weight:600}.etapas li.pasada .dot{background:var(--danger);border-color:var(--danger)}.etapas li input{min-height:36px;padding:4px 8px;font-size:14px}
+.tram td input,.tram td select{min-height:36px;padding:4px 6px;font-size:14px;width:100%}
+.num{font-family:var(--display);font-size:22px;color:var(--ink);font-weight:600}
+.note{font-size:13px;color:var(--muted);margin:0}
+.urg .car{border-left-width:6px}.urg .car.rojo{border-left-color:#b3261e}.urg .car.naranja{border-left-color:#d9822b}.urg .car.amarillo{border-left-color:#d4b12a}.urg .car.verde{border-left-color:#1d7a3e}
+.urg .line{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <form class="panel" id="login" hidden>
@@ -75,13 +96,16 @@ details.panel summary small{font-family:var(--body);font-size:13px;color:var(--m
 </form>
 <div class="wrap" id="app" hidden>
   <div class="who"><span id="who"></span><button class="ghost" type="button" id="logout">Cerrar sesión</button></div>
-  <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="carros" aria-selected="true">Carros</button><button type="button" role="tab" data-tab="resumen" aria-selected="false">Resumen de lo que falta</button></div>
+  <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="carros" aria-selected="true">Carros</button><button type="button" role="tab" data-tab="urgencia" aria-selected="false">Prioridades</button><button type="button" role="tab" data-tab="resumen" aria-selected="false">Resumen de lo que falta</button></div>
+  <div id="tabUrgencia" hidden><div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="sub" style="margin:0" id="urgInfo"></p><button type="button" id="urgCopy">Copiar para WhatsApp</button></div>
+    <p class="note" style="margin-bottom:10px">Carros sin vender, del que lleva más tiempo desde la compra al que lleva menos. Meta: vender en 3 meses. 🟢 hasta 2.7 meses · 🟡 de 2.7 a 3 · 🟠 al cumplir 3 meses · 🔴 pasados los 3 meses.</p><section class="panel" id="etapaRes" style="margin-bottom:12px"></section><div class="res urg" id="urg"></div></div>
   <div id="tabResumen" hidden><div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="sub" style="margin:0" id="resInfo"></p><button type="button" id="resCopy">Copiar resumen</button></div><div class="res" id="res"></div></div>
   <div id="tabCarros" style="display:flex;flex-direction:column;gap:16px">
-  <header><h1>Control de Carros</h1><p class="sub">Partes y tareas que faltan por carro, con su responsable, y revisión final antes de vender. Se actualiza solo cada 15 segundos.</p></header>
+  <header><h1>Control de Carros</h1><p class="sub">Fecha de compra y semáforo de 3 meses, etapas, trámites, precio y venta, más partes y tareas por carro. Se actualiza solo cada 15 segundos.</p></header>
   <section class="panel"><h2 style="font-size:20px">Agregar carro</h2>
     <form class="row" id="carForm"><input type="text" id="carName" placeholder="Carro (ej. Toyota Corolla 2015)" aria-label="Carro" required>
-      <input type="text" id="carPlate" placeholder="Placa o VIN (opcional)" aria-label="Placa o VIN"><button class="primary" type="submit">Agregar</button></form>
+      <input type="text" id="carPlate" placeholder="Placa o VIN (opcional)" aria-label="Placa o VIN">
+      <label class="fld" style="flex:0 1 170px">Fecha de compra<input type="date" id="carBuy"></label><button class="primary" type="submit">Agregar</button></form>
     <p class="msg" id="carMsg" aria-live="polite"></p></section>
   <details class="panel"><summary>Lista de revisión para venta <small id="chkCount"></small></summary>
     <p class="sub" style="margin:0">Estas casillas aparecen en todos los carros.</p><ul class="chklist" id="chkList"></ul>
@@ -90,7 +114,7 @@ details.panel summary small{font-family:var(--body);font-size:13px;color:var(--m
     <p class="sub" style="margin:0">Estos nombres salen en el desplegable de cada tarea.</p><ul class="chklist" id="respList"></ul>
     <form class="row" id="respForm"><input type="text" id="respIn" placeholder="Nuevo responsable (ej. Carlos)" aria-label="Nuevo responsable" required><button class="primary" type="submit">Agregar</button></form></details>
   <div class="summary" id="summary"></div>
-  <div class="filters" role="group" aria-label="Filtrar carros"><button type="button" data-f="todos" aria-pressed="true">Todos</button><button type="button" data-f="proceso" aria-pressed="false">En proceso</button><button type="button" data-f="listos" aria-pressed="false">Listos para vender</button></div>
+  <div class="filters" role="group" aria-label="Filtrar carros"><button type="button" data-f="todos" aria-pressed="true">Todos</button><button type="button" data-f="proceso" aria-pressed="false">En proceso</button><button type="button" data-f="listos" aria-pressed="false">Listos para vender</button><button type="button" data-f="vendidos" aria-pressed="false">Vendidos</button></div>
   <div class="cars" id="cars"><p class="empty">Cargando carros…</p></div>
   </div>
 </div>
@@ -101,6 +125,40 @@ const $=id=>document.getElementById(id);
 let CHECKS=[],CARS=[],ITEMS=[],RESP=[],confirmResp=null,filter="todos",open=new Set(),confirmDel=null,confirmChk=null,busy=0,loaded=false,queue=Promise.resolve();
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fecha=t=>t?new Date(t).toLocaleDateString("es-SV",{day:"numeric",month:"short",year:"numeric"}):"";
+const DAY=864e5;
+// Etapas y días máximos (ideal). Si se pasa, la etapa sale en rojo.
+const ETAPAS=[["transito","En tránsito"],["aduana","Aduana"],["reparacion","Reparación"],["placas","Trámite de placas"],["venta","Venta"],["vendido","Vendido"]];
+const LIMITE={transito:40,aduana:9,reparacion:18,placas:10,venta:19};
+const ETAPA_VIEJA={comprado:"transito",taller:"reparacion",pintura:"reparacion",gases:"placas",experticia:"placas",publicado:"venta"};
+const ETQ=Object.fromEntries(ETAPAS);
+const TRAM=[["gases","Emisión de gases"],["experticia","Experticia"],["placas","Placas"]];
+const TEST=[["pendiente","Pendiente"],["cita","Cita hecha"],["listo","Listo"]];
+// Semáforo (días desde la compra). 3 meses ≈ 91 días; 2.7 meses ≈ 82 días; naranja = la semana en que se cumplen los 3 meses.
+const S_AMARILLO=82,S_NARANJA=91,S_ROJO=98;
+const toInp=t=>{if(!t)return "";const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const fromInp=s=>{if(!s)return null;const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d,12).getTime()};
+const hoy=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate(),12).getTime()};
+const ndias=(a,b)=>Math.max(0,Math.round(((b||hoy())-a)/DAY));
+const money=n=>n==null||n===""?"—":"$"+Number(n).toLocaleString("en-US",{maximumFractionDigits:2});
+const vendido=c=>c.etapa==="vendido";
+const diasCompra=c=>c.compra?ndias(c.compra,vendido(c)?c.ventaFecha:null):null;
+function sem(c){if(vendido(c))return {c:"vendido",t:"Vendido",e:"✅"};const d=diasCompra(c);
+  if(d==null)return {c:"gris",t:"Sin fecha de compra",e:"⚪"};
+  if(d<S_AMARILLO)return {c:"verde",t:"A tiempo",e:"🟢"};if(d<S_NARANJA)return {c:"amarillo",t:"Cerca de 3 meses",e:"🟡"};
+  if(d<S_ROJO)return {c:"naranja",t:"Cumplió 3 meses",e:"🟠"};return {c:"rojo",t:"Pasó de 3 meses",e:"🔴"};}
+const semTag=c=>{const s=sem(c),d=diasCompra(c);return `<span class="sem ${s.c}">${d==null?s.t:`${d} día${d===1?"":"s"}`+(vendido(c)?" hasta venderse":"")}</span>`};
+const inicio=(c,k)=>(c.etapas||{})[k]||(k==="transito"?c.compra:null);
+// Días en cada etapa: desde que entró hasta que entró a la siguiente (o hasta hoy si es la actual).
+function tiempos(c){const ix=ETAPAS.findIndex(e=>e[0]===c.etapa),out={};
+  ETAPAS.forEach(([k],i)=>{if(k==="vendido"||i>ix)return;const a=inicio(c,k);if(!a)return;let b=null;
+    for(let j=i+1;j<=ix;j++){const n=ETAPAS[j][0]==="vendido"?(c.ventaFecha||inicio(c,"vendido")):inicio(c,ETAPAS[j][0]);if(n){b=n;break}}
+    if(!b&&i!==ix)return;const d=ndias(a,b);out[k]={dias:d,actual:i===ix,pasado:d>LIMITE[k],extra:Math.max(0,d-LIMITE[k])}});return out}
+function diasEtapa(c){const t=tiempos(c)[c.etapa];return t?t.dias:null}
+const etapaPasada=c=>{const t=tiempos(c)[c.etapa];return !!(t&&t.pasado)};
+const etapaTag=c=>{if(vendido(c))return esc(ETQ[c.etapa]);const de=diasEtapa(c),L=LIMITE[c.etapa];return `${esc(ETQ[c.etapa])}${de!=null?` <span class="sem ${de>L?"rojo":"gris"}" style="font-size:11px">${de} de ${L} d</span>`:""}`};
+const ganancia=(precio,c)=>precio!=null&&c.costo!=null?precio-c.costo:null;
+function tramInfo(c){const t=c.tramites||{};const citas=TRAM.map(([k])=>t[k]&&t[k].cita).filter(Boolean);
+  const placasListas=(t.placas||{}).estado==="listo";if(!citas.length||placasListas)return null;const p=Math.min(...citas);return {desde:p+10*DAY,hasta:p+15*DAY}}
 let CRED=null;try{CRED=JSON.parse(localStorage.getItem("cc_cred")||"null")}catch(e){}
 async function api(fn,args,cred){const c=cred||CRED||{};
   const r=await fetch(API,{method:"POST",body:JSON.stringify({u:c.u,p:c.p,fn,args:args||[]}),credentials:"omit",redirect:"follow"});
@@ -116,7 +174,7 @@ $("login").addEventListener("submit",async e=>{e.preventDefault();const c={u:$("
 $("logout").addEventListener("click",()=>showLogin());
 function stats(car){const it=ITEMS.filter(i=>i.carro===car.id);const done=it.filter(i=>i.hecho).length;const rev=car.rev||{};
   return {it,done,total:it.length,faltan:it.length-done,revOk:CHECKS.every(([k])=>rev[k])};}
-function apply(d){CARS=d.carros;ITEMS=d.items;CHECKS=d.checks.map(c=>[c.k,c.label]);RESP=d.responsables||[];loaded=true;renderChecks();renderResp();render();}
+function apply(d){CARS=d.carros.map(c=>{const e=ETAPA_VIEJA[c.etapa]||c.etapa,et={};Object.entries(c.etapas||{}).forEach(([k,v])=>{const n=ETAPA_VIEJA[k]||k;if(!et[n]||v<et[n])et[n]=v});return {...c,etapa:ETQ[e]?e:"transito",etapas:et}});ITEMS=d.items;CHECKS=d.checks.map(c=>[c.k,c.label]);RESP=d.responsables||[];loaded=true;renderChecks();renderResp();render();}
 function msg(t,err){const m=$("carMsg");m.className="msg"+(err?" err":"");m.textContent=t||"";}
 function load(){if(busy||!CRED)return;api("getData").then(d=>{if(!busy)apply(d)}).catch(()=>{if(!loaded)$("cars").innerHTML='<p class="empty">No se pudieron cargar los carros. Revisa tu internet y recarga la página.</p>'});}
 function call(fn,...a){busy++;msg("Guardando…");render();renderChecks();renderResp();
@@ -126,7 +184,40 @@ const respOpts=(sel)=>{const names=RESP.slice();if(sel&&!names.includes(sel))nam
 const respTag=i=>i.responsable?` <span class="who-tag">${esc(i.responsable)}</span>`:"";
 function faltas(car){const it=ITEMS.filter(i=>i.carro===car.id&&!i.hecho).sort((a,b)=>(a.creado||0)-(b.creado||0));const rev=car.rev||{};
   return {partes:it.filter(i=>i.tipo!=="tarea"),tareas:it.filter(i=>i.tipo==="tarea"),revs:CHECKS.filter(([k])=>!rev[k]).map(c=>c[1])};}
-function renderResumen(){if(!loaded)return;const pend=CARS.filter(c=>!c.listo).sort((a,b)=>(b.creado||0)-(a.creado||0)),listos=CARS.length-pend.length;
+function urgList(){return CARS.filter(c=>!vendido(c)).sort((a,b)=>{const x=diasCompra(a),y=diasCompra(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return y-x})}
+function tramTexto(c){const t=c.tramites||{};return TRAM.map(([k,l])=>{const v=t[k]||{};const e=(TEST.find(x=>x[0]===v.estado)||TEST[0])[1];return `${l}: ${e}${v.cita&&v.estado!=="listo"?" ("+fecha(v.cita)+")":""}`})}
+function resumenEtapas(){return ETAPAS.filter(e=>e[0]!=="vendido").map(([k,l])=>{const T=CARS.map(c=>({c,t:tiempos(c)[k]})).filter(x=>x.t);
+  const fin=T.filter(x=>!x.t.actual);const prom=fin.length?Math.round(fin.reduce((a,x)=>a+x.t.dias,0)/fin.length):null;
+  return {k,l,ideal:LIMITE[k],prom,n:fin.length,pasados:T.filter(x=>x.t.pasado).length,ahora:T.filter(x=>x.t.actual&&x.t.pasado).map(x=>x.c),extra:T.reduce((a,x)=>a+x.t.extra,0)}})}
+function renderEtapas(){const R=resumenEtapas();const peor=R.slice().sort((a,b)=>b.extra-a.extra)[0];
+  $("etapaRes").innerHTML=`<h2 style="font-size:20px">Tiempo por etapa vs. ideal</h2>
+  <p class="note">${peor&&peor.extra>0?`Donde más se pasan: <b style="color:var(--danger)">${esc(peor.l)}</b> (${peor.extra} días de más en total).`:"Ninguna etapa se ha pasado del tiempo ideal."}</p>
+  <div class="tbl"><table><thead><tr><th>Etapa</th><th>Ideal</th><th>Promedio real</th><th>Se pasaron</th><th>Días de más</th><th>Pasados ahora</th></tr></thead><tbody>
+  ${R.map(r=>`<tr><td>${esc(r.l)}</td><td>${r.ideal} d</td><td>${r.prom==null?"—":`<span class="sem ${r.prom>r.ideal?"rojo":"verde"}">${r.prom} d</span>`}${r.n?` <span class="note" style="display:inline">(${r.n} carro${r.n===1?"":"s"})</span>`:""}</td>
+    <td>${r.pasados}</td><td>${r.extra?`<b style="color:var(--danger)">+${r.extra}</b>`:"0"}</td><td>${r.ahora.length?r.ahora.map(c=>esc(c.nombre)).join(", "):"—"}</td></tr>`).join("")}</tbody></table></div>
+  <p class="note">Promedio real: carros que ya terminaron esa etapa. "Se pasaron" incluye a los que están en ella ahora.</p>`}
+function renderUrg(){if(!loaded)return;renderEtapas();const list=urgList();const cnt=k=>list.filter(c=>sem(c).c===k).length;
+  $("urgInfo").textContent=list.length?`${list.length} sin vender · 🔴 ${cnt("rojo")} · 🟠 ${cnt("naranja")} · 🟡 ${cnt("amarillo")} · 🟢 ${cnt("verde")}${cnt("gris")?` · ⚪ ${cnt("gris")} sin fecha`:""}`:"";
+  $("urg").innerHTML=list.length?list.map(car=>{const s=sem(car),f=faltas(car),de=diasEtapa(car),ti=tramInfo(car);const n=f.partes.length+f.tareas.length+f.revs.length;const g=ganancia(car.precioEsperado,car);
+    const li=i=>`<li>${esc(i.parte)}${i.pendiente?` — ${esc(i.pendiente)}`:""}${respTag(i)}</li>`;
+    return `<article class="car ${s.c}"><div class="row" style="justify-content:space-between"><h3>${esc(car.nombre)}</h3>${semTag(car)}</div>
+    <p class="meta">${car.placa?esc(car.placa)+" · ":""}${car.compra?"Comprado "+fecha(car.compra):"Falta poner la fecha de compra"}</p>
+    <div class="line"><b>Etapa:</b> ${etapaTag(car)}${etapaPasada(car)?` <span class="note" style="color:var(--danger)">se pasó ${de-LIMITE[car.etapa]} día${de-LIMITE[car.etapa]===1?"":"s"} del ideal</span>`:""}</div>
+    <div class="line note">${tramTexto(car).map(esc).join(" · ")}${ti?` · placas estimadas entre ${fecha(ti.desde)} y ${fecha(ti.hasta)}`:""}</div>
+    ${car.precioEsperado!=null?`<div class="line note">Precio esperado ${money(car.precioEsperado)}${g!=null?` · ganancia estimada ${money(g)}`:""}</div>`:""}
+    ${f.partes.length?`<h5>Partes (${f.partes.length})</h5><ul>${f.partes.map(li).join("")}</ul>`:""}
+    ${f.tareas.length?`<h5>Tareas (${f.tareas.length})</h5><ul>${f.tareas.map(li).join("")}</ul>`:""}
+    ${f.revs.length?`<h5>Revisión para venta (${f.revs.length})</h5><ul>${f.revs.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>`:""}
+    ${n?"":`<p class="ok-line">Sin pendientes de taller ni revisión.</p>`}</article>`}).join(""):'<p class="empty">No hay carros sin vender.</p>';}
+function urgTexto(){const list=urgList();if(!list.length)return "No hay carros sin vender.";
+  return `*Prioridades de carros — ${fecha(Date.now())}*\n\n`+list.map((car,ix)=>{const s=sem(car),d=diasCompra(car),f=faltas(car),de=diasEtapa(car),ti=tramInfo(car);
+  const L=[`${ix+1}. ${s.e} *${car.nombre}*${car.placa?" ("+car.placa+")":""} — ${d==null?"sin fecha de compra":d+" días desde la compra"}`,
+    `Etapa: ${ETQ[car.etapa]}${de!=null?" ("+de+" de "+LIMITE[car.etapa]+" días"+(etapaPasada(car)?" 🔴 pasado":"")+")":""}`,...tramTexto(car).map(x=>"- "+x)];
+  if(ti)L.push(`Placas estimadas: ${fecha(ti.desde)} a ${fecha(ti.hasta)}`);
+  const falt=[...f.partes,...f.tareas].map(i=>"- "+i.parte+(i.pendiente?": "+i.pendiente:"")+(i.responsable?" ("+i.responsable+")":"")).concat(f.revs.map(r=>"- Revisión: "+r));
+  if(falt.length)L.push("Falta:",...falt);return L.join("\n")}).join("\n\n")+"\n\n*Etapas pasadas del ideal:*\n"+(resumenEtapas().filter(r=>r.extra>0).sort((a,b)=>b.extra-a.extra).map(r=>`- ${r.l}: +${r.extra} días (${r.pasados} carro${r.pasados===1?"":"s"})`).join("\n")||"Ninguna")}
+$("urgCopy").addEventListener("click",async()=>{const b=$("urgCopy");try{await navigator.clipboard.writeText(urgTexto());b.textContent="¡Copiado!"}catch(e){b.textContent="No se pudo copiar"}setTimeout(()=>b.textContent="Copiar para WhatsApp",2000)});
+function renderResumen(){if(!loaded)return;renderUrg();const pend=CARS.filter(c=>!c.listo&&!vendido(c)).sort((a,b)=>(b.creado||0)-(a.creado||0)),listos=CARS.length-pend.length;
   $("resInfo").textContent=`${pend.length} carro${pend.length===1?"":"s"} en proceso · ${listos} listo${listos===1?"":"s"} para vender`;
   const li=i=>`<li>${esc(i.parte)}${i.pendiente?` — ${esc(i.pendiente)}`:""}${respTag(i)}</li>`;
   $("res").innerHTML=pend.length?pend.map(car=>{const f=faltas(car);const n=f.partes.length+f.tareas.length+f.revs.length;
@@ -135,31 +226,72 @@ function renderResumen(){if(!loaded)return;const pend=CARS.filter(c=>!c.listo).s
     ${f.tareas.length?`<h5>Tareas (${f.tareas.length})</h5><ul>${f.tareas.map(li).join("")}</ul>`:""}
     ${f.revs.length?`<h5>Revisión para venta (${f.revs.length})</h5><ul>${f.revs.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>`:""}
     ${n?"":`<p class="ok-line">Todo completo: ya se puede marcar listo para vender.</p>`}</article>`}).join(""):'<p class="empty">No hay carros en proceso.</p>';}
-function resumenTexto(){return CARS.filter(c=>!c.listo).map(car=>{const f=faltas(car);const L=[`*${car.nombre}*${car.placa?" ("+car.placa+")":""}`];
+function resumenTexto(){return CARS.filter(c=>!c.listo&&!vendido(c)).map(car=>{const f=faltas(car);const L=[`*${car.nombre}*${car.placa?" ("+car.placa+")":""}`];
   if(f.partes.length)L.push("Partes:",...f.partes.map(i=>"- "+i.parte+(i.pendiente?": "+i.pendiente:"")));
   if(f.tareas.length)L.push("Tareas:",...f.tareas.map(i=>"- "+i.parte+(i.pendiente?": "+i.pendiente:"")+(i.responsable?" ("+i.responsable+")":"")));
   if(f.revs.length)L.push("Revisión:",...f.revs.map(r=>"- "+r));
   if(L.length===1)L.push("Todo completo");return L.join("\n")}).join("\n\n")||"No hay carros en proceso.";}
 document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
-  const r=b.dataset.tab==="resumen";$("tabResumen").hidden=!r;$("tabCarros").hidden=r;renderResumen()});
+  const t=b.dataset.tab;$("tabResumen").hidden=t!=="resumen";$("tabUrgencia").hidden=t!=="urgencia";$("tabCarros").hidden=t!=="carros";renderResumen()});
 $("resCopy").addEventListener("click",async()=>{const b=$("resCopy");try{await navigator.clipboard.writeText(resumenTexto());b.textContent="¡Copiado!"}catch(e){b.textContent="No se pudo copiar"}setTimeout(()=>b.textContent="Copiar resumen",2000)});
 function render(){renderResumen();const box=$("cars");const keep={};const act=document.activeElement;let focus=null;
   box.querySelectorAll('form[data-form="item"]').forEach(f=>{keep[f.dataset.id+"|"+f.dataset.tipo]=[f.parte.value,f.pendiente.value,f.responsable?f.responsable.value:""];if(f.contains(act))focus=[f.dataset.id,f.dataset.tipo,act.name]});
+  const keepF={};let focusK=null;box.querySelectorAll("[data-keep]").forEach(el=>{if(el.value!==el.defaultValue)keepF[el.dataset.keep]=el.value;if(el===act)focusK=el.dataset.keep});
   draw(box);
   box.querySelectorAll('form[data-form="item"]').forEach(f=>{const k=keep[f.dataset.id+"|"+f.dataset.tipo];if(k){f.parte.value=k[0];f.pendiente.value=k[1];if(f.responsable)f.responsable.value=k[2]}});
+  box.querySelectorAll("[data-keep]").forEach(el=>{const k=keepF[el.dataset.keep];if(k!==undefined)el.value=k});
+  if(focusK){const el=box.querySelector(`[data-keep="${focusK}"]`);if(el)el.focus()}
   if(focus){const el=box.querySelector(`form[data-id="${focus[0]}"][data-tipo="${focus[1]}"] [name="${focus[2]}"]`);if(el)el.focus()}}
+function infoBlock(car){const id=car.id,et=car.etapas||{},t=car.tramites||{},d=diasCompra(car),s=sem(car),de=diasEtapa(car),ti=tramInfo(car),V=vendido(car);
+  const ix=ETAPAS.findIndex(e=>e[0]===car.etapa);const gE=ganancia(car.precioEsperado,car),gR=ganancia(car.ventaPrecio,car);
+  const kp=k=>`data-keep="${id}|${k}"`;
+  const tp=tiempos(car);
+  const etapaRows=ETAPAS.filter(e=>e[0]!=="vendido").map(([k,l],i)=>{const f=inicio(car,k),T=tp[k];const cls=(i<ix||V?"hecha":i===ix?"actual":"")+(T&&T.pasado?" pasada":"");
+    return `<li class="${cls}"><span class="dot"></span><span class="lbl">${esc(l)} <span class="note" style="display:inline">· ideal ${LIMITE[k]} d</span>${T?` <span class="sem ${T.pasado?"rojo":"verde"}" style="font-size:11px">${T.dias} d${T.pasado?` (+${T.extra})`:""}</span>`:""}</span>
+    <input type="date" ${k==="transito"?`data-act="cf" data-k="compra" ${kp("compra2")}`:`data-act="etapaFecha" data-k="${k}" ${kp("e_"+k)}`} data-id="${id}" value="${toInp(f)}" aria-label="Fecha de entrada a ${esc(l)}"></li>`}).join("");
+  const tramRows=TRAM.map(([k,l])=>{const v=t[k]||{};return `<tr><td>${esc(l)}</td>
+    <td><input type="date" data-act="tramCita" data-id="${id}" data-k="${k}" ${kp("tc_"+k)} value="${toInp(v.cita)}" aria-label="Fecha de cita de ${esc(l)}"></td>
+    <td><select data-act="tramEst" data-id="${id}" data-k="${k}" aria-label="Estado de ${esc(l)}">${TEST.map(([a,b])=>`<option value="${a}" ${(v.estado||"pendiente")===a?"selected":""}>${b}</option>`).join("")}</select></td></tr>`}).join("");
+  return `<section class="info" aria-label="Seguimiento del carro">
+    <h4>Compra y tiempo</h4>
+    <div class="grid2"><label class="fld">Fecha de compra<input type="date" data-act="cf" data-id="${id}" data-k="compra" ${kp("compra")} value="${toInp(car.compra)}"></label>
+      <div class="fld">${V?"Tiempo hasta venderse":"Días sin vender"}<span class="num">${d==null?"—":d}</span><span class="sem ${s.c}" style="align-self:flex-start">${s.t}</span></div></div>
+    ${d==null?`<p class="note">Pon la fecha de compra para ver el semáforo de 3 meses.</p>`:V?"":`<p class="note">Meta: venderlo antes del ${fecha(car.compra+S_NARANJA*DAY)} (3 meses).</p>`}
+  </section>
+  <section class="info" aria-label="Etapas"><h4>Etapas del proceso</h4>
+    <label class="fld">Etapa actual<select data-act="etapa" data-id="${id}" ${V?"disabled":""}>${ETAPAS.filter(e=>e[0]!=="vendido"||V).map(([k,l])=>`<option value="${k}" ${k===car.etapa?"selected":""}>${esc(l)}</option>`).join("")}</select></label>
+    ${V?`<p class="note">Vendido el ${fecha(car.ventaFecha)}.</p>`:""}
+    <ul class="etapas">${etapaRows}</ul><p class="note">La fecha es el día que el carro entró a esa etapa (tránsito empieza el día de la compra). Al cambiar la etapa actual se pone hoy si no tenía fecha. En rojo: se pasó de los días ideales.</p>
+  </section>
+  <section class="info" aria-label="Trámites"><h4>Trámites</h4>
+    <div class="tbl tram"><table><thead><tr><th>Trámite</th><th>Fecha de cita</th><th>Estado</th></tr></thead><tbody>${tramRows}</tbody></table></div>
+    <p class="note">${ti?`Placas estimadas entre el <b>${fecha(ti.desde)}</b> y el <b>${fecha(ti.hasta)}</b> (10 a 15 días desde la primera cita).`:(t.placas||{}).estado==="listo"?"Placas listas.":"Pon la fecha de la cita para calcular cuándo salen las placas (10 a 15 días)."}</p>
+  </section>
+  <section class="info" aria-label="Precio"><h4>Precio y ganancia</h4>
+    <div class="grid2"><label class="fld">Precio de venta esperado ($)<input type="number" inputmode="decimal" min="0" step="any" data-act="cf" data-id="${id}" data-k="precioEsperado" ${kp("pe")} value="${car.precioEsperado??""}"></label>
+      <label class="fld">Inversión total: compra + reparaciones ($)<input type="number" inputmode="decimal" min="0" step="any" data-act="cf" data-id="${id}" data-k="costo" ${kp("co")} value="${car.costo??""}"></label>
+      <div class="fld">Ganancia estimada<span class="num">${gE==null?"—":money(gE)}</span></div></div>
+    ${gE==null?`<p class="note">Pon el precio esperado y la inversión total para ver la ganancia estimada.</p>`:""}
+  </section>
+  <section class="info" aria-label="Cierre de venta"><h4>Cierre de venta</h4>
+    ${V?`<div class="grid2"><div class="fld">Fecha de venta<span class="num">${fecha(car.ventaFecha)}</span></div><div class="fld">Precio final<span class="num">${money(car.ventaPrecio)}</span></div><div class="fld">Ganancia real<span class="num">${gR==null?"—":money(gR)}</span></div></div>
+      <div><button data-act="desvender" data-id="${id}">Deshacer venta</button></div>`
+    :`<div class="grid2"><label class="fld">Fecha de venta<input type="date" ${kp("vf")} value="${toInp(hoy())}"></label><label class="fld">Precio final ($)<input type="number" inputmode="decimal" min="0" step="any" ${kp("vp")} value=""></label></div>
+      <div><button class="primary" data-act="vender" data-id="${id}">Registrar venta</button></div><p class="msg" id="vmsg_${id}"></p>`}
+  </section>`;}
 function draw(box){
-  const listos=CARS.filter(c=>c.listo).length;
-  $("summary").innerHTML=`<span><b>${CARS.length}</b>carros</span><span><b>${CARS.length-listos}</b>en proceso</span><span><b>${listos}</b>listos para vender</span><span><b>${ITEMS.filter(i=>!i.hecho).length}</b>pendientes</span>`;
+  const vend=CARS.filter(vendido).length,listos=CARS.filter(c=>c.listo&&!vendido(c)).length,rojos=CARS.filter(c=>sem(c).c==="rojo").length;
+  $("summary").innerHTML=`<span><b>${CARS.length-vend}</b>sin vender</span><span><b>${CARS.length-vend-listos}</b>en proceso</span><span><b>${listos}</b>listos para vender</span><span><b>${vend}</b>vendidos</span><span><b>${rojos}</b>pasados de 3 meses</span><span><b>${ITEMS.filter(i=>!i.hecho&&!vendido(CARS.find(c=>c.id===i.carro)||{})).length}</b>pendientes</span>`;
   if(!loaded)return;
-  let list=CARS.slice().sort((a,b)=>(a.listo-b.listo)||((b.creado||0)-(a.creado||0)));
-  if(filter==="proceso")list=list.filter(c=>!c.listo);if(filter==="listos")list=list.filter(c=>c.listo);
+  const ord=urgList();let list=ord.filter(c=>!c.listo).concat(ord.filter(c=>c.listo),CARS.filter(vendido).sort((a,b)=>(b.ventaFecha||0)-(a.ventaFecha||0)));
+  if(filter==="todos")list=list.filter(c=>!vendido(c));
+  if(filter==="proceso")list=list.filter(c=>!c.listo&&!vendido(c));if(filter==="listos")list=list.filter(c=>c.listo&&!vendido(c));if(filter==="vendidos")list=list.filter(vendido);
   if(!CARS.length){box.innerHTML='<p class="empty">Todavía no hay carros. Agrega el primero arriba con su nombre y placa.</p>';return}
   if(!list.length){box.innerHTML='<p class="empty">No hay carros en este filtro.</p>';return}
   box.innerHTML=list.map(car=>{
     const s=stats(car),isOpen=open.has(car.id),rev=car.rev||{};const pct=s.total?Math.round(s.done/s.total*100):0;
-    const pill=car.listo?'<span class="pill ok">Listo para vender</span>':`<span class="pill pend">${s.faltan} pendiente${s.faltan===1?"":"s"}</span>`;
+    const pill=vendido(car)?'<span class="pill ok">Vendido</span>':car.listo?'<span class="pill ok">Listo para vender</span>':`<span class="pill pend">${s.faltan} pendiente${s.faltan===1?"":"s"}</span>`;
     const tipoDe=i=>i.tipo==="tarea"?"tarea":"parte";
     const block=(tipo,titulo,col2,ph1,ph2,vacio)=>{const R=tipo==="tarea";const rows=s.it.filter(i=>tipoDe(i)===tipo).sort((a,b)=>(a.creado||0)-(b.creado||0)).map(i=>`<tr class="${i.hecho?"done":""}">
       <td class="chk"><input type="checkbox" data-act="toggle" data-id="${i.id}" ${i.hecho?"checked":""} aria-label="Marcar ${esc(i.parte)} como hecho"></td>
@@ -177,10 +309,12 @@ function draw(box){
     return `<article class="car">
       <button class="car-head" data-act="open" data-id="${car.id}" aria-expanded="${isOpen}">
         <h3>${esc(car.nombre)}</h3>${pill}
-        <span class="meta">${car.placa?esc(car.placa)+" · ":""}${s.done} de ${s.total} listos · agregado ${fecha(car.creado)}</span>
+        <span class="head-tags">${semTag(car)}<span class="meta" style="grid-column:auto">${etapaTag(car)}</span></span>
+        <span class="meta">${car.placa?esc(car.placa)+" · ":""}${s.done} de ${s.total} listos · ${car.compra?"comprado "+fecha(car.compra):"agregado "+fecha(car.creado)+" (sin fecha de compra)"}</span>
       </button>
-      <div class="bar"><i style="width:${car.listo?100:pct}%"></i></div>
+      <div class="bar"><i style="width:${car.listo||vendido(car)?100:pct}%"></i></div>
       ${isOpen?`<div class="car-body">
+        ${infoBlock(car)}
         ${block("parte","Partes","Pendientes","Parte (ej. Frenos delanteros)","Qué falta (ej. cambiar pastillas)","Sin partes anotadas.")}
         ${block("tarea","Tareas","Detalle","Tarea (ej. Pulir faros)","Detalle (opcional)","Sin tareas anotadas.")}
         <section class="review" aria-label="Revisión para venta">
@@ -212,8 +346,8 @@ $("chkList").addEventListener("click",e=>{const b=e.target.closest("button");if(
   if(b.dataset.c==="ask"){confirmChk=b.dataset.k;renderChecks()}
   if(b.dataset.c==="no"){confirmChk=null;renderChecks()}
   if(b.dataset.c==="yes"){const k=b.dataset.k;confirmChk=null;CHECKS=CHECKS.filter(c=>c[0]!==k);call("delCheck",k)}});
-$("carForm").addEventListener("submit",e=>{e.preventDefault();const nombre=$("carName").value.trim(),placa=$("carPlate").value.trim();if(!nombre)return;
-  CARS.push({id:"tmp"+Date.now(),nombre,placa,creado:Date.now(),listo:false,rev:{}});$("carName").value="";$("carPlate").value="";call("addCar",nombre,placa)});
+$("carForm").addEventListener("submit",e=>{e.preventDefault();const nombre=$("carName").value.trim(),placa=$("carPlate").value.trim(),compra=fromInp($("carBuy").value);if(!nombre)return;
+  CARS.push({id:"tmp"+Date.now(),nombre,placa,creado:Date.now(),listo:false,rev:{},compra,etapa:"transito",etapas:compra?{transito:compra}:{},tramites:{}});$("carName").value="";$("carPlate").value="";$("carBuy").value="";call("addCar",nombre,placa,compra)});
 document.querySelector(".filters").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;filter=b.dataset.f;
   document.querySelectorAll(".filters button").forEach(x=>x.setAttribute("aria-pressed",x===b));render()});
 $("cars").addEventListener("submit",e=>{const c=e.target.closest('form[data-form="chk"]');if(c){e.preventDefault();const label=c.label.value.trim();if(!label)return;c.reset();addCheck(label);return}
@@ -227,12 +361,22 @@ $("cars").addEventListener("click",e=>{const el=e.target.closest("[data-act]");i
   if(a==="delItem"){ITEMS=ITEMS.filter(i=>i.id!==id);call("delItem",id)}
   if(a==="ready"&&car){car.listo=true;car.listoFecha=Date.now();call("setListo",id,true)}
   if(a==="unready"&&car){car.listo=false;call("setListo",id,false)}
+  if(a==="vender"&&car){const f=fromInp(document.querySelector(`[data-keep="${id}|vf"]`).value),pv=document.querySelector(`[data-keep="${id}|vp"]`).value;
+    const m=$("vmsg_"+id);if(!f||pv===""){m.className="msg err";m.textContent="Pon la fecha de venta y el precio final.";return}
+    const p={etapa:"vendido",ventaFecha:f,ventaPrecio:Number(pv),etapas:{vendido:f}};Object.assign(car,p,{etapas:{...car.etapas,vendido:f}});call("setCar",id,p)}
+  if(a==="desvender"&&car){const p={etapa:"publicado",ventaFecha:null,ventaPrecio:null,etapas:{vendido:null}};Object.assign(car,p,{etapas:{...car.etapas,vendido:undefined}});call("setCar",id,p)}
   if(a==="delCar"){confirmDel=id;render()}
   if(a==="delCarNo"){confirmDel=null;render()}
   if(a==="delCarYes"){confirmDel=null;CARS=CARS.filter(c=>c.id!==id);ITEMS=ITEMS.filter(i=>i.carro!==id);call("delCar",id)}});
 $("cars").addEventListener("change",e=>{const el=e.target;if(!el.dataset.act||String(el.dataset.id).startsWith("tmp"))return;
   if(el.dataset.act==="toggle"){const it=ITEMS.find(i=>i.id===el.dataset.id);if(!it)return;it.hecho=el.checked;const car=CARS.find(c=>c.id===it.carro);if(!it.hecho&&car)car.listo=false;call("setItem",it.id,it.hecho)}
   if(el.dataset.act==="resp"){const it=ITEMS.find(i=>i.id===el.dataset.id);if(!it)return;it.responsable=el.value;call("setResp",it.id,el.value)}
+  const car=CARS.find(c=>c.id===el.dataset.id),k=el.dataset.k;
+  if(car&&el.dataset.act==="cf"){const v=el.type==="date"?fromInp(el.value):(el.value===""?null:Number(el.value));car[k]=v;call("setCar",car.id,{[k]:v})}
+  if(car&&el.dataset.act==="etapa"){const e=el.value,p={etapa:e};car.etapa=e;car.etapas={...car.etapas};if(!inicio(car,e)){car.etapas[e]=hoy();p.etapas={[e]:hoy()}}call("setCar",car.id,p)}
+  if(car&&el.dataset.act==="etapaFecha"){const v=fromInp(el.value);car.etapas={...car.etapas,[k]:v};call("setCar",car.id,{etapas:{[k]:v}})}
+  if(car&&(el.dataset.act==="tramCita"||el.dataset.act==="tramEst")){const p=el.dataset.act==="tramCita"?{cita:fromInp(el.value)}:{estado:el.value};
+    car.tramites={...car.tramites,[k]:{...(car.tramites||{})[k],...p}};call("setCar",car.id,{tramites:{[k]:p}})}
   if(el.dataset.act==="rev"){const car=CARS.find(c=>c.id===el.dataset.id);if(!car)return;const v=el.checked;car.rev={...car.rev,[el.dataset.k]:v};if(!v)car.listo=false;call("setRev",car.id,el.dataset.k,v)}});
 if(CRED)startApp();else showLogin();document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 }
