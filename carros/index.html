@@ -15,7 +15,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font
 h1{font-family:var(--display);font-weight:700;font-size:34px;margin:0;line-height:1}
 h2,h3{font-family:var(--display);font-weight:600;letter-spacing:.02em;margin:0}
 .sub{color:var(--muted);margin:4px 0 0;font-size:14px}
-button,input{font:inherit}
+button,input,select{font:inherit}
+select{border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink);font-size:16px;min-height:44px;max-width:100%}
+.row>select{flex:0 1 170px}td.resp select{min-height:36px;padding:4px 6px;font-size:14px;width:100%}
+.who-tag{display:inline-block;font-size:12px;font-weight:600;background:var(--warn-bg);color:var(--warn);border-radius:999px;padding:1px 8px;margin-left:4px}
 button{cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;font-weight:600;font-size:15px;min-height:44px}
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 button.ghost{background:none;border-color:transparent;color:var(--muted);padding:6px 10px}
@@ -75,7 +78,7 @@ details.panel summary small{font-family:var(--body);font-size:13px;color:var(--m
   <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="carros" aria-selected="true">Carros</button><button type="button" role="tab" data-tab="resumen" aria-selected="false">Resumen de lo que falta</button></div>
   <div id="tabResumen" hidden><div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="sub" style="margin:0" id="resInfo"></p><button type="button" id="resCopy">Copiar resumen</button></div><div class="res" id="res"></div></div>
   <div id="tabCarros" style="display:flex;flex-direction:column;gap:16px">
-  <header><h1>Control de Carros</h1><p class="sub">Partes que faltan por carro y revisión final antes de vender. Se actualiza solo cada 15 segundos.</p></header>
+  <header><h1>Control de Carros</h1><p class="sub">Partes y tareas que faltan por carro, con su responsable, y revisión final antes de vender. Se actualiza solo cada 15 segundos.</p></header>
   <section class="panel"><h2 style="font-size:20px">Agregar carro</h2>
     <form class="row" id="carForm"><input type="text" id="carName" placeholder="Carro (ej. Toyota Corolla 2015)" aria-label="Carro" required>
       <input type="text" id="carPlate" placeholder="Placa o VIN (opcional)" aria-label="Placa o VIN"><button class="primary" type="submit">Agregar</button></form>
@@ -83,6 +86,9 @@ details.panel summary small{font-family:var(--body);font-size:13px;color:var(--m
   <details class="panel"><summary>Lista de revisión para venta <small id="chkCount"></small></summary>
     <p class="sub" style="margin:0">Estas casillas aparecen en todos los carros.</p><ul class="chklist" id="chkList"></ul>
     <form class="row" id="chkForm"><input type="text" id="chkIn" placeholder="Nueva revisión (ej. Llantas en buen estado)" aria-label="Nueva revisión" required><button class="primary" type="submit">Agregar</button></form></details>
+  <details class="panel"><summary>Responsables <small id="respCount"></small></summary>
+    <p class="sub" style="margin:0">Estos nombres salen en el desplegable de cada tarea.</p><ul class="chklist" id="respList"></ul>
+    <form class="row" id="respForm"><input type="text" id="respIn" placeholder="Nuevo responsable (ej. Carlos)" aria-label="Nuevo responsable" required><button class="primary" type="submit">Agregar</button></form></details>
   <div class="summary" id="summary"></div>
   <div class="filters" role="group" aria-label="Filtrar carros"><button type="button" data-f="todos" aria-pressed="true">Todos</button><button type="button" data-f="proceso" aria-pressed="false">En proceso</button><button type="button" data-f="listos" aria-pressed="false">Listos para vender</button></div>
   <div class="cars" id="cars"><p class="empty">Cargando carros…</p></div>
@@ -92,7 +98,7 @@ details.panel summary small{font-family:var(--body);font-size:13px;color:var(--m
 {
 const API="https://script.google.com/macros/s/AKfycbyrO8PthBtbonz8G-YZhub0cYhVd-ut06MyvTCvd1_4b1mS8s67f83tCuFl9CoOjRug/exec";
 const $=id=>document.getElementById(id);
-let CHECKS=[],CARS=[],ITEMS=[],filter="todos",open=new Set(),confirmDel=null,confirmChk=null,busy=0,loaded=false,queue=Promise.resolve();
+let CHECKS=[],CARS=[],ITEMS=[],RESP=[],confirmResp=null,filter="todos",open=new Set(),confirmDel=null,confirmChk=null,busy=0,loaded=false,queue=Promise.resolve();
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fecha=t=>t?new Date(t).toLocaleDateString("es-SV",{day:"numeric",month:"short",year:"numeric"}):"";
 let CRED=null;try{CRED=JSON.parse(localStorage.getItem("cc_cred")||"null")}catch(e){}
@@ -110,17 +116,19 @@ $("login").addEventListener("submit",async e=>{e.preventDefault();const c={u:$("
 $("logout").addEventListener("click",()=>showLogin());
 function stats(car){const it=ITEMS.filter(i=>i.carro===car.id);const done=it.filter(i=>i.hecho).length;const rev=car.rev||{};
   return {it,done,total:it.length,faltan:it.length-done,revOk:CHECKS.every(([k])=>rev[k])};}
-function apply(d){CARS=d.carros;ITEMS=d.items;CHECKS=d.checks.map(c=>[c.k,c.label]);loaded=true;renderChecks();render();}
+function apply(d){CARS=d.carros;ITEMS=d.items;CHECKS=d.checks.map(c=>[c.k,c.label]);RESP=d.responsables||[];loaded=true;renderChecks();renderResp();render();}
 function msg(t,err){const m=$("carMsg");m.className="msg"+(err?" err":"");m.textContent=t||"";}
 function load(){if(busy||!CRED)return;api("getData").then(d=>{if(!busy)apply(d)}).catch(()=>{if(!loaded)$("cars").innerHTML='<p class="empty">No se pudieron cargar los carros. Revisa tu internet y recarga la página.</p>'});}
-function call(fn,...a){busy++;msg("Guardando…");render();renderChecks();
+function call(fn,...a){busy++;msg("Guardando…");render();renderChecks();renderResp();
   queue=queue.then(()=>api(fn,a)).then(d=>{busy--;if(!busy){apply(d);msg("Guardado.")}})
    .catch(()=>{busy--;msg("No se pudo guardar. Revisa tu internet e intenta de nuevo.",true);if(!busy)load()});}
+const respOpts=(sel)=>{const names=RESP.slice();if(sel&&!names.includes(sel))names.push(sel);return `<option value="">Sin responsable</option>`+names.map(n=>`<option value="${esc(n)}" ${n===sel?"selected":""}>${esc(n)}</option>`).join("")};
+const respTag=i=>i.responsable?` <span class="who-tag">${esc(i.responsable)}</span>`:"";
 function faltas(car){const it=ITEMS.filter(i=>i.carro===car.id&&!i.hecho).sort((a,b)=>(a.creado||0)-(b.creado||0));const rev=car.rev||{};
   return {partes:it.filter(i=>i.tipo!=="tarea"),tareas:it.filter(i=>i.tipo==="tarea"),revs:CHECKS.filter(([k])=>!rev[k]).map(c=>c[1])};}
 function renderResumen(){if(!loaded)return;const pend=CARS.filter(c=>!c.listo).sort((a,b)=>(b.creado||0)-(a.creado||0)),listos=CARS.length-pend.length;
   $("resInfo").textContent=`${pend.length} carro${pend.length===1?"":"s"} en proceso · ${listos} listo${listos===1?"":"s"} para vender`;
-  const li=i=>`<li>${esc(i.parte)}${i.pendiente?` — ${esc(i.pendiente)}`:""}</li>`;
+  const li=i=>`<li>${esc(i.parte)}${i.pendiente?` — ${esc(i.pendiente)}`:""}${respTag(i)}</li>`;
   $("res").innerHTML=pend.length?pend.map(car=>{const f=faltas(car);const n=f.partes.length+f.tareas.length+f.revs.length;
     return `<article class="car"><h3>${esc(car.nombre)}</h3><p class="meta">${car.placa?esc(car.placa)+" · ":""}${n} cosa${n===1?"":"s"} por hacer</p>
     ${f.partes.length?`<h5>Partes (${f.partes.length})</h5><ul>${f.partes.map(li).join("")}</ul>`:""}
@@ -129,7 +137,7 @@ function renderResumen(){if(!loaded)return;const pend=CARS.filter(c=>!c.listo).s
     ${n?"":`<p class="ok-line">Todo completo: ya se puede marcar listo para vender.</p>`}</article>`}).join(""):'<p class="empty">No hay carros en proceso.</p>';}
 function resumenTexto(){return CARS.filter(c=>!c.listo).map(car=>{const f=faltas(car);const L=[`*${car.nombre}*${car.placa?" ("+car.placa+")":""}`];
   if(f.partes.length)L.push("Partes:",...f.partes.map(i=>"- "+i.parte+(i.pendiente?": "+i.pendiente:"")));
-  if(f.tareas.length)L.push("Tareas:",...f.tareas.map(i=>"- "+i.parte+(i.pendiente?": "+i.pendiente:"")));
+  if(f.tareas.length)L.push("Tareas:",...f.tareas.map(i=>"- "+i.parte+(i.pendiente?": "+i.pendiente:"")+(i.responsable?" ("+i.responsable+")":"")));
   if(f.revs.length)L.push("Revisión:",...f.revs.map(r=>"- "+r));
   if(L.length===1)L.push("Todo completo");return L.join("\n")}).join("\n\n")||"No hay carros en proceso.";}
 document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
@@ -137,10 +145,10 @@ document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.cl
   const r=b.dataset.tab==="resumen";$("tabResumen").hidden=!r;$("tabCarros").hidden=r;renderResumen()});
 $("resCopy").addEventListener("click",async()=>{const b=$("resCopy");try{await navigator.clipboard.writeText(resumenTexto());b.textContent="¡Copiado!"}catch(e){b.textContent="No se pudo copiar"}setTimeout(()=>b.textContent="Copiar resumen",2000)});
 function render(){renderResumen();const box=$("cars");const keep={};const act=document.activeElement;let focus=null;
-  box.querySelectorAll('form[data-form="item"]').forEach(f=>{keep[f.dataset.id+"|"+f.dataset.tipo]=[f.parte.value,f.pendiente.value];if(f.contains(act))focus=[f.dataset.id,f.dataset.tipo,act.name]});
+  box.querySelectorAll('form[data-form="item"]').forEach(f=>{keep[f.dataset.id+"|"+f.dataset.tipo]=[f.parte.value,f.pendiente.value,f.responsable?f.responsable.value:""];if(f.contains(act))focus=[f.dataset.id,f.dataset.tipo,act.name]});
   draw(box);
-  box.querySelectorAll('form[data-form="item"]').forEach(f=>{const k=keep[f.dataset.id+"|"+f.dataset.tipo];if(k){f.parte.value=k[0];f.pendiente.value=k[1]}});
-  if(focus){const el=box.querySelector(`form[data-id="${focus[0]}"][data-tipo="${focus[1]}"] input[name="${focus[2]}"]`);if(el)el.focus()}}
+  box.querySelectorAll('form[data-form="item"]').forEach(f=>{const k=keep[f.dataset.id+"|"+f.dataset.tipo];if(k){f.parte.value=k[0];f.pendiente.value=k[1];if(f.responsable)f.responsable.value=k[2]}});
+  if(focus){const el=box.querySelector(`form[data-id="${focus[0]}"][data-tipo="${focus[1]}"] [name="${focus[2]}"]`);if(el)el.focus()}}
 function draw(box){
   const listos=CARS.filter(c=>c.listo).length;
   $("summary").innerHTML=`<span><b>${CARS.length}</b>carros</span><span><b>${CARS.length-listos}</b>en proceso</span><span><b>${listos}</b>listos para vender</span><span><b>${ITEMS.filter(i=>!i.hecho).length}</b>pendientes</span>`;
@@ -153,15 +161,16 @@ function draw(box){
     const s=stats(car),isOpen=open.has(car.id),rev=car.rev||{};const pct=s.total?Math.round(s.done/s.total*100):0;
     const pill=car.listo?'<span class="pill ok">Listo para vender</span>':`<span class="pill pend">${s.faltan} pendiente${s.faltan===1?"":"s"}</span>`;
     const tipoDe=i=>i.tipo==="tarea"?"tarea":"parte";
-    const block=(tipo,titulo,col2,ph1,ph2,vacio)=>{const rows=s.it.filter(i=>tipoDe(i)===tipo).sort((a,b)=>(a.creado||0)-(b.creado||0)).map(i=>`<tr class="${i.hecho?"done":""}">
+    const block=(tipo,titulo,col2,ph1,ph2,vacio)=>{const R=tipo==="tarea";const rows=s.it.filter(i=>tipoDe(i)===tipo).sort((a,b)=>(a.creado||0)-(b.creado||0)).map(i=>`<tr class="${i.hecho?"done":""}">
       <td class="chk"><input type="checkbox" data-act="toggle" data-id="${i.id}" ${i.hecho?"checked":""} aria-label="Marcar ${esc(i.parte)} como hecho"></td>
-      <td class="txt">${esc(i.parte)}</td><td class="txt">${esc(i.pendiente)||'<span style="color:var(--muted)">—</span>'}</td>
+      <td class="txt">${esc(i.parte)}</td><td class="txt">${esc(i.pendiente)||'<span style="color:var(--muted)">—</span>'}</td>${R?`<td class="resp"><select data-act="resp" data-id="${i.id}" aria-label="Responsable de ${esc(i.parte)}">${respOpts(i.responsable)}</select></td>`:""}
       <td class="del"><button class="ghost danger" data-act="delItem" data-id="${i.id}" aria-label="Borrar ${esc(i.parte)}">✕</button></td></tr>`).join("");
-      return `<div class="tbl"><table><thead><tr><th></th><th>${titulo}</th><th>${col2}</th><th></th></tr></thead><tbody>
-          ${rows||`<tr><td colspan="4" class="empty">${vacio}</td></tr>`}</tbody></table></div>
+      return `<div class="tbl"><table><thead><tr><th></th><th>${titulo}</th><th>${col2}</th>${R?"<th>Responsable</th>":""}<th></th></tr></thead><tbody>
+          ${rows||`<tr><td colspan="${R?5:4}" class="empty">${vacio}</td></tr>`}</tbody></table></div>
         <form class="row" data-form="item" data-id="${car.id}" data-tipo="${tipo}">
           <input type="text" name="parte" placeholder="${ph1}" aria-label="${titulo}" required>
           <input type="text" name="pendiente" placeholder="${ph2}" aria-label="${col2}">
+          ${R?`<select name="responsable" aria-label="Responsable">${respOpts("")}</select>`:""}
           <button class="primary" type="submit">Agregar</button></form>`};
     const canReady=s.revOk&&s.faltan===0;
     const del=confirmDel===car.id?`<div class="confirm">¿Borrar este carro y sus pendientes? <button class="danger" data-act="delCarYes" data-id="${car.id}">Sí, borrar</button><button data-act="delCarNo">Cancelar</button></div>`:`<button class="ghost danger" data-act="delCar" data-id="${car.id}">Borrar carro</button>`;
@@ -188,6 +197,15 @@ function draw(box){
 function renderChecks(){
   $("chkCount").textContent=`· ${CHECKS.length} revisiones`;
   $("chkList").innerHTML=CHECKS.map(([k,l])=>`<li><span>${esc(l)}</span>${confirmChk===k?`<span class="confirm">¿Quitar? <button class="danger" data-k="${k}" data-c="yes">Sí</button><button data-c="no">No</button></span>`:`<button class="ghost danger" data-k="${k}" data-c="ask" aria-label="Quitar ${esc(l)}">✕</button>`}</li>`).join("");}
+function renderResp(){
+  $("respCount").textContent=`· ${RESP.length} nombre${RESP.length===1?"":"s"}`;
+  $("respList").innerHTML=RESP.length?RESP.map((n,ix)=>`<li><span>${esc(n)}</span>${confirmResp===n?`<span class="confirm">¿Quitar? <button class="danger" data-ix="${ix}" data-c="yes">Sí</button><button data-c="no">No</button></span>`:`<button class="ghost danger" data-ix="${ix}" data-c="ask" aria-label="Quitar ${esc(n)}">✕</button>`}</li>`).join(""):'<li class="empty">No hay responsables. Agrega uno abajo.</li>';}
+$("respForm").addEventListener("submit",e=>{e.preventDefault();const n=$("respIn").value.trim();if(!n)return;$("respIn").value="";
+  if(RESP.some(x=>x.toLowerCase()===n.toLowerCase()))return;RESP.push(n);call("addResp",n)});
+$("respList").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const n=RESP[+b.dataset.ix];
+  if(b.dataset.c==="ask"){confirmResp=n;renderResp()}
+  if(b.dataset.c==="no"){confirmResp=null;renderResp()}
+  if(b.dataset.c==="yes"&&n!==undefined){confirmResp=null;RESP=RESP.filter(x=>x!==n);call("delResp",n)}});
 function addCheck(label){CHECKS.push(["tmp"+Date.now(),label]);call("addCheck",label)}
 $("chkForm").addEventListener("submit",e=>{e.preventDefault();const label=$("chkIn").value.trim();if(!label)return;$("chkIn").value="";addCheck(label)});
 $("chkList").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
@@ -200,9 +218,9 @@ document.querySelector(".filters").addEventListener("click",e=>{const b=e.target
   document.querySelectorAll(".filters button").forEach(x=>x.setAttribute("aria-pressed",x===b));render()});
 $("cars").addEventListener("submit",e=>{const c=e.target.closest('form[data-form="chk"]');if(c){e.preventDefault();const label=c.label.value.trim();if(!label)return;c.reset();addCheck(label);return}
   const f=e.target.closest('form[data-form="item"]');if(!f)return;e.preventDefault();
-  const parte=f.parte.value.trim(),pendiente=f.pendiente.value.trim();if(!parte)return;f.reset();const carro=f.dataset.id,tipo=f.dataset.tipo||"parte";
-  ITEMS.push({id:"tmp"+Date.now(),carro,parte,pendiente,tipo,hecho:false,creado:Date.now()});const car=CARS.find(x=>x.id===carro);if(car)car.listo=false;
-  call("addItem",carro,parte,pendiente,tipo);setTimeout(()=>{const nf=document.querySelector(`form[data-id="${carro}"][data-tipo="${tipo}"] input[name=parte]`);if(nf)nf.focus()},50)});
+  const parte=f.parte.value.trim(),pendiente=f.pendiente.value.trim(),responsable=f.responsable?f.responsable.value:"";if(!parte)return;f.reset();const carro=f.dataset.id,tipo=f.dataset.tipo||"parte";
+  ITEMS.push({id:"tmp"+Date.now(),carro,parte,pendiente,tipo,responsable,hecho:false,creado:Date.now()});const car=CARS.find(x=>x.id===carro);if(car)car.listo=false;
+  call("addItem",carro,parte,pendiente,tipo,responsable);setTimeout(()=>{const nf=document.querySelector(`form[data-id="${carro}"][data-tipo="${tipo}"] input[name=parte]`);if(nf)nf.focus()},50)});
 $("cars").addEventListener("click",e=>{const el=e.target.closest("[data-act]");if(!el||el.tagName==="INPUT")return;const id=el.dataset.id,a=el.dataset.act,car=CARS.find(c=>c.id===id);
   if(a==="open"){open.has(id)?open.delete(id):open.add(id);render();return}
   if(String(id).startsWith("tmp"))return;
@@ -214,6 +232,7 @@ $("cars").addEventListener("click",e=>{const el=e.target.closest("[data-act]");i
   if(a==="delCarYes"){confirmDel=null;CARS=CARS.filter(c=>c.id!==id);ITEMS=ITEMS.filter(i=>i.carro!==id);call("delCar",id)}});
 $("cars").addEventListener("change",e=>{const el=e.target;if(!el.dataset.act||String(el.dataset.id).startsWith("tmp"))return;
   if(el.dataset.act==="toggle"){const it=ITEMS.find(i=>i.id===el.dataset.id);if(!it)return;it.hecho=el.checked;const car=CARS.find(c=>c.id===it.carro);if(!it.hecho&&car)car.listo=false;call("setItem",it.id,it.hecho)}
+  if(el.dataset.act==="resp"){const it=ITEMS.find(i=>i.id===el.dataset.id);if(!it)return;it.responsable=el.value;call("setResp",it.id,el.value)}
   if(el.dataset.act==="rev"){const car=CARS.find(c=>c.id===el.dataset.id);if(!car)return;const v=el.checked;car.rev={...car.rev,[el.dataset.k]:v};if(!v)car.listo=false;call("setRev",car.id,el.dataset.k,v)}});
 if(CRED)startApp();else showLogin();document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 }
