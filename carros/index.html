@@ -157,7 +157,8 @@ function tiempos(c){const ix=ETAPAS.findIndex(e=>e[0]===c.etapa),out={};
 function diasEtapa(c){const t=tiempos(c)[c.etapa];return t?t.dias:null}
 const etapaPasada=c=>{const t=tiempos(c)[c.etapa];return !!(t&&t.pasado)};
 const etapaTag=c=>{if(vendido(c))return esc(ETQ[c.etapa]);const de=diasEtapa(c),L=LIMITE[c.etapa];return `${esc(ETQ[c.etapa])}${de!=null?` <span class="sem ${de>L?"rojo":"gris"}" style="font-size:11px">${de} de ${L} d</span>`:""}`};
-const ganancia=(precio,c)=>precio!=null&&c.costo!=null?precio-c.costo:null;
+let ADMIN=false;
+const ganancia=(precio,c)=>ADMIN&&precio!=null&&c.costo!=null?precio-c.costo:null;
 function tramInfo(c){const t=c.tramites||{};const citas=TRAM.map(([k])=>t[k]&&t[k].cita).filter(Boolean);
   const placasListas=(t.placas||{}).estado==="listo";if(!citas.length||placasListas)return null;const p=Math.min(...citas);return {desde:p+10*DAY,hasta:p+15*DAY}}
 let CRED=null;try{CRED=JSON.parse(localStorage.getItem("cc_cred")||"null")}catch(e){}
@@ -175,7 +176,7 @@ $("login").addEventListener("submit",async e=>{e.preventDefault();const c={u:$("
 $("logout").addEventListener("click",()=>showLogin());
 function stats(car){const it=ITEMS.filter(i=>i.carro===car.id);const done=it.filter(i=>i.hecho).length;const rev=car.rev||{};
   return {it,done,total:it.length,faltan:it.length-done,revOk:CHECKS.every(([k])=>rev[k])};}
-function apply(d){CARS=d.carros.map(c=>{const e=ETAPA_VIEJA[c.etapa]||c.etapa,et={};Object.entries(c.etapas||{}).forEach(([k,v])=>{const n=ETAPA_VIEJA[k]||k;if(!et[n]||v<et[n])et[n]=v});return {...c,etapa:ETQ[e]?e:"transito",etapas:et}});ITEMS=d.items;CHECKS=d.checks.map(c=>[c.k,c.label]);RESP=d.responsables||[];loaded=true;renderChecks();renderResp();render();}
+function apply(d){CARS=d.carros.map(c=>{const e=ETAPA_VIEJA[c.etapa]||c.etapa,et={};Object.entries(c.etapas||{}).forEach(([k,v])=>{const n=ETAPA_VIEJA[k]||k;if(!et[n]||v<et[n])et[n]=v});return {...c,etapa:ETQ[e]?e:"transito",etapas:et}});ITEMS=d.items;CHECKS=d.checks.map(c=>[c.k,c.label]);RESP=d.responsables||[];ADMIN=d.admin===true;loaded=true;renderChecks();renderResp();render();}
 function msg(t,err){const m=$("carMsg");m.className="msg"+(err?" err":"");m.textContent=t||"";}
 function load(){if(busy||!CRED)return;api("getData").then(d=>{if(!busy)apply(d)}).catch(()=>{if(!loaded)$("cars").innerHTML='<p class="empty">No se pudieron cargar los carros. Revisa tu internet y recarga la página.</p>'});}
 function call(fn,...a){busy++;msg("Guardando…");render();renderChecks();renderResp();
@@ -270,14 +271,14 @@ function infoBlock(car){const id=car.id,et=car.etapas||{},t=car.tramites||{},d=d
     <div class="tbl tram"><table><thead><tr><th>Trámite</th><th>Fecha de cita</th><th>Estado</th></tr></thead><tbody>${tramRows}</tbody></table></div>
     <p class="note">${ti?`Placas estimadas entre el <b>${fecha(ti.desde)}</b> y el <b>${fecha(ti.hasta)}</b> (10 a 15 días desde la primera cita).`:(t.placas||{}).estado==="listo"?"Placas listas.":"Pon la fecha de la cita para calcular cuándo salen las placas (10 a 15 días)."}</p>
   </section>
-  <section class="info" aria-label="Precio"><h4>Precio y ganancia</h4>
+  <section class="info" aria-label="Precio"><h4>${ADMIN?"Precio y ganancia":"Precio de venta"}</h4>
     <div class="grid2"><label class="fld">Precio de venta esperado ($)<input type="number" inputmode="decimal" min="0" step="any" data-act="cf" data-id="${id}" data-k="precioEsperado" ${kp("pe")} value="${car.precioEsperado??""}"></label>
-      <label class="fld">Inversión total: compra + reparaciones ($)<input type="number" inputmode="decimal" min="0" step="any" data-act="cf" data-id="${id}" data-k="costo" ${kp("co")} value="${car.costo??""}"></label>
-      <div class="fld">Ganancia estimada<span class="num">${gE==null?"—":money(gE)}</span></div></div>
-    ${gE==null?`<p class="note">Pon el precio esperado y la inversión total para ver la ganancia estimada.</p>`:""}
+      ${ADMIN?`<label class="fld">Inversión total: compra + reparaciones ($)<input type="number" inputmode="decimal" min="0" step="any" data-act="cf" data-id="${id}" data-k="costo" ${kp("co")} value="${car.costo??""}"></label>`:""}
+      ${ADMIN?`<div class="fld">Ganancia estimada<span class="num">${gE==null?"—":money(gE)}</span></div>`:""}</div>
+    ${ADMIN&&gE==null?`<p class="note">Pon el precio esperado y la inversión total para ver la ganancia estimada.</p>`:""}
   </section>
   <section class="info" aria-label="Cierre de venta"><h4>Cierre de venta</h4>
-    ${V?`<div class="grid2"><div class="fld">Fecha de venta<span class="num">${fecha(car.ventaFecha)}</span></div><div class="fld">Precio final<span class="num">${money(car.ventaPrecio)}</span></div><div class="fld">Ganancia real<span class="num">${gR==null?"—":money(gR)}</span></div></div>
+    ${V?`<div class="grid2"><div class="fld">Fecha de venta<span class="num">${fecha(car.ventaFecha)}</span></div><div class="fld">Precio final<span class="num">${money(car.ventaPrecio)}</span></div>${ADMIN?`<div class="fld">Ganancia real<span class="num">${gR==null?"—":money(gR)}</span></div>`:""}</div>
       <div><button data-act="desvender" data-id="${id}">Deshacer venta</button></div>`
     :`<div class="grid2"><label class="fld">Fecha de venta<input type="date" ${kp("vf")} value="${toInp(hoy())}"></label><label class="fld">Precio final ($)<input type="number" inputmode="decimal" min="0" step="any" ${kp("vp")} value=""></label></div>
       <div><button class="primary" data-act="vender" data-id="${id}">Registrar venta</button></div><p class="msg" id="vmsg_${id}"></p>`}
