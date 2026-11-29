@@ -167,6 +167,7 @@ function tiempos(c){if(!nuevo(c))return {};const ix=ETAPAS.findIndex(e=>e[0]===c
 function diasEtapa(c){const t=tiempos(c)[c.etapa];return t?t.dias:null}
 const etapaPasada=c=>{const t=tiempos(c)[c.etapa];return !!(t&&t.pasado)};
 const etapaTag=c=>{if(vendido(c))return esc(ETQ[c.etapa]);const de=diasEtapa(c),L=LIMITE[c.etapa];return `${esc(ETQ[c.etapa])}${de!=null?` <span class="sem ${de>L?"rojo":"gris"}" style="font-size:11px">${de} de ${L} d</span>`:""}`};
+const RESP_PARTES="Ricardo"; // responsable por defecto de las partes
 let ADMIN=false;const encOpen=new Set(),detOpen=new Set(),ventOpen=new Set();
 const ganancia=(precio,c)=>ADMIN&&precio!=null&&c.costo!=null?precio-c.costo:null;
 function tramInfo(c){const t=c.tramites||{};const citas=TRAM.map(([k])=>t[k]&&t[k].cita).filter(Boolean);
@@ -247,14 +248,14 @@ let WHO="";try{WHO=localStorage.getItem("cc_who")||""}catch(e){}
 let TIPO="";try{TIPO=localStorage.getItem("cc_tipo")||""}catch(e){}
 const filtrando=()=>!!(WHO||TIPO);
 function faltasW(car){const f=faltas(car);if(!filtrando())return f;
-  const t=TIPO==="parte"?[]:f.tareas.filter(i=>!WHO||i.responsable===WHO);const p=TIPO==="tarea"||(WHO&&TIPO!=="parte")?[]:f.partes;return {partes:p,tareas:t,revs:[]}}
+  const t=TIPO==="parte"?[]:f.tareas.filter(i=>!WHO||i.responsable===WHO);const p=TIPO==="tarea"?[]:f.partes.filter(i=>!WHO||i.responsable===WHO);return {partes:p,tareas:t,revs:[]}}
 const nW=car=>{const f=faltasW(car);return f.partes.length+f.tareas.length};
 function renderWho(){const sel=$("resWho");const names=RESP.slice();if(WHO&&!names.includes(WHO))names.push(WHO);
   sel.innerHTML=`<option value="">Todos</option>`+names.map(n=>`<option value="${esc(n)}" ${n===WHO?"selected":""}>${esc(n)}</option>`).join("")}
 function renderResumen(){if(!loaded)return;renderUrg();renderVendidos();renderWho();let pend=CARS.filter(c=>!c.listo&&!vendido(c)).sort((a,b)=>(b.creado||0)-(a.creado||0)),listos=CARS.length-pend.length;
-  $("resWho").disabled=TIPO==="parte";$("resTipo").value=TIPO;
-  if(filtrando()){pend=pend.filter(nW);const nt=pend.reduce((a,c)=>a+nW(c),0),q=TIPO==="parte"?"parte":"tarea",pre=WHO&&TIPO!=="parte"?WHO+": ":"";
-    $("resInfo").textContent=`${pre}${nt} ${TIPO===""&&!WHO?"cosa":q}${nt===1?"":"s"} en ${pend.length} carro${pend.length===1?"":"s"}`;}
+  $("resTipo").value=TIPO;
+  if(filtrando()){pend=pend.filter(nW);const nt=pend.reduce((a,c)=>a+nW(c),0),q=TIPO==="parte"?"parte":TIPO==="tarea"?"tarea":"cosa",pre=WHO?WHO+": ":"";
+    $("resInfo").textContent=`${pre}${nt} ${q}${nt===1?"":"s"} en ${pend.length} carro${pend.length===1?"":"s"}`;}
   else
   $("resInfo").textContent=`${pend.length} carro${pend.length===1?"":"s"} en proceso · ${listos} listo${listos===1?"":"s"} para vender`;
   const li=i=>`<li>${esc(i.parte)}${i.pendiente?` — ${esc(i.pendiente)}`:""}${respTag(i)}</li>`;
@@ -267,7 +268,7 @@ function renderResumen(){if(!loaded)return;renderUrg();renderVendidos();renderWh
 $("resTipo").addEventListener("change",e=>{TIPO=e.target.value;try{localStorage.setItem("cc_tipo",TIPO)}catch(x){}renderResumen()});
 $("resWho").addEventListener("change",e=>{WHO=e.target.value;try{localStorage.setItem("cc_who",WHO)}catch(x){}renderResumen()});
 function resumenTexto(){const tit=TIPO==="parte"?"*Partes por comprar*\n\n":WHO?`*Tareas de ${WHO}*\n\n`:TIPO==="tarea"?"*Tareas pendientes*\n\n":"";return tit+(CARS.filter(c=>!c.listo&&!vendido(c)&&(!filtrando()||nW(c))).map(car=>{const f=faltasW(car);const L=[`*${car.nombre}*${car.placa?" ("+car.placa+")":""}`];
-  if(f.partes.length)L.push("Partes:",...f.partes.map(i=>"- "+i.parte+(i.pendiente?": "+i.pendiente:"")));
+  if(f.partes.length)L.push("Partes:",...f.partes.map(i=>"- "+i.parte+(i.pendiente?": "+i.pendiente:"")+(i.responsable?" ("+i.responsable+")":"")));
   if(f.tareas.length)L.push("Tareas:",...f.tareas.map(i=>"- "+i.parte+(i.pendiente?": "+i.pendiente:"")+(i.responsable?" ("+i.responsable+")":"")));
   if(f.revs.length)L.push("Revisión para venta: faltan "+f.revs.length);
   if(L.length===1)L.push("Todo completo");return L.join("\n")}).join("\n\n")||(filtrando()?"No hay nada pendiente con este filtro.":"No hay carros en proceso."));}
@@ -343,7 +344,7 @@ function draw(box){
     const pPend=car.listo?'<span class="pill ok">Listo para vender</span>':`<span class="pill pend">${s.faltan} pendiente${s.faltan===1?"":"s"}</span>`;
     const pill=vendido(car)?'<span class="pill ok">Vendido</span>':encargado(car)?`<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-self:start"><span class="pill ok">🤝 Encargado</span>${pPend}</span>`:pPend;
     const tipoDe=i=>i.tipo==="tarea"?"tarea":"parte";
-    const block=(tipo,titulo,col2,ph1,ph2,vacio)=>{const R=tipo==="tarea";const rows=s.it.filter(i=>tipoDe(i)===tipo).sort((a,b)=>(a.creado||0)-(b.creado||0)).map(i=>`<tr class="${i.hecho?"done":""}">
+    const block=(tipo,titulo,col2,ph1,ph2,vacio)=>{const R=true;const rows=s.it.filter(i=>tipoDe(i)===tipo).sort((a,b)=>(a.creado||0)-(b.creado||0)).map(i=>`<tr class="${i.hecho?"done":""}">
       <td class="chk"><input type="checkbox" data-act="toggle" data-id="${i.id}" ${i.hecho?"checked":""} aria-label="Marcar ${esc(i.parte)} como hecho"></td>
       <td class="txt">${esc(i.parte)}</td><td class="txt">${esc(i.pendiente)||'<span style="color:var(--muted)">—</span>'}</td>${R?`<td class="resp"><select data-act="resp" data-id="${i.id}" aria-label="Responsable de ${esc(i.parte)}">${respOpts(i.responsable)}</select></td>`:""}
       <td class="del"><button class="ghost danger" data-act="delItem" data-id="${i.id}" aria-label="Borrar ${esc(i.parte)}">✕</button></td></tr>`).join("");
@@ -352,7 +353,7 @@ function draw(box){
         <form class="row" data-form="item" data-id="${car.id}" data-tipo="${tipo}">
           <input type="text" name="parte" placeholder="${ph1}" aria-label="${titulo}" required>
           <input type="text" name="pendiente" placeholder="${ph2}" aria-label="${col2}">
-          ${R?`<select name="responsable" aria-label="Responsable">${respOpts("")}</select>`:""}
+          ${R?`<select name="responsable" aria-label="Responsable">${respOpts(tipo==="parte"?RESP_PARTES:"")}</select>`:""}
           <button class="primary" type="submit">Agregar</button></form>`};
     const canReady=s.revOk&&s.faltan===0;
     const del=confirmDel===car.id?`<div class="confirm">¿Borrar este carro y sus pendientes? <button class="danger" data-act="delCarYes" data-id="${car.id}">Sí, borrar</button><button data-act="delCarNo">Cancelar</button></div>`:`<button class="ghost danger" data-act="delCar" data-id="${car.id}">Borrar carro</button>`;
@@ -439,7 +440,7 @@ $("cars").addEventListener("change",e=>{const el=e.target;if(!el.dataset.act||St
     call("setCar",car.id,patch)}
   if(el.dataset.act==="rev"){const car=CARS.find(c=>c.id===el.dataset.id);if(!car)return;const v=el.checked;car.rev={...car.rev,[el.dataset.k]:v};if(!v)car.listo=false;call("setRev",car.id,el.dataset.k,v)}});
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261129164137";
+const VER="20261129164603";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName)&&d.value)return;location.reload()}}catch(e){}}
 setInterval(checkVer,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer()});checkVer();
