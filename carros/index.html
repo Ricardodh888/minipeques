@@ -133,8 +133,8 @@ const ETAPAS=[["transito","En tránsito"],["aduana","Aduana"],["reparacion","Rep
 const LIMITE={transito:40,aduana:9,reparacion:18,placas:10,venta:19};
 const ETAPA_VIEJA={comprado:"transito",taller:"reparacion",pintura:"reparacion",gases:"placas",experticia:"placas",publicado:"venta"};
 const ETQ=Object.fromEntries(ETAPAS);
-const TRAM=[["gases","Emisión de gases"],["experticia","Experticia"],["placas","Placas"]];
-const TEST=[["pendiente","Pendiente"],["cita","Cita hecha"],["listo","Listo"]];
+const TRAM=[["placas","Trámite de placas"]];
+const TEST=[["pendiente","Sin iniciar"],["cita","En trámite"],["listo","Listas para recoger"]];
 // Semáforo (días desde la compra). 3 meses ≈ 91 días; 2.7 meses ≈ 82 días; naranja = la semana en que se cumplen los 3 meses.
 const S_AMARILLO=82,S_NARANJA=91,S_ROJO=98;
 const toInp=t=>{if(!t)return "";const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
@@ -282,9 +282,9 @@ function infoBlock(car){const id=car.id,et=car.etapas||{},t=car.tramites||{},d=d
   const etapaRows=ETAPAS.filter(e=>e[0]!=="vendido").map(([k,l],i)=>{const f=inicio(car,k),T=tp[k];const cls=(i<ix||V?"hecha":i===ix?"actual":"")+(T&&T.pasado?" pasada":"");
     return `<li class="${cls}"><span class="dot"></span><span class="lbl">${esc(l)} <span class="note" style="display:inline">· ideal ${LIMITE[k]} d</span>${T?` <span class="sem ${T.pasado?"rojo":"verde"}" style="font-size:11px">${T.dias} d${T.pasado?` (+${T.extra})`:""}</span>`:""}</span>
     <input type="date" ${k==="transito"?`data-act="cf" data-k="compra" ${kp("compra2")}`:`data-act="etapaFecha" data-k="${k}" ${kp("e_"+k)}`} data-id="${id}" value="${toInp(f)}" aria-label="Fecha de entrada a ${esc(l)}"></li>`}).join("");
-  const tramRows=TRAM.map(([k,l])=>{const v=t[k]||{};return `<tr><td>${esc(l)}</td>
-    <td><input type="date" data-act="tramCita" data-id="${id}" data-k="${k}" ${kp("tc_"+k)} value="${toInp(v.cita)}" aria-label="Fecha de cita de ${esc(l)}"></td>
-    <td><select data-act="tramEst" data-id="${id}" data-k="${k}" aria-label="Estado de ${esc(l)}">${TEST.map(([a,b])=>`<option value="${a}" ${(v.estado||"pendiente")===a?"selected":""}>${b}</option>`).join("")}</select></td></tr>`}).join("");
+  const tp0=t.placas||{};
+  const tramRows=`<div class="grid2"><label class="fld">Fecha de inicio (cita)<input type="date" data-act="tramCita" data-id="${id}" data-k="placas" ${kp("tc_placas")} value="${toInp(tp0.cita)}"></label>
+    <label class="fld">Estado<select data-act="tramEst" data-id="${id}" data-k="placas">${TEST.map(([a,b])=>`<option value="${a}" ${(tp0.estado||"pendiente")===a?"selected":""}>${b}</option>`).join("")}</select></label></div>`;
   return `<section class="info" aria-label="Seguimiento del carro">
     <h4>Compra y tiempo</h4>
     <div class="grid2"><label class="fld">Fecha de compra<input type="date" data-act="cf" data-id="${id}" data-k="compra" ${kp("compra")} value="${toInp(car.compra)}"></label>
@@ -296,9 +296,9 @@ function infoBlock(car){const id=car.id,et=car.etapas||{},t=car.tramites||{},d=d
     ${V?`<p class="note">Vendido el ${fecha(car.ventaFecha)}.</p>`:""}
     <ul class="etapas">${etapaRows}</ul><p class="note">La fecha es el día que el carro entró a esa etapa (tránsito empieza el día de la compra). Al cambiar la etapa actual se pone hoy si no tenía fecha. En rojo: se pasó de los días ideales.</p>
   </section>
-  <section class="info" aria-label="Trámites"><h4>Trámites</h4>
-    <div class="tbl tram"><table><thead><tr><th>Trámite</th><th>Fecha de cita</th><th>Estado</th></tr></thead><tbody>${tramRows}</tbody></table></div>
-    <p class="note">${ti?`Placas estimadas entre el <b>${fecha(ti.desde)}</b> y el <b>${fecha(ti.hasta)}</b> (10 a 15 días desde la primera cita).`:(t.placas||{}).estado==="listo"?"Placas listas.":"Pon la fecha de la cita para calcular cuándo salen las placas (10 a 15 días)."}</p>
+  <section class="info" aria-label="Trámites"><h4>Trámite de placas</h4>
+    ${tramRows}
+    <p class="note">${ti?`Placas estimadas entre el <b>${fecha(ti.desde)}</b> y el <b>${fecha(ti.hasta)}</b> (10 a 15 días desde la cita). Termina cuando las placas están listas para recoger.`:tp0.estado==="listo"?"Placas listas para recoger.":"Incluye gases, experticia y placas. Pon la fecha de la cita para calcular cuándo salen las placas (10 a 15 días)."}</p>
   </section>
   <section class="info" aria-label="Precio"><h4>${ADMIN?"Precio y ganancia":"Precio de venta"}</h4>
     <div class="grid2"><label class="fld">Precio de venta esperado ($)<input type="number" inputmode="decimal" min="0" step="any" data-act="cf" data-id="${id}" data-k="precioEsperado" ${kp("pe")} value="${car.precioEsperado??""}"></label>
@@ -421,7 +421,9 @@ $("cars").addEventListener("change",e=>{const el=e.target;if(!el.dataset.act||St
   if(car&&el.dataset.act==="etapa"){const e=el.value,p={etapa:e};car.etapa=e;car.etapas={...car.etapas};if(!inicio(car,e)){car.etapas[e]=hoy();p.etapas={[e]:hoy()}}call("setCar",car.id,p)}
   if(car&&el.dataset.act==="etapaFecha"){const v=fromInp(el.value);car.etapas={...car.etapas,[k]:v};call("setCar",car.id,{etapas:{[k]:v}})}
   if(car&&(el.dataset.act==="tramCita"||el.dataset.act==="tramEst")){const p=el.dataset.act==="tramCita"?{cita:fromInp(el.value)}:{estado:el.value};
-    car.tramites={...car.tramites,[k]:{...(car.tramites||{})[k],...p}};call("setCar",car.id,{tramites:{[k]:p}})}
+    car.tramites={...car.tramites,[k]:{...(car.tramites||{})[k],...p}};const patch={tramites:{[k]:p}};
+    if(p.estado==="listo"&&car.etapa==="placas"){patch.etapa="venta";car.etapa="venta";if(!inicio(car,"venta")){patch.etapas={venta:hoy()};car.etapas={...car.etapas,venta:hoy()}}}
+    call("setCar",car.id,patch)}
   if(el.dataset.act==="rev"){const car=CARS.find(c=>c.id===el.dataset.id);if(!car)return;const v=el.checked;car.rev={...car.rev,[el.dataset.k]:v};if(!v)car.listo=false;call("setRev",car.id,el.dataset.k,v)}});
 if(CRED)startApp();else showLogin();document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 }
