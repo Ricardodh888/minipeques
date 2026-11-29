@@ -228,12 +228,12 @@ function renderVendidos(){const enc=CARS.filter(encargado).sort((a,b)=>(b.encarg
   const tot=ven.reduce((a,c)=>a+(c.ventaPrecio||0),0),gan=ven.map(c=>ganancia(c.ventaPrecio,c)).filter(x=>x!=null),dd=ven.map(diasCompra).filter(x=>x!=null);
   $("vendSum").innerHTML=`<span><b>${ven.length}</b>vendidos</span><span><b>${enc.length}</b>encargados</span><span><b>${money(tot)}</b>total vendido</span>${ADMIN?`<span><b>${gan.length?money(gan.reduce((a,b)=>a+b,0)):"—"}</b>ganancia real</span>`:""}<span><b>${dd.length?Math.round(dd.reduce((a,b)=>a+b,0)/dd.length):"—"}</b>días promedio para vender</span>`;
   $("encList").innerHTML=enc.length?enc.map(c=>{const d=diasCompra(c);return `<article class="car"><div class="row" style="justify-content:space-between"><h3>${esc(c.nombre)}</h3><span class="sem vendido">🤝 Encargado</span></div>
-    <p class="meta">${c.placa?esc(c.placa)+" · ":""}${c.encargoCliente?"Cliente: "+esc(c.encargoCliente)+" · ":""}encargado el ${fecha(c.encargoFecha)}${d!=null?` · ${d} días desde la compra`:""}</p>
+    <p class="meta">${c.placa?esc(c.placa)+" · ":""}encargado el ${fecha(c.encargoFecha)}${d!=null?` · ${d} días desde la compra`:""}</p>
     <div class="line"><b>Etapa:</b> ${etapaTag(c)}</div><div class="line note">Precio acordado ${money(c.encargoPrecio)}${ADMIN&&ganancia(c.encargoPrecio,c)!=null?` · ganancia estimada ${money(ganancia(c.encargoPrecio,c))}`:""}</div></article>`}).join(""):'<p class="empty">No hay carros encargados.</p>';
   $("vendList").innerHTML=ven.length?ven.map(c=>{const d=diasCompra(c),tp=tiempos(c),g=ganancia(c.ventaPrecio,c);
     const et=ETAPAS.filter(e=>e[0]!=="vendido"&&tp[e[0]]).map(([k,l])=>`<span class="sem ${tp[k].pasado?"rojo":"verde"}" style="font-size:11px">${esc(l)}: ${tp[k].dias} d</span>`).join(" ");
     return `<article class="car"><div class="row" style="justify-content:space-between"><h3>${esc(c.nombre)}</h3><span class="sem vendido">✅ ${fecha(c.ventaFecha)}</span></div>
-    <p class="meta">${c.placa?esc(c.placa)+" · ":""}${c.encargoCliente?"Cliente: "+esc(c.encargoCliente)+" · ":""}${c.compra?"comprado "+fecha(c.compra):""}${d!=null?` · ${d} días para venderse`:""}</p>
+    <p class="meta">${c.placa?esc(c.placa)+" · ":""}${c.compra?"comprado "+fecha(c.compra):""}${d!=null?` · ${d} días para venderse`:""}</p>
     <div class="line"><b>Precio final:</b> ${money(c.ventaPrecio)}${ADMIN?` · inversión ${money(c.costo)} · <b>ganancia ${g==null?"—":money(g)}</b>`:""}</div>${et?`<div class="line">${et}</div>`:""}</article>`}).join(""):'<p class="empty">Todavía no hay carros vendidos. Se registran en cada carro, en "Cierre de venta".</p>';}
 let WHO="";try{WHO=localStorage.getItem("cc_who")||""}catch(e){}
 let TIPO="";try{TIPO=localStorage.getItem("cc_tipo")||""}catch(e){}
@@ -314,10 +314,10 @@ function infoBlock(car){const id=car.id,et=car.etapas||{},t=car.tramites||{},d=d
       <div><button class="primary" data-act="vender" data-id="${id}">Registrar venta</button></div><p class="msg" id="vmsg_${id}"></p>`:""}`}
   </section>
   ${V&&!car.encargoFecha?"":`<section class="info" aria-label="Encargo"><h4>Encargo (ya vendido, en proceso)</h4>
-    ${car.encargoFecha?`<div class="grid2"><div class="fld">Encargado el<span class="num">${fecha(car.encargoFecha)}</span></div><div class="fld">Cliente<span class="num">${esc(car.encargoCliente)||"—"}</span></div><div class="fld">Precio acordado<span class="num">${money(car.encargoPrecio)}</span></div></div>
+    ${car.encargoFecha?`<div class="grid2"><div class="fld">Encargado el<span class="num">${fecha(car.encargoFecha)}</span></div><div class="fld">Precio acordado<span class="num">${money(car.encargoPrecio)}</span></div></div>
       ${V?"":`<div><button data-act="desencargar" data-id="${id}">Quitar encargo</button></div>`}`
     :`<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" data-act="encToggle" data-id="${id}" ${encOpen.has(id)?"checked":""}> Este carro ya está encargado (vendido)</label>
-      ${encOpen.has(id)?`<div class="grid2"><label class="fld">Fecha del encargo<input type="date" ${kp("ef")} value="${toInp(hoy())}"></label><label class="fld">Cliente<input type="text" ${kp("ec")} value=""></label><label class="fld">Precio acordado ($)<input type="number" inputmode="decimal" min="0" step="any" ${kp("ep")} value=""></label></div>
+      ${encOpen.has(id)?`<div class="grid2"><label class="fld">Fecha del encargo<input type="date" ${kp("ef")} value="${toInp(hoy())}"></label><label class="fld">Precio acordado ($)<input type="number" inputmode="decimal" min="0" step="any" ${kp("ep")} value=""></label></div>
       <div><button class="primary" data-act="encargar" data-id="${id}">Guardar encargo</button></div><p class="msg" id="emsg_${id}"></p>`:""}`}
   </section>`}`;}
 function draw(box){
@@ -333,7 +333,7 @@ function draw(box){
   box.innerHTML=list.map(car=>{
     const s=stats(car),isOpen=open.has(car.id),rev=car.rev||{};const pct=s.total?Math.round(s.done/s.total*100):0;
     const pPend=car.listo?'<span class="pill ok">Listo para vender</span>':`<span class="pill pend">${s.faltan} pendiente${s.faltan===1?"":"s"}</span>`;
-    const pill=vendido(car)?'<span class="pill ok">Vendido</span>':encargado(car)?`<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-self:start"><span class="pill ok">🤝 Encargado${car.encargoCliente?" · "+esc(car.encargoCliente):""}</span>${pPend}</span>`:pPend;
+    const pill=vendido(car)?'<span class="pill ok">Vendido</span>':encargado(car)?`<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-self:start"><span class="pill ok">🤝 Encargado</span>${pPend}</span>`:pPend;
     const tipoDe=i=>i.tipo==="tarea"?"tarea":"parte";
     const block=(tipo,titulo,col2,ph1,ph2,vacio)=>{const R=tipo==="tarea";const rows=s.it.filter(i=>tipoDe(i)===tipo).sort((a,b)=>(a.creado||0)-(b.creado||0)).map(i=>`<tr class="${i.hecho?"done":""}">
       <td class="chk"><input type="checkbox" data-act="toggle" data-id="${i.id}" ${i.hecho?"checked":""} aria-label="Marcar ${esc(i.parte)} como hecho"></td>
@@ -406,9 +406,9 @@ $("cars").addEventListener("click",e=>{const el=e.target.closest("[data-act]");i
   if(a==="vender"&&car){const f=fromInp(document.querySelector(`[data-keep="${id}|vf"]`).value),pv=document.querySelector(`[data-keep="${id}|vp"]`).value;
     const m=$("vmsg_"+id);if(!f||pv===""){m.className="msg err";m.textContent="Pon la fecha de venta y el precio final.";return}
     const p={etapa:"vendido",ventaFecha:f,ventaPrecio:Number(pv),etapas:{vendido:f}};ventOpen.delete(id);Object.assign(car,p,{etapas:{...car.etapas,vendido:f}});call("setCar",id,p)}
-  if(a==="encargar"&&car){const q=k=>document.querySelector(`[data-keep="${id}|${k}"]`);const f=fromInp(q("ef").value),cl=q("ec").value.trim(),pv=q("ep").value;
+  if(a==="encargar"&&car){const q=k=>document.querySelector(`[data-keep="${id}|${k}"]`);const f=fromInp(q("ef").value),pv=q("ep").value;
     const m=$("emsg_"+id);if(!f){m.className="msg err";m.textContent="Pon la fecha del encargo.";return}
-    const p={encargoFecha:f,encargoCliente:cl,encargoPrecio:pv===""?null:Number(pv)};Object.assign(car,p);encOpen.delete(id);call("setCar",id,p)}
+    const p={encargoFecha:f,encargoPrecio:pv===""?null:Number(pv)};Object.assign(car,p);encOpen.delete(id);call("setCar",id,p)}
   if(a==="desencargar"&&car){const p={encargoFecha:null,encargoCliente:"",encargoPrecio:null};Object.assign(car,p);call("setCar",id,p)}
   if(a==="desvender"&&car){const p={etapa:"publicado",ventaFecha:null,ventaPrecio:null,etapas:{vendido:null}};Object.assign(car,p,{etapas:{...car.etapas,vendido:undefined}});call("setCar",id,p)}
   if(a==="delCar"){confirmDel=id;render()}
