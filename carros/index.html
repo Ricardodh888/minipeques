@@ -63,6 +63,7 @@ details.panel summary small{font-family:var(--body);font-size:13px;color:var(--m
 .tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
 .res{display:flex;flex-direction:column;gap:12px}.res .car{padding:12px 14px}.res h3{font-size:22px;line-height:1.1}.res .meta{color:var(--muted);font-size:13px;margin:2px 0 8px}
 .res h5{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:10px 0 4px;font-weight:600}.res ul{margin:0;padding-left:20px}.res li{padding:2px 0;overflow-wrap:anywhere}
+.revdet{margin-top:10px;font-size:14px;color:var(--muted)}.revdet summary{cursor:pointer;font-weight:600}.revdet ul{margin-top:4px}
 .res .ok-line{color:var(--ok);font-weight:600;font-size:14px}
 .summary b{font-family:var(--display);font-size:24px;color:var(--ink);display:block;line-height:1}
 .sem{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap}
@@ -207,16 +208,17 @@ function renderUrg(){if(!loaded)return;renderEtapas();const list=urgList();const
     ${car.precioEsperado!=null?`<div class="line note">Precio esperado ${money(car.precioEsperado)}${g!=null?` · ganancia estimada ${money(g)}`:""}</div>`:""}
     ${f.partes.length?`<h5>Partes (${f.partes.length})</h5><ul>${f.partes.map(li).join("")}</ul>`:""}
     ${f.tareas.length?`<h5>Tareas (${f.tareas.length})</h5><ul>${f.tareas.map(li).join("")}</ul>`:""}
-    ${f.revs.length?`<h5>Revisión para venta (${f.revs.length})</h5><ul>${f.revs.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>`:""}
+    ${revDet(f.revs)}
     ${n?"":`<p class="ok-line">Sin pendientes de taller ni revisión.</p>`}</article>`}).join(""):'<p class="empty">No hay carros sin vender.</p>';}
 function urgTexto(){const list=urgList();if(!list.length)return "No hay carros sin vender.";
   return `*Prioridades de carros — ${fecha(Date.now())}*\n\n`+list.map((car,ix)=>{const s=sem(car),d=diasCompra(car),f=faltas(car),de=diasEtapa(car),ti=tramInfo(car);
   const L=[`${ix+1}. ${s.e} *${car.nombre}*${car.placa?" ("+car.placa+")":""} — ${d==null?"sin fecha de compra":d+" días desde la compra"}`,
     `Etapa: ${ETQ[car.etapa]}${de!=null?" ("+de+" de "+LIMITE[car.etapa]+" días"+(etapaPasada(car)?" 🔴 pasado":"")+")":""}`,...tramTexto(car).map(x=>"- "+x)];
   if(ti)L.push(`Placas estimadas: ${fecha(ti.desde)} a ${fecha(ti.hasta)}`);
-  const falt=[...f.partes,...f.tareas].map(i=>"- "+i.parte+(i.pendiente?": "+i.pendiente:"")+(i.responsable?" ("+i.responsable+")":"")).concat(f.revs.map(r=>"- Revisión: "+r));
+  const falt=[...f.partes,...f.tareas].map(i=>"- "+i.parte+(i.pendiente?": "+i.pendiente:"")+(i.responsable?" ("+i.responsable+")":"")).concat(f.revs.length?["- Revisión para venta: faltan "+f.revs.length]:[]);
   if(falt.length)L.push("Falta:",...falt);return L.join("\n")}).join("\n\n")+"\n\n*Etapas pasadas del ideal:*\n"+(resumenEtapas().filter(r=>r.extra>0).sort((a,b)=>b.extra-a.extra).map(r=>`- ${r.l}: +${r.extra} días (${r.pasados} carro${r.pasados===1?"":"s"})`).join("\n")||"Ninguna")}
 $("urgCopy").addEventListener("click",async()=>{const b=$("urgCopy");try{await navigator.clipboard.writeText(urgTexto());b.textContent="¡Copiado!"}catch(e){b.textContent="No se pudo copiar"}setTimeout(()=>b.textContent="Copiar para WhatsApp",2000)});
+const revDet=r=>r.length?`<details class="revdet"><summary>Revisión para venta: faltan ${r.length} de ${CHECKS.length}</summary><ul>${r.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>`:"";
 function renderResumen(){if(!loaded)return;renderUrg();const pend=CARS.filter(c=>!c.listo&&!vendido(c)).sort((a,b)=>(b.creado||0)-(a.creado||0)),listos=CARS.length-pend.length;
   $("resInfo").textContent=`${pend.length} carro${pend.length===1?"":"s"} en proceso · ${listos} listo${listos===1?"":"s"} para vender`;
   const li=i=>`<li>${esc(i.parte)}${i.pendiente?` — ${esc(i.pendiente)}`:""}${respTag(i)}</li>`;
@@ -224,12 +226,12 @@ function renderResumen(){if(!loaded)return;renderUrg();const pend=CARS.filter(c=
     return `<article class="car"><h3>${esc(car.nombre)}</h3><p class="meta">${car.placa?esc(car.placa)+" · ":""}${n} cosa${n===1?"":"s"} por hacer</p>
     ${f.partes.length?`<h5>Partes (${f.partes.length})</h5><ul>${f.partes.map(li).join("")}</ul>`:""}
     ${f.tareas.length?`<h5>Tareas (${f.tareas.length})</h5><ul>${f.tareas.map(li).join("")}</ul>`:""}
-    ${f.revs.length?`<h5>Revisión para venta (${f.revs.length})</h5><ul>${f.revs.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>`:""}
+    ${revDet(f.revs)}
     ${n?"":`<p class="ok-line">Todo completo: ya se puede marcar listo para vender.</p>`}</article>`}).join(""):'<p class="empty">No hay carros en proceso.</p>';}
 function resumenTexto(){return CARS.filter(c=>!c.listo&&!vendido(c)).map(car=>{const f=faltas(car);const L=[`*${car.nombre}*${car.placa?" ("+car.placa+")":""}`];
   if(f.partes.length)L.push("Partes:",...f.partes.map(i=>"- "+i.parte+(i.pendiente?": "+i.pendiente:"")));
   if(f.tareas.length)L.push("Tareas:",...f.tareas.map(i=>"- "+i.parte+(i.pendiente?": "+i.pendiente:"")+(i.responsable?" ("+i.responsable+")":"")));
-  if(f.revs.length)L.push("Revisión:",...f.revs.map(r=>"- "+r));
+  if(f.revs.length)L.push("Revisión para venta: faltan "+f.revs.length);
   if(L.length===1)L.push("Todo completo");return L.join("\n")}).join("\n\n")||"No hay carros en proceso.";}
 document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
