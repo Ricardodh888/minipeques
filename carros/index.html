@@ -152,7 +152,7 @@ function sem(c){if(vendido(c))return {c:"vendido",t:"Vendido",e:"✅"};if(encarg
   if(d==null)return {c:"gris",t:"Sin fecha de compra",e:"⚪"};
   if(d<S_AMARILLO)return {c:"verde",t:"A tiempo",e:"🟢"};if(d<S_NARANJA)return {c:"amarillo",t:"Cerca de 3 meses",e:"🟡"};
   if(d<S_ROJO)return {c:"naranja",t:"Cumplió 3 meses",e:"🟠"};return {c:"rojo",t:"Pasó de 3 meses",e:"🔴"};}
-const semTag=c=>{const s=sem(c),d=diasCompra(c);return `<span class="sem ${s.c}">${d==null?s.t:meses(d)+(vendido(c)?" hasta venderse":encargado(c)?" hasta el encargo":"")}</span>`};
+const semTag=c=>{const s=sem(c),d=diasCompra(c);return `<span class="sem ${s.c}">${d==null?s.t:meses(d)+(vendido(c)?" hasta venderse":"")}</span>`};
 const inicio=(c,k)=>(c.etapas||{})[k]||(k==="transito"?c.compra:null);
 // Días en cada etapa: desde que entró hasta que entró a la siguiente (o hasta hoy si es la actual).
 // Los días por etapa solo se cuentan en carros agregados desde esta fecha (los anteriores no tienen sus fechas de etapa).
