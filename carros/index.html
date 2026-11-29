@@ -365,7 +365,6 @@ function draw(box){
       </button>
       <div class="bar"><i style="width:${car.listo||vendido(car)?100:pct}%"></i></div>
       ${isOpen?`<div class="car-body">
-        ${infoBlock(car)}
         ${block("parte","Partes","Pendientes","Parte (ej. Frenos delanteros)","Qué falta (ej. cambiar pastillas)","Sin partes anotadas.")}
         ${block("tarea","Tareas","Detalle","Tarea (ej. Pulir faros)","Detalle (opcional)","Sin tareas anotadas.")}
         <section class="review" aria-label="Revisión para venta">
@@ -376,6 +375,7 @@ function draw(box){
             :`<button class="primary" data-act="ready" data-id="${car.id}" ${canReady?"":"disabled"}>Marcar listo para vender</button>
             ${canReady?"":`<p class="why">Para marcarlo: ${[s.faltan?`termina ${s.faltan} pendiente${s.faltan===1?"":"s"}`:"",s.revOk?"":`marca las ${CHECKS.length} revisiones`].filter(Boolean).join(" y ")}.</p>`}`}
         </section>
+        ${infoBlock(car)}
         <div>${del}</div>
       </div>`:""}
     </article>`}).join("");}
@@ -440,7 +440,7 @@ $("cars").addEventListener("change",e=>{const el=e.target;if(!el.dataset.act||St
     call("setCar",car.id,patch)}
   if(el.dataset.act==="rev"){const car=CARS.find(c=>c.id===el.dataset.id);if(!car)return;const v=el.checked;car.rev={...car.rev,[el.dataset.k]:v};if(!v)car.listo=false;call("setRev",car.id,el.dataset.k,v)}});
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261129164603";
+const VER="20261129165312";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName)&&d.value)return;location.reload()}}catch(e){}}
 setInterval(checkVer,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer()});checkVer();
