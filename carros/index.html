@@ -100,7 +100,7 @@ input[type=date],input[type=number]{border:1px solid var(--line);border-radius:8
   <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="carros" aria-selected="true">Carros</button><button type="button" role="tab" data-tab="urgencia" aria-selected="false">Prioridades</button><button type="button" role="tab" data-tab="resumen" aria-selected="false">Resumen de lo que falta</button><button type="button" role="tab" data-tab="vendidos" aria-selected="false">Vendidos</button></div>
   <div id="tabVendidos" hidden><div class="summary" id="vendSum" style="margin-bottom:12px"></div><h2 style="font-size:22px;margin:4px 0 8px">Encargados <small class="note" style="font-family:var(--body);font-size:13px">ya vendidos, todavía en proceso</small></h2><div class="res" id="encList"></div><h2 style="font-size:22px;margin:18px 0 8px">Historial de ventas</h2><div class="res" id="vendList"></div></div>
   <div id="tabUrgencia" hidden><div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="sub" style="margin:0" id="urgInfo"></p><button type="button" id="urgCopy">Copiar para WhatsApp</button></div>
-    <p class="note" style="margin-bottom:10px">Carros sin vender, del que lleva más tiempo desde la compra al que lleva menos. Meta: vender en 3 meses. 🟢 hasta 2.7 meses · 🟡 de 2.7 a 3 · 🟠 al cumplir 3 meses · 🔴 pasados los 3 meses.</p><section class="panel" id="etapaRes" style="margin-bottom:12px"></section><div class="res urg" id="urg"></div></div>
+    <p class="note" style="margin-bottom:10px">Carros sin vender, del que lleva más tiempo desde la compra al que lleva menos. Meta: vender en 3 meses. 🟢 menos de 2.7 meses · 🟡 de 2.7 a 3 meses · 🟠 al cumplir 3 meses · 🔴 más de 3.2 meses.</p><section class="panel" id="etapaRes" style="margin-bottom:12px"></section><div class="res urg" id="urg"></div></div>
   <div id="tabResumen" hidden><div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="sub" style="margin:0" id="resInfo"></p><div class="row"><label class="fld" style="flex-direction:row;align-items:center;gap:6px">Mostrar <select id="resTipo"><option value="">Todo</option><option value="parte">Solo partes</option><option value="tarea">Solo tareas</option></select></label><label class="fld" style="flex-direction:row;align-items:center;gap:6px">Responsable <select id="resWho"></select></label><button type="button" id="resCopy">Copiar resumen</button></div></div><div class="res" id="res"></div></div>
   <div id="tabCarros" style="display:flex;flex-direction:column;gap:16px">
   <header><h1>Control de Carros</h1><p class="sub">Fecha de compra y semáforo de 3 meses, etapas, trámites, precio y venta, más partes y tareas por carro. Se actualiza solo cada 15 segundos.</p></header>
@@ -147,11 +147,12 @@ const encargado=c=>!vendido(c)&&!!c.encargoFecha;
 const vendidoOEnc=c=>vendido(c)||encargado(c);
 const finVenta=c=>vendido(c)?(c.encargoFecha&&c.encargoFecha<c.ventaFecha?c.encargoFecha:c.ventaFecha):encargado(c)?c.encargoFecha:null;
 const diasCompra=c=>c.compra?ndias(c.compra,finVenta(c)):null;
+const meses=d=>{const m=Math.round(d/30.44*10)/10;return `${m.toFixed(1)} ${m===1?"mes":"meses"}`};
 function sem(c){if(vendido(c))return {c:"vendido",t:"Vendido",e:"✅"};if(encargado(c))return {c:"vendido",t:"Encargado",e:"🤝"};const d=diasCompra(c);
   if(d==null)return {c:"gris",t:"Sin fecha de compra",e:"⚪"};
   if(d<S_AMARILLO)return {c:"verde",t:"A tiempo",e:"🟢"};if(d<S_NARANJA)return {c:"amarillo",t:"Cerca de 3 meses",e:"🟡"};
   if(d<S_ROJO)return {c:"naranja",t:"Cumplió 3 meses",e:"🟠"};return {c:"rojo",t:"Pasó de 3 meses",e:"🔴"};}
-const semTag=c=>{const s=sem(c),d=diasCompra(c);return `<span class="sem ${s.c}">${d==null?s.t:`${d} día${d===1?"":"s"}`+(vendido(c)?" hasta venderse":encargado(c)?" hasta el encargo":"")}</span>`};
+const semTag=c=>{const s=sem(c),d=diasCompra(c);return `<span class="sem ${s.c}">${d==null?s.t:meses(d)+(vendido(c)?" hasta venderse":encargado(c)?" hasta el encargo":"")}</span>`};
 const inicio=(c,k)=>(c.etapas||{})[k]||(k==="transito"?c.compra:null);
 // Días en cada etapa: desde que entró hasta que entró a la siguiente (o hasta hoy si es la actual).
 function tiempos(c){const ix=ETAPAS.findIndex(e=>e[0]===c.etapa),out={};
@@ -217,7 +218,7 @@ function renderUrg(){if(!loaded)return;renderEtapas();const list=urgList();const
     ${n?"":`<p class="ok-line">Sin pendientes de taller ni revisión.</p>`}</article>`}).join(""):'<p class="empty">No hay carros sin vender.</p>';}
 function urgTexto(){const list=urgList();if(!list.length)return "No hay carros sin vender.";
   return `*Prioridades de carros — ${fecha(Date.now())}*\n\n`+list.map((car,ix)=>{const s=sem(car),d=diasCompra(car),f=faltas(car),de=diasEtapa(car),ti=tramInfo(car);
-  const L=[`${ix+1}. ${s.e} *${car.nombre}*${car.placa?" ("+car.placa+")":""} — ${d==null?"sin fecha de compra":d+" días desde la compra"}`,
+  const L=[`${ix+1}. ${s.e} *${car.nombre}*${car.placa?" ("+car.placa+")":""} — ${d==null?"sin fecha de compra":meses(d)+" desde la compra"}`,
     `Etapa: ${ETQ[car.etapa]}${de!=null?" ("+de+" de "+LIMITE[car.etapa]+" días"+(etapaPasada(car)?" 🔴 pasado":"")+")":""}`,...tramTexto(car).map(x=>"- "+x)];
   if(ti)L.push(`Placas estimadas: ${fecha(ti.desde)} a ${fecha(ti.hasta)}`);
   const falt=[...f.partes,...f.tareas].map(i=>"- "+i.parte+(i.pendiente?": "+i.pendiente:"")+(i.responsable?" ("+i.responsable+")":"")).concat(f.revs.length?["- Revisión para venta: faltan "+f.revs.length]:[]);
@@ -226,14 +227,14 @@ $("urgCopy").addEventListener("click",async()=>{const b=$("urgCopy");try{await n
 const revDet=r=>r.length?`<details class="revdet"><summary>Revisión para venta: faltan ${r.length} de ${CHECKS.length}</summary><ul>${r.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>`:"";
 function renderVendidos(){const enc=CARS.filter(encargado).sort((a,b)=>(b.encargoFecha||0)-(a.encargoFecha||0)),ven=CARS.filter(vendido).sort((a,b)=>(b.ventaFecha||0)-(a.ventaFecha||0));
   const tot=ven.reduce((a,c)=>a+(c.ventaPrecio||0),0),gan=ven.map(c=>ganancia(c.ventaPrecio,c)).filter(x=>x!=null),dd=ven.map(diasCompra).filter(x=>x!=null);
-  $("vendSum").innerHTML=`<span><b>${ven.length}</b>vendidos</span><span><b>${enc.length}</b>encargados</span><span><b>${money(tot)}</b>total vendido</span>${ADMIN?`<span><b>${gan.length?money(gan.reduce((a,b)=>a+b,0)):"—"}</b>ganancia real</span>`:""}<span><b>${dd.length?Math.round(dd.reduce((a,b)=>a+b,0)/dd.length):"—"}</b>días promedio para vender</span>`;
+  $("vendSum").innerHTML=`<span><b>${ven.length}</b>vendidos</span><span><b>${enc.length}</b>encargados</span><span><b>${money(tot)}</b>total vendido</span>${ADMIN?`<span><b>${gan.length?money(gan.reduce((a,b)=>a+b,0)):"—"}</b>ganancia real</span>`:""}<span><b>${dd.length?meses(dd.reduce((a,b)=>a+b,0)/dd.length):"—"}</b>promedio para vender</span>`;
   $("encList").innerHTML=enc.length?enc.map(c=>{const d=diasCompra(c);return `<article class="car"><div class="row" style="justify-content:space-between"><h3>${esc(c.nombre)}</h3><span class="sem vendido">🤝 Encargado</span></div>
-    <p class="meta">${c.placa?esc(c.placa)+" · ":""}encargado el ${fecha(c.encargoFecha)}${d!=null?` · ${d} días desde la compra`:""}</p>
+    <p class="meta">${c.placa?esc(c.placa)+" · ":""}encargado el ${fecha(c.encargoFecha)}${d!=null?` · ${meses(d)} desde la compra`:""}</p>
     <div class="line"><b>Etapa:</b> ${etapaTag(c)}</div><div class="line note">Precio acordado ${money(c.encargoPrecio)}${ADMIN&&ganancia(c.encargoPrecio,c)!=null?` · ganancia estimada ${money(ganancia(c.encargoPrecio,c))}`:""}</div></article>`}).join(""):'<p class="empty">No hay carros encargados.</p>';
   $("vendList").innerHTML=ven.length?ven.map(c=>{const d=diasCompra(c),tp=tiempos(c),g=ganancia(c.ventaPrecio,c);
     const et=ETAPAS.filter(e=>e[0]!=="vendido"&&tp[e[0]]).map(([k,l])=>`<span class="sem ${tp[k].pasado?"rojo":"verde"}" style="font-size:11px">${esc(l)}: ${tp[k].dias} d</span>`).join(" ");
     return `<article class="car"><div class="row" style="justify-content:space-between"><h3>${esc(c.nombre)}</h3><span class="sem vendido">✅ ${fecha(c.ventaFecha)}</span></div>
-    <p class="meta">${c.placa?esc(c.placa)+" · ":""}${c.compra?"comprado "+fecha(c.compra):""}${d!=null?` · ${d} días para venderse`:""}</p>
+    <p class="meta">${c.placa?esc(c.placa)+" · ":""}${c.compra?"comprado "+fecha(c.compra):""}${d!=null?` · ${meses(d)} para venderse`:""}</p>
     <div class="line"><b>Precio final:</b> ${money(c.ventaPrecio)}${ADMIN?` · inversión ${money(c.costo)} · <b>ganancia ${g==null?"—":money(g)}</b>`:""}</div>${et?`<div class="line">${et}</div>`:""}</article>`}).join(""):'<p class="empty">Todavía no hay carros vendidos. Se registran en cada carro, en "Cierre de venta".</p>';}
 let WHO="";try{WHO=localStorage.getItem("cc_who")||""}catch(e){}
 let TIPO="";try{TIPO=localStorage.getItem("cc_tipo")||""}catch(e){}
@@ -288,7 +289,7 @@ function infoBlock(car){const id=car.id,et=car.etapas||{},t=car.tramites||{},d=d
   return `<section class="info" aria-label="Seguimiento del carro">
     <h4>Compra y tiempo</h4>
     <div class="grid2"><label class="fld">Fecha de compra<input type="date" data-act="cf" data-id="${id}" data-k="compra" ${kp("compra")} value="${toInp(car.compra)}"></label>
-      <div class="fld">${V?"Tiempo hasta venderse":"Días sin vender"}<span class="num">${d==null?"—":d}</span><span class="sem ${s.c}" style="align-self:flex-start">${s.t}</span></div></div>
+      <div class="fld">${V?"Tiempo hasta venderse":"Tiempo sin vender"}<span class="num">${d==null?"—":meses(d)}</span><span class="sem ${s.c}" style="align-self:flex-start">${s.t}</span></div></div>
     ${d==null?`<p class="note">Pon la fecha de compra para ver el semáforo de 3 meses.</p>`:V?"":`<p class="note">Meta: venderlo antes del ${fecha(car.compra+S_NARANJA*DAY)} (3 meses).</p>`}
   </section>
   <section class="info" aria-label="Etapas"><h4>Etapas del proceso</h4>
