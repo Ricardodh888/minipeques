@@ -161,7 +161,7 @@ function tiempos(c){const ix=ETAPAS.findIndex(e=>e[0]===c.etapa),out={};
 function diasEtapa(c){const t=tiempos(c)[c.etapa];return t?t.dias:null}
 const etapaPasada=c=>{const t=tiempos(c)[c.etapa];return !!(t&&t.pasado)};
 const etapaTag=c=>{if(vendido(c))return esc(ETQ[c.etapa]);const de=diasEtapa(c),L=LIMITE[c.etapa];return `${esc(ETQ[c.etapa])}${de!=null?` <span class="sem ${de>L?"rojo":"gris"}" style="font-size:11px">${de} de ${L} d</span>`:""}`};
-let ADMIN=false;
+let ADMIN=false;const encOpen=new Set();
 const ganancia=(precio,c)=>ADMIN&&precio!=null&&c.costo!=null?precio-c.costo:null;
 function tramInfo(c){const t=c.tramites||{};const citas=TRAM.map(([k])=>t[k]&&t[k].cita).filter(Boolean);
   const placasListas=(t.placas||{}).estado==="listo";if(!citas.length||placasListas)return null;const p=Math.min(...citas);return {desde:p+10*DAY,hasta:p+15*DAY}}
@@ -315,9 +315,9 @@ function infoBlock(car){const id=car.id,et=car.etapas||{},t=car.tramites||{},d=d
   ${V&&!car.encargoFecha?"":`<section class="info" aria-label="Encargo"><h4>Encargo (ya vendido, en proceso)</h4>
     ${car.encargoFecha?`<div class="grid2"><div class="fld">Encargado el<span class="num">${fecha(car.encargoFecha)}</span></div><div class="fld">Cliente<span class="num">${esc(car.encargoCliente)||"—"}</span></div><div class="fld">Precio acordado<span class="num">${money(car.encargoPrecio)}</span></div></div>
       ${V?"":`<div><button data-act="desencargar" data-id="${id}">Quitar encargo</button></div>`}`
-    :`<p class="note">Si un cliente ya lo apartó o lo compró aunque el carro siga en tránsito, reparación o trámites, márcalo aquí. Cuenta como vendido y sale en la pestaña Vendidos.</p>
-      <div class="grid2"><label class="fld">Fecha del encargo<input type="date" ${kp("ef")} value="${toInp(hoy())}"></label><label class="fld">Cliente<input type="text" ${kp("ec")} value=""></label><label class="fld">Precio acordado ($)<input type="number" inputmode="decimal" min="0" step="any" ${kp("ep")} value=""></label></div>
-      <div><button class="primary" data-act="encargar" data-id="${id}">Marcar como encargado</button></div><p class="msg" id="emsg_${id}"></p>`}
+    :`<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" data-act="encToggle" data-id="${id}" ${encOpen.has(id)?"checked":""}> Este carro ya está encargado (vendido)</label>
+      ${encOpen.has(id)?`<div class="grid2"><label class="fld">Fecha del encargo<input type="date" ${kp("ef")} value="${toInp(hoy())}"></label><label class="fld">Cliente<input type="text" ${kp("ec")} value=""></label><label class="fld">Precio acordado ($)<input type="number" inputmode="decimal" min="0" step="any" ${kp("ep")} value=""></label></div>
+      <div><button class="primary" data-act="encargar" data-id="${id}">Guardar encargo</button></div><p class="msg" id="emsg_${id}"></p>`:""}`}
   </section>`}`;}
 function draw(box){
   const vend=CARS.filter(vendido).length,listos=CARS.filter(c=>c.listo&&!vendido(c)).length,rojos=CARS.filter(c=>sem(c).c==="rojo").length;
@@ -406,7 +406,7 @@ $("cars").addEventListener("click",e=>{const el=e.target.closest("[data-act]");i
     const p={etapa:"vendido",ventaFecha:f,ventaPrecio:Number(pv),etapas:{vendido:f}};Object.assign(car,p,{etapas:{...car.etapas,vendido:f}});call("setCar",id,p)}
   if(a==="encargar"&&car){const q=k=>document.querySelector(`[data-keep="${id}|${k}"]`);const f=fromInp(q("ef").value),cl=q("ec").value.trim(),pv=q("ep").value;
     const m=$("emsg_"+id);if(!f){m.className="msg err";m.textContent="Pon la fecha del encargo.";return}
-    const p={encargoFecha:f,encargoCliente:cl,encargoPrecio:pv===""?null:Number(pv)};Object.assign(car,p);call("setCar",id,p)}
+    const p={encargoFecha:f,encargoCliente:cl,encargoPrecio:pv===""?null:Number(pv)};Object.assign(car,p);encOpen.delete(id);call("setCar",id,p)}
   if(a==="desencargar"&&car){const p={encargoFecha:null,encargoCliente:"",encargoPrecio:null};Object.assign(car,p);call("setCar",id,p)}
   if(a==="desvender"&&car){const p={etapa:"publicado",ventaFecha:null,ventaPrecio:null,etapas:{vendido:null}};Object.assign(car,p,{etapas:{...car.etapas,vendido:undefined}});call("setCar",id,p)}
   if(a==="delCar"){confirmDel=id;render()}
@@ -417,6 +417,7 @@ $("cars").addEventListener("change",e=>{const el=e.target;if(!el.dataset.act||St
   if(el.dataset.act==="toggle"){const it=ITEMS.find(i=>i.id===el.dataset.id);if(!it)return;it.hecho=el.checked;const car=CARS.find(c=>c.id===it.carro);if(!it.hecho&&car)car.listo=false;call("setItem",it.id,it.hecho)}
   if(el.dataset.act==="resp"){const it=ITEMS.find(i=>i.id===el.dataset.id);if(!it)return;it.responsable=el.value;call("setResp",it.id,el.value)}
   const car=CARS.find(c=>c.id===el.dataset.id),k=el.dataset.k;
+  if(el.dataset.act==="encToggle"){el.checked?encOpen.add(el.dataset.id):encOpen.delete(el.dataset.id);render();return}
   if(car&&el.dataset.act==="cf"){const v=el.type==="date"?fromInp(el.value):(el.value===""?null:Number(el.value));car[k]=v;call("setCar",car.id,{[k]:v})}
   if(car&&el.dataset.act==="etapa"){const e=el.value,p={etapa:e};car.etapa=e;car.etapas={...car.etapas};if(!inicio(car,e)){car.etapas[e]=hoy();p.etapas={[e]:hoy()}}call("setCar",car.id,p)}
   if(car&&el.dataset.act==="etapaFecha"){const v=fromInp(el.value);car.etapas={...car.etapas,[k]:v};call("setCar",car.id,{etapas:{[k]:v}})}
