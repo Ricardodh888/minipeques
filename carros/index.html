@@ -155,7 +155,10 @@ function sem(c){if(vendido(c))return {c:"vendido",t:"Vendido",e:"✅"};if(encarg
 const semTag=c=>{const s=sem(c),d=diasCompra(c);return `<span class="sem ${s.c}">${d==null?s.t:meses(d)+(vendido(c)?" hasta venderse":encargado(c)?" hasta el encargo":"")}</span>`};
 const inicio=(c,k)=>(c.etapas||{})[k]||(k==="transito"?c.compra:null);
 // Días en cada etapa: desde que entró hasta que entró a la siguiente (o hasta hoy si es la actual).
-function tiempos(c){const ix=ETAPAS.findIndex(e=>e[0]===c.etapa),out={};
+// Los días por etapa solo se cuentan en carros agregados desde esta fecha (los anteriores no tienen sus fechas de etapa).
+const CORTE=new Date(2026,10,29,16,0).getTime();
+const nuevo=c=>(c.creado||0)>=CORTE;
+function tiempos(c){if(!nuevo(c))return {};const ix=ETAPAS.findIndex(e=>e[0]===c.etapa),out={};
   ETAPAS.forEach(([k],i)=>{if(k==="vendido"||i>ix)return;const a=inicio(c,k);if(!a)return;let b=null;
     for(let j=i+1;j<=ix;j++){const n=ETAPAS[j][0]==="vendido"?(c.ventaFecha||inicio(c,"vendido")):inicio(c,ETAPAS[j][0]);if(n){b=n;break}}
     if(!b&&i!==ix)return;const d=ndias(a,b);out[k]={dias:d,actual:i===ix,pasado:d>LIMITE[k],extra:Math.max(0,d-LIMITE[k])}});return out}
@@ -202,7 +205,7 @@ function renderEtapas(){const R=resumenEtapas();const peor=R.slice().sort((a,b)=
   <div class="tbl"><table><thead><tr><th>Etapa</th><th>Ideal</th><th>Promedio real</th><th>Se pasaron</th><th>Días de más</th><th>Pasados ahora</th></tr></thead><tbody>
   ${R.map(r=>`<tr><td>${esc(r.l)}</td><td>${r.ideal} d</td><td>${r.prom==null?"—":`<span class="sem ${r.prom>r.ideal?"rojo":"verde"}">${r.prom} d</span>`}${r.n?` <span class="note" style="display:inline">(${r.n} carro${r.n===1?"":"s"})</span>`:""}</td>
     <td>${r.pasados}</td><td>${r.extra?`<b style="color:var(--danger)">+${r.extra}</b>`:"0"}</td><td>${r.ahora.length?r.ahora.map(c=>esc(c.nombre)).join(", "):"—"}</td></tr>`).join("")}</tbody></table></div>
-  <p class="note">Promedio real: carros que ya terminaron esa etapa. "Se pasaron" incluye a los que están en ella ahora.</p>`}
+  <p class="note">Solo cuenta los carros agregados desde el ${fecha(CORTE)}. Promedio real: carros que ya terminaron esa etapa. "Se pasaron" incluye a los que están en ella ahora.</p>`}
 function renderUrg(){if(!loaded)return;renderEtapas();const list=urgList();const cnt=k=>list.filter(c=>sem(c).c===k).length;
   $("urgInfo").textContent=list.length?`${list.length} sin vender · 🔴 ${cnt("rojo")} · 🟠 ${cnt("naranja")} · 🟡 ${cnt("amarillo")} · 🟢 ${cnt("verde")}${cnt("gris")?` · ⚪ ${cnt("gris")} sin fecha`:""}`:"";
   $("urg").innerHTML=list.length?list.map(car=>{const s=sem(car),f=faltas(car),de=diasEtapa(car),ti=tramInfo(car);const n=f.partes.length+f.tareas.length+f.revs.length;const g=ganancia(car.precioEsperado,car);
@@ -295,7 +298,7 @@ function infoBlock(car){const id=car.id,et=car.etapas||{},t=car.tramites||{},d=d
   <section class="info" aria-label="Etapas"><h4>Etapas del proceso</h4>
     <label class="fld">Etapa actual<select data-act="etapa" data-id="${id}" ${V?"disabled":""}>${ETAPAS.filter(e=>e[0]!=="vendido"||V).map(([k,l])=>`<option value="${k}" ${k===car.etapa?"selected":""}>${esc(l)}</option>`).join("")}</select></label>
     ${V?`<p class="note">Vendido el ${fecha(car.ventaFecha)}.</p>`:""}
-    <details class="revdet" data-det="et_${id}" ${detOpen.has("et_"+id)?"open":""}><summary>Fechas y días de cada etapa${Object.values(tp).some(x=>x.pasado)?` <span class="sem rojo" style="font-size:11px">con atraso</span>`:""}</summary><ul class="etapas" style="margin-top:8px">${etapaRows}</ul><p class="note">La fecha es el día que el carro entró a esa etapa (tránsito empieza el día de la compra). Al cambiar la etapa actual se pone hoy si no tenía fecha. En rojo: se pasó de los días ideales.</p></details>
+    <details class="revdet" data-det="et_${id}" ${detOpen.has("et_"+id)?"open":""}><summary>${nuevo(car)?"Fechas y días de cada etapa":"Fechas de cada etapa (este carro no cuenta días por etapa)"}${Object.values(tp).some(x=>x.pasado)?` <span class="sem rojo" style="font-size:11px">con atraso</span>`:""}</summary><ul class="etapas" style="margin-top:8px">${etapaRows}</ul><p class="note">La fecha es el día que el carro entró a esa etapa (tránsito empieza el día de la compra). Al cambiar la etapa actual se pone hoy si no tenía fecha. En rojo: se pasó de los días ideales.</p></details>
   </section>
   <section class="info" aria-label="Trámites"><h4>Trámite de placas</h4>
     ${tramRows}
