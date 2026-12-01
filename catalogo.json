@@ -114,7 +114,8 @@
    "edad": "2T",
    "orden_edad": 24,
    "genero": "Niño",
-   "fecha": "2026-10-23"
+   "fecha": "2026-10-23",
+   "estado": "apartada"
   },
   {
    "id": "c1e91f277f0f",
@@ -154,7 +155,8 @@
    "edad": "2T y 4T",
    "orden_edad": 24,
    "genero": "Niño",
-   "fecha": "2026-10-23"
+   "fecha": "2026-10-23",
+   "estado": "apartada"
   },
   {
    "id": "55eedb4ba172",
@@ -164,7 +166,8 @@
    "edad": "3T",
    "orden_edad": 36,
    "genero": "Niño",
-   "fecha": "2026-10-23"
+   "fecha": "2026-10-23",
+   "estado": "apartada"
   },
   {
    "id": "6ab335561608",
@@ -3534,7 +3537,8 @@
    "edad": "S 8/10",
    "orden_edad": 96,
    "genero": "Niña",
-   "fecha": "2026-10-27"
+   "fecha": "2026-10-27",
+   "estado": "apartada"
   },
   {
    "id": "17fb5ec7c619",
@@ -3665,7 +3669,8 @@
    "orden_edad": 84,
    "genero": "Niña",
    "fecha": "2026-10-27",
-   "estado": "apartada"
+   "estado": "vendida",
+   "vendida": "2026-12-01"
   },
   {
    "id": "26562fa3ae97",
