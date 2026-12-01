@@ -627,18 +627,6 @@
    "fecha": "2026-10-23"
   },
   {
-   "id": "0c9df4431e52",
-   "foto": "fotos/0c9df4431e52.jpg",
-   "nombre": "Conjunto Nannette",
-   "precio": 12.99,
-   "edad": "3T",
-   "orden_edad": 36,
-   "genero": "Niña",
-   "fecha": "2026-10-23",
-   "estado": "vendida",
-   "vendida": "2026-11-26"
-  },
-  {
    "id": "b69e8d249d23",
    "foto": "fotos/b69e8d249d23.jpg",
    "nombre": "Vestido DotDot Smile",
@@ -649,18 +637,6 @@
    "fecha": "2026-10-23",
    "estado": "vendida",
    "vendida": "2026-11-27"
-  },
-  {
-   "id": "c7c799094ff9",
-   "foto": "fotos/c7c799094ff9.jpg",
-   "nombre": "Conjunto para niña Carter's",
-   "precio": 12.5,
-   "edad": "2T/2A",
-   "orden_edad": 24,
-   "genero": "Niña",
-   "fecha": "2026-10-23",
-   "estado": "vendida",
-   "vendida": "2026-11-26"
   },
   {
    "id": "2f553f3a0301",
@@ -725,18 +701,6 @@
    "fecha": "2026-10-23"
   },
   {
-   "id": "2c3729dac6f4",
-   "foto": "fotos/2c3729dac6f4.jpg",
-   "nombre": "Short ok!e dokie",
-   "precio": 9.99,
-   "edad": "3T",
-   "orden_edad": 36,
-   "genero": "Niña",
-   "fecha": "2026-10-23",
-   "estado": "vendida",
-   "vendida": "2026-11-26"
-  },
-  {
    "id": "3d452a5776a4",
    "foto": "fotos/3d452a5776a4.jpg",
    "nombre": "Short de lona D & F",
@@ -755,18 +719,6 @@
    "orden_edad": 72,
    "genero": "Niña",
    "fecha": "2026-10-23"
-  },
-  {
-   "id": "f302cfe09359",
-   "foto": "fotos/f302cfe09359.jpg",
-   "nombre": "Conjunto Nannette",
-   "precio": 12.99,
-   "edad": "3T",
-   "orden_edad": 36,
-   "genero": "Niña",
-   "fecha": "2026-10-23",
-   "estado": "vendida",
-   "vendida": "2026-11-26"
   },
   {
    "id": "e86a219635cd",
@@ -929,30 +881,6 @@
    "fecha": "2026-10-23"
   },
   {
-   "id": "e909b6ebbe5d",
-   "foto": "fotos/e909b6ebbe5d.jpg",
-   "nombre": "Body manga larga Carter's",
-   "precio": 9.99,
-   "edad": "18M",
-   "orden_edad": 18,
-   "genero": "Niño",
-   "fecha": "2026-10-23",
-   "estado": "vendida",
-   "vendida": "2026-11-26"
-  },
-  {
-   "id": "28b4bcda18d7",
-   "foto": "fotos/28b4bcda18d7.jpg",
-   "nombre": "Short okie dokie",
-   "precio": 9.99,
-   "edad": "12M",
-   "orden_edad": 12,
-   "genero": "Niña",
-   "fecha": "2026-10-23",
-   "estado": "vendida",
-   "vendida": "2026-11-26"
-  },
-  {
    "id": "91f3dd0ec792",
    "foto": "fotos/91f3dd0ec792.jpg",
    "nombre": "Camisa okie dokie",
@@ -971,18 +899,6 @@
    "orden_edad": 3,
    "genero": "Niño",
    "fecha": "2026-10-23"
-  },
-  {
-   "id": "3860aa405795",
-   "foto": "fotos/3860aa405795.jpg",
-   "nombre": "Sudadera Carter's",
-   "precio": 12.99,
-   "edad": "6M",
-   "orden_edad": 6,
-   "genero": "Niño",
-   "fecha": "2026-10-23",
-   "estado": "vendida",
-   "vendida": "2026-11-26"
   },
   {
    "id": "4caf6482f715",
@@ -1075,18 +991,6 @@
    "fecha": "2026-10-23"
   },
   {
-   "id": "9afa48bd6197",
-   "foto": "fotos/9afa48bd6197.jpg",
-   "nombre": "Conjunto body con short okie dokie",
-   "precio": 10,
-   "edad": "9M",
-   "orden_edad": 9,
-   "genero": "Niño",
-   "fecha": "2026-10-23",
-   "estado": "vendida",
-   "vendida": "2026-11-26"
-  },
-  {
    "id": "4de71653f854",
    "foto": "fotos/4de71653f854.jpg",
    "nombre": "Short Okie Dokie",
@@ -1095,18 +999,6 @@
    "orden_edad": 12,
    "genero": "Niña",
    "fecha": "2026-10-26"
-  },
-  {
-   "id": "03fa73c26f0b",
-   "foto": "fotos/03fa73c26f0b.jpg",
-   "nombre": "Conjunto de blusa Carter's",
-   "precio": 10.99,
-   "edad": "3M",
-   "orden_edad": 3,
-   "genero": "Niña",
-   "fecha": "2026-10-26",
-   "estado": "vendida",
-   "vendida": "2026-11-26"
   },
   {
    "id": "46b49689c3e1",
@@ -1249,18 +1141,6 @@
    "fecha": "2026-10-26"
   },
   {
-   "id": "a7b89c917761",
-   "foto": "fotos/a7b89c917761.jpg",
-   "nombre": "Conjunto blusa Carter's",
-   "precio": 11.99,
-   "edad": "18M",
-   "orden_edad": 18,
-   "genero": "Niña",
-   "fecha": "2026-10-26",
-   "estado": "vendida",
-   "vendida": "2026-11-26"
-  },
-  {
    "id": "f0fd7cc4aa88",
    "foto": "fotos/f0fd7cc4aa88.jpg",
    "nombre": "Body sin mangas Okie Dokie",
@@ -1289,18 +1169,6 @@
    "orden_edad": 3,
    "genero": "Niña",
    "fecha": "2026-10-26"
-  },
-  {
-   "id": "385760d8c01d",
-   "foto": "fotos/385760d8c01d.jpg",
-   "nombre": "Pantalón Joe's",
-   "precio": 12.99,
-   "edad": "9M",
-   "orden_edad": 9,
-   "genero": "Niña",
-   "fecha": "2026-10-26",
-   "estado": "vendida",
-   "vendida": "2026-11-26"
   },
   {
    "id": "e32e30d27135",
@@ -1351,18 +1219,6 @@
    "orden_edad": 3,
    "genero": "Niña",
    "fecha": "2026-10-26"
-  },
-  {
-   "id": "aab2bba7c565",
-   "foto": "fotos/aab2bba7c565.jpg",
-   "nombre": "Conjunto de falda Rockets of awesome",
-   "precio": 11.99,
-   "edad": "18-24M",
-   "orden_edad": 18,
-   "genero": "Niña",
-   "fecha": "2026-10-26",
-   "estado": "vendida",
-   "vendida": "2026-11-26"
   },
   {
    "id": "aa410d14c9e8",
@@ -1459,18 +1315,6 @@
    "fecha": "2026-10-26"
   },
   {
-   "id": "317893503eaa",
-   "foto": "fotos/317893503eaa.jpg",
-   "nombre": "Mameluco Okie Dokie",
-   "precio": 10.99,
-   "edad": "9M",
-   "orden_edad": 9,
-   "genero": "Niño",
-   "fecha": "2026-10-26",
-   "estado": "vendida",
-   "vendida": "2026-11-26"
-  },
-  {
    "id": "51458d4659f9",
    "foto": "fotos/51458d4659f9.jpg",
    "nombre": "Conjunto 2 camisas y pantalón True Religion",
@@ -1509,18 +1353,6 @@
    "orden_edad": 0,
    "genero": "Niño",
    "fecha": "2026-10-26"
-  },
-  {
-   "id": "88fe5fee1834",
-   "foto": "fotos/88fe5fee1834.jpg",
-   "nombre": "Pans Okie Dokie",
-   "precio": 11.99,
-   "edad": "18M",
-   "orden_edad": 18,
-   "genero": "Niño",
-   "fecha": "2026-10-26",
-   "estado": "vendida",
-   "vendida": "2026-11-26"
   },
   {
    "id": "6c81a5260558",
@@ -1563,18 +1395,6 @@
    "fecha": "2026-10-26"
   },
   {
-   "id": "9036bdc654c9",
-   "foto": "fotos/9036bdc654c9.jpg",
-   "nombre": "Pans PatPat",
-   "precio": 11.99,
-   "edad": "12-18M",
-   "orden_edad": 12,
-   "genero": "Niño",
-   "fecha": "2026-10-26",
-   "estado": "vendida",
-   "vendida": "2026-11-26"
-  },
-  {
    "id": "0de29fc03d8d",
    "foto": "fotos/0de29fc03d8d.jpg",
    "nombre": "Body manga corta Okie Dokie",
@@ -1593,18 +1413,6 @@
    "orden_edad": 6,
    "genero": "Niño",
    "fecha": "2026-10-26"
-  },
-  {
-   "id": "8d79a2146181",
-   "foto": "fotos/8d79a2146181.jpg",
-   "nombre": "Suéter Rocket of awesome",
-   "precio": 10.99,
-   "edad": "12-18M",
-   "orden_edad": 12,
-   "genero": "Niño",
-   "fecha": "2026-10-26",
-   "estado": "vendida",
-   "vendida": "2026-11-26"
   },
   {
    "id": "d460e976fd4f",
@@ -1757,30 +1565,6 @@
    "fecha": "2026-10-26"
   },
   {
-   "id": "b738ab2cb27e",
-   "foto": "fotos/b738ab2cb27e.jpg",
-   "nombre": "Pantalón Carter's",
-   "precio": 11.99,
-   "edad": "9M",
-   "orden_edad": 9,
-   "genero": "Niño",
-   "fecha": "2026-10-26",
-   "estado": "vendida",
-   "vendida": "2026-11-26"
-  },
-  {
-   "id": "966782d7319f",
-   "foto": "fotos/966782d7319f.jpg",
-   "nombre": "Body con capucha Carter's",
-   "precio": 10.99,
-   "edad": "24M",
-   "orden_edad": 24,
-   "genero": "Niño",
-   "fecha": "2026-10-26",
-   "estado": "vendida",
-   "vendida": "2026-11-26"
-  },
-  {
    "id": "0e84b70a3482",
    "foto": "fotos/0e84b70a3482.jpg",
    "nombre": "Body manga corta Okie Dokie",
@@ -1799,18 +1583,6 @@
    "orden_edad": 3,
    "genero": "Niño",
    "fecha": "2026-10-26"
-  },
-  {
-   "id": "4212f44d7d33",
-   "foto": "fotos/4212f44d7d33.jpg",
-   "nombre": "Body sin mangas Carter's",
-   "precio": 9.99,
-   "edad": "24M",
-   "orden_edad": 24,
-   "genero": "Niño",
-   "fecha": "2026-10-26",
-   "estado": "vendida",
-   "vendida": "2026-11-26"
   },
   {
    "id": "6da32e4f761b",
@@ -2585,18 +2357,6 @@
    "fecha": "2026-10-27"
   },
   {
-   "id": "f6a42a488045",
-   "foto": "fotos/f6a42a488045.jpg",
-   "nombre": "Short Vigoss",
-   "precio": 11.99,
-   "edad": "8",
-   "orden_edad": 96,
-   "genero": "Niña",
-   "fecha": "2026-10-27",
-   "estado": "vendida",
-   "vendida": "2026-11-26"
-  },
-  {
    "id": "adbf7e715176",
    "foto": "fotos/adbf7e715176.jpg",
    "nombre": "Suéter",
@@ -2925,18 +2685,6 @@
    "orden_edad": 84,
    "genero": "Niña",
    "fecha": "2026-10-27"
-  },
-  {
-   "id": "e463a2869be9",
-   "foto": "fotos/e463a2869be9.jpg",
-   "nombre": "Short V Gold",
-   "precio": 10.99,
-   "edad": "S 6/8",
-   "orden_edad": 84,
-   "genero": "Niña",
-   "fecha": "2026-10-27",
-   "estado": "vendida",
-   "vendida": "2026-11-26"
   },
   {
    "id": "9d7e56268124",
