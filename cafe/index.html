@@ -117,7 +117,7 @@ input[type=date],input[type=number]{border:1px solid var(--line);border-radius:8
   </div>
 
   <div id="tab_reg" class="tabc" hidden>
-    <div class="filters" role="group" aria-label="Qué registrar"><button type="button" data-f="venta" aria-pressed="true">Venta</button><button type="button" data-f="compra" aria-pressed="false">Compra</button><button type="button" data-f="empaque" aria-pressed="false">Empaque (convertir)</button><button type="button" data-f="conteo" aria-pressed="false">Conteo de inventario</button></div>
+    <div class="filters" role="group" aria-label="Qué registrar"><button type="button" data-f="venta" aria-pressed="true">Venta</button><button type="button" data-f="compra" aria-pressed="false">Compra</button><button type="button" data-f="empaque" aria-pressed="false">Empaque (convertir)</button><button type="button" data-f="conteo" aria-pressed="false">Conteo de inventario</button><button type="button" data-f="gasto" aria-pressed="false">Gasto</button></div>
     <form class="panel" id="f_venta"><h2 style="font-size:22px">Registrar venta</h2>
       <div class="grid2"><label class="fld">Fecha<input type="date" name="fecha" required></label><label class="fld">Producto<select name="producto" required></select></label>
       <label class="fld">Cantidad<input type="number" name="cantidad" min="0" step="any" inputmode="decimal" required></label><label class="fld">Precio por unidad ($)<input type="number" name="precio" min="0" step="any" inputmode="decimal"></label></div>
@@ -136,8 +136,7 @@ input[type=date],input[type=number]{border:1px solid var(--line);border-radius:8
       <label class="fld">Gramos por bolsa<input type="number" name="gramos" min="0" step="any" inputmode="decimal" value="340" required></label>
       <label class="fld">Producto que salió<select name="destino"></select></label></div>
       <div class="grid2" data-nuevo hidden><label class="fld">Nombre del producto nuevo<input type="text" name="destinoNombre" placeholder="ej. Whole Bean Edition 8 oz"></label><label class="fld">Precio de venta ($)<input type="number" name="precio" min="0" step="any" inputmode="decimal"></label></div>
-      <label class="fld adm">Costo de empaque: bolsas, etiquetas… en total ($, opcional)<input type="number" name="extra" min="0" step="any" inputmode="decimal"></label>
-      <label class="fld">Nota<input type="text" name="nota"></label>
+            <label class="fld">Nota<input type="text" name="nota"></label>
       <p class="note" data-calc></p><div><button class="primary" type="submit">Guardar empaque</button></div></form>
     <form class="panel" id="f_conteo" hidden><h2 style="font-size:22px">Conteo de inventario</h2>
       <p class="note">Cuenten lo que hay de verdad y pónganlo aquí. La app ajusta la existencia y usa la diferencia para calcular el consumo.</p>
@@ -145,16 +144,25 @@ input[type=date],input[type=number]{border:1px solid var(--line);border-radius:8
       <label class="fld">Cantidad que hay<input type="number" name="cantidad" min="0" step="any" inputmode="decimal" required></label></div>
       <label class="fld">Nota<input type="text" name="nota"></label>
       <p class="note" data-calc></p><div><button class="primary" type="submit">Guardar conteo</button></div></form>
+    <form class="panel" id="f_gasto" hidden><h2 style="font-size:22px">Registrar gasto</h2>
+      <p class="note">Bolsas, impresión de artes, etiquetas, envíos, etc. Los gastos de empaque se reparten entre las bolsas empacadas y se suman a su costo.</p>
+      <div class="grid2"><label class="fld">Fecha<input type="date" name="fecha" required></label>
+      <label class="fld">Concepto<select name="concepto"><option>Bolsas</option><option>Impresión de artes</option><option>Etiquetas</option><option>Envío</option><option>Otro</option></select></label>
+      <label class="fld">Monto ($)<input type="number" name="monto" min="0" step="any" inputmode="decimal" required></label>
+      <label class="fld">¿Cómo se cuenta?<select name="tipo"><option value="empaque">Costo de empaque (se suma al costo de cada bolsa)</option><option value="general">Gasto general del mes</option></select></label>
+      <label class="fld" data-gprod>Para qué bolsas<select name="producto"></select></label></div>
+      <label class="fld">Nota (proveedor, cantidad de bolsas…)<input type="text" name="nota"></label>
+      <p class="note" data-calc></p><div><button class="primary" type="submit">Guardar gasto</button></div></form>
   </div>
 
   <div id="tab_rep" class="tabc" hidden>
     <div class="summary" id="repSum"></div>
-    <section class="panel"><h2 style="font-size:22px">Por mes</h2><div class="tbl"><table id="tMes"></table></div></section>
+    <section class="panel"><h2 style="font-size:22px">Por mes</h2><div class="tbl"><table id="tMes"></table></div><p class="note adm">Utilidad de ventas = lo vendido menos el costo de cada bolsa (café + su parte de los gastos de empaque). Utilidad neta = eso menos los gastos generales del mes.</p></section>
     <section class="panel"><div class="row" style="justify-content:space-between"><h2 style="font-size:22px">Por producto</h2><select id="repMes" aria-label="Mes"></select></div><div class="tbl"><table id="tProdMes"></table></div></section>
   </div>
 
   <div id="tab_mov" class="tabc" hidden>
-    <div class="row"><select id="movTipo" aria-label="Tipo"><option value="">Todos los movimientos</option><option value="Ventas">Ventas</option><option value="Compras">Compras</option><option value="Conversiones">Empaques</option><option value="Conteos">Conteos</option></select></div>
+    <div class="row"><select id="movTipo" aria-label="Tipo"><option value="">Todos los movimientos</option><option value="Ventas">Ventas</option><option value="Compras">Compras</option><option value="Conversiones">Empaques</option><option value="Conteos">Conteos</option><option value="Gastos">Gastos</option></select></div>
     <div class="res" id="movList"></div>
   </div>
 
@@ -186,7 +194,7 @@ const fromInp=s=>{if(!s||!/^20\d\d-/.test(s))return null;const [y,m,d]=s.split("
 const hoy=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate(),12).getTime()};
 const mesKey=t=>{const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
 const mesTxt=k=>{const [y,m]=k.split("-").map(Number);const s=new Date(y,m-1,1).toLocaleDateString("es-SV",{month:"long",year:"numeric"});return s.charAt(0).toUpperCase()+s.slice(1)};
-let P=[],C=[],V=[],X=[],N=[],ADMIN=false,busy=0,loaded=false,queue=Promise.resolve(),tab="inv",regF="venta",confirmDel=null;
+let P=[],C=[],V=[],X=[],N=[],G=[],ADMIN=false,busy=0,loaded=false,queue=Promise.resolve(),tab="inv",regF="venta",confirmDel=null;
 let CRED=null;try{CRED=JSON.parse(localStorage.getItem("cc_cred")||"null")}catch(e){}
 async function api(fn,args,cred){const c=cred||CRED||{};
   const r=await fetch(API,{method:"POST",body:JSON.stringify({u:c.u,p:c.p,fn,args:args||[]}),credentials:"omit",redirect:"follow"});
@@ -201,7 +209,7 @@ $("login").addEventListener("submit",async e=>{e.preventDefault();const c={u:$("
   $("lb").disabled=false});
 $("logout").addEventListener("click",()=>showLogin());
 function msg(t,err){const m=$("gmsg");m.className="msg"+(err?" err":"");m.textContent=t||"";}
-function apply(d){P=d.productos;C=d.compras;V=d.ventas;X=d.conversiones;N=d.conteos;ADMIN=d.admin===true;loaded=true;render();}
+function apply(d){P=d.productos;C=d.compras;V=d.ventas;X=d.conversiones;N=d.conteos;G=d.gastos||[];ADMIN=d.admin===true;loaded=true;render();}
 function load(){if(busy||!CRED)return;api("cafe_getData").then(d=>{if(!busy)apply(d)}).catch(e=>{if(!loaded)msg("No se pudieron cargar los datos. Revisa tu internet y recarga la página.",true)});}
 function call(fn,...a){busy++;msg("Guardando…");
   return queue=queue.then(()=>api(fn,a)).then(d=>{busy--;if(!busy){apply(d);msg("Guardado.")}return true})
@@ -225,10 +233,14 @@ function estado(pid){let s=0,consumo=0;const desde=hoy()-VENTANA*DAY;const ev=ev
   const primera=ev.length?ev[0].t:null;const dias=primera?Math.max(7,Math.min(VENTANA,(hoy()-primera)/DAY)):VENTANA;
   return {stock:s,consumo,dias,porDia:consumo/dias};}
 const costoCache={};
+// Gastos de empaque repartidos entre las bolsas empacadas (los de un producto solo entre sus bolsas; los generales entre todas).
+function empaquePorBolsa(pid){const bolsas=k=>X.filter(x=>!k||x.destino===k).reduce((a,x)=>a+x.bolsas,0);
+  const esp=G.filter(g=>g.tipo==="empaque"&&g.producto===pid).reduce((a,g)=>a+g.monto,0),gen=G.filter(g=>g.tipo==="empaque"&&!g.producto).reduce((a,g)=>a+g.monto,0);
+  const bp=bolsas(pid),bt=bolsas();return (bp?esp/bp:0)+(bt?gen/bt:0);}
 function costoProm(pid,depth){depth=depth||0;if(!ADMIN||depth>4)return null;const p=prod(pid);if(!p)return null;
   if(p.origen!=="conversion"){let q=0,t=0;C.filter(x=>x.producto===pid&&x.costo!=null).forEach(x=>{q+=x.cantidad;t+=x.cantidad*x.costo});return q?t/q:p.costo;}
   let b=0,t=0;X.filter(x=>x.destino===pid&&x.bolsas>0).forEach(x=>{const co=costoProm(x.origen,depth+1);if(co==null)return;b+=x.bolsas;t+=x.cantOrigen*co+(x.extra||0)});
-  return b?t/b:p.costo;}
+  return b?t/b+empaquePorBolsa(pid):p.costo;}
 function alerta(p){const e=estado(p.id);const r=e.porDia;
   if(r<=0)return {...e,nivel:"gris",orden:3,txt:e.stock<=0?"Sin existencia y sin consumo registrado.":"Aún no hay consumo registrado para calcular cuándo comprar."};
   const cob=e.stock/r;const sug=Math.max(0,Math.ceil((r*(LEAD+CUBRIR)-Math.max(0,e.stock))/5)*5);
@@ -258,13 +270,14 @@ function compraTexto(){const al=activos().filter(p=>p.origen!=="conversion").map
   return `*Lista de compra de café — ${fecha(Date.now())}*\n`+al.map(({p,a})=>`${a.nivel==="rojo"?"🔴":"🟠"} ${p.nombre}: comprar ~${a.sug} ${uni(p)} (hay ${qty(a.stock)})`).join("\n");}
 $("copyBuy").addEventListener("click",async()=>{const b=$("copyBuy");try{await navigator.clipboard.writeText(compraTexto());b.textContent="¡Copiado!"}catch(e){b.textContent="No se pudo copiar"}setTimeout(()=>b.textContent="Copiar lista de compra",2000)});
 
-const FORMS=["venta","compra","empaque","conteo"];
+const FORMS=["venta","compra","empaque","conteo","gasto"];
 function fillSel(sel,list,vacio){const v=sel.value;sel.innerHTML=opts(list,v,vacio);if(v&&[...sel.options].some(o=>o.value===v))sel.value=v;}
 function renderForms(){const act=activos();
-  ["f_venta","f_compra","f_conteo","f_empaque"].forEach(id=>{const f=$(id);if(!f.fecha.value)f.fecha.value=toInp()});
+  ["f_venta","f_compra","f_conteo","f_empaque","f_gasto"].forEach(id=>{const f=$(id);if(!f.fecha.value)f.fecha.value=toInp()});
   fillSel($("f_venta").producto,act);fillSel($("f_conteo").producto,act);fillSel($("f_compra").producto,act.filter(p=>p.origen!=="conversion"));
   const fe=$("f_empaque");fillSel(fe.origen,act.filter(p=>p.origen!=="conversion"));
   const dv=fe.destino.value;fe.destino.innerHTML=act.filter(p=>p.origen==="conversion").map(p=>`<option value="${p.id}">${esc(p.nombre)}</option>`).join("")+`<option value="__nuevo">+ Producto nuevo…</option>`;if(dv&&[...fe.destino.options].some(o=>o.value===dv))fe.destino.value=dv;
+  const fg=$("f_gasto");fillSel(fg.producto,act.filter(p=>p.origen==="conversion"),"Todas las bolsas empacadas");
   FORMS.forEach(f=>{$("f_"+f).hidden=f!==regF});document.querySelectorAll("#tab_reg .filters button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===regF));
   calcForms();}
 function calcForms(){
@@ -275,11 +288,15 @@ function calcForms(){
   fc.querySelector("[data-calc]").textContent=pc?(ADMIN&&fc.cantidad.value&&fc.costo.value?`Total ${money(Number(fc.cantidad.value)*Number(fc.costo.value))} · `:"")+`hay ${qty(estado(pc.id).stock)} ${uni(pc)}`:"";
   const fn=$("f_conteo"),pn=prod(fn.producto.value);
   fn.querySelector("[data-calc]").textContent=pn?`Según la app hay ${qty(estado(pn.id).stock)} ${uni(pn)}`+(fn.cantidad.value!==""?` · diferencia ${qty(Number(fn.cantidad.value)-estado(pn.id).stock)}`:""):"";
+  const fg=$("f_gasto");if(fg.concepto.dataset.v!==fg.concepto.value){fg.tipo.value=["Envío","Otro"].includes(fg.concepto.value)?"general":"empaque";fg.concepto.dataset.v=fg.concepto.value}
+  fg.querySelector("[data-gprod]").hidden=fg.tipo.value!=="empaque";
+  const nb=X.filter(x=>fg.tipo.value==="empaque"&&(!fg.producto.value||x.destino===fg.producto.value)).reduce((a,x)=>a+x.bolsas,0);
+  fg.querySelector("[data-calc]").textContent=fg.tipo.value==="empaque"?(nb?`Hasta hoy se han empacado ${qty(nb)} bolsas${fg.monto.value?`: este gasto suma ${money(Number(fg.monto.value)/nb)} a cada una`:""}.`:"Todavía no hay bolsas empacadas; el gasto se repartirá cuando registren empaques."):"Se resta de la utilidad del mes.";
   const fe=$("f_empaque"),po=prod(fe.origen.value);fe.querySelector("[data-unit]").textContent=po?`(${uni(po)})`:"";
   fe.querySelector("[data-nuevo]").hidden=fe.destino.value!=="__nuevo";
   if(po){const usado=(Number(fe.cantOrigen.value)||0)*(po.gramos||454),hecho=(Number(fe.bolsas.value)||0)*(Number(fe.gramos.value)||0);const co=costoProm(po.id);
-    const porB=ADMIN&&co!=null&&Number(fe.bolsas.value)>0?((Number(fe.cantOrigen.value)||0)*co+(Number(fe.extra.value)||0))/Number(fe.bolsas.value):null;
-    fe.querySelector("[data-calc]").textContent=(fe.cantOrigen.value||fe.bolsas.value)?`Se usaron ${qty(usado)} g y se empacaron ${qty(hecho)} g`+(usado&&hecho?` (merma ${qty(usado-hecho)} g)`:"")+(porB!=null?` · costo por bolsa ${money(porB)}`:"")+` · hay ${qty(estado(po.id).stock)} ${uni(po)}`:`Hay ${qty(estado(po.id).stock)} ${uni(po)} de este café.`;}}
+    const porB=ADMIN&&co!=null&&Number(fe.bolsas.value)>0?(Number(fe.cantOrigen.value)||0)*co/Number(fe.bolsas.value):null;
+    fe.querySelector("[data-calc]").textContent=(fe.cantOrigen.value||fe.bolsas.value)?`Se usaron ${qty(usado)} g y se empacaron ${qty(hecho)} g`+(usado&&hecho?` (merma ${qty(usado-hecho)} g)`:"")+(porB!=null?` · costo de café por bolsa ${money(porB)} (más empaque)`:"")+` · hay ${qty(estado(po.id).stock)} ${uni(po)}`:`Hay ${qty(estado(po.id).stock)} ${uni(po)} de este café.`;}}
 document.querySelectorAll("#tab_reg form").forEach(f=>{f.addEventListener("input",calcForms);f.addEventListener("change",calcForms)});
 document.querySelectorAll("#tab_reg .filters button").forEach(b=>b.addEventListener("click",()=>{regF=b.dataset.f;renderForms()}));
 function formObj(f){const o={};[...f.elements].forEach(el=>{if(!el.name)return;o[el.name]=el.type==="date"?fromInp(el.value):el.type==="number"?(el.value===""?null:Number(el.value)):el.value});return o;}
@@ -288,18 +305,20 @@ async function enviar(f,tabla,o){const btn=f.querySelector("button[type=submit]"
 $("f_venta").addEventListener("submit",e=>{e.preventDefault();enviar(e.target,"Ventas",formObj(e.target))});
 $("f_compra").addEventListener("submit",e=>{e.preventDefault();enviar(e.target,"Compras",formObj(e.target))});
 $("f_conteo").addEventListener("submit",e=>{e.preventDefault();enviar(e.target,"Conteos",formObj(e.target))});
+$("f_gasto").addEventListener("submit",e=>{e.preventDefault();const o=formObj(e.target);if(o.tipo!=="empaque")o.producto="";enviar(e.target,"Gastos",o)});
 $("f_empaque").addEventListener("submit",e=>{e.preventDefault();const o=formObj(e.target);if(o.destino==="__nuevo")o.destino="";
   if(!o.destino&&!String(o.destinoNombre||"").trim()){msg("Pon el nombre del producto nuevo.",true);return}enviar(e.target,"Conversiones",o)});
 
-function meses(){const M={};const add=(k)=>M[k]=M[k]||{ventas:0,unid:0,util:0,utilOk:true,compras:0};
+function meses(){const M={};const add=(k)=>M[k]=M[k]||{ventas:0,unid:0,util:0,utilOk:true,compras:0,gEmp:0,gGen:0};
+  G.forEach(g=>{const m=add(mesKey(g.fecha));if(g.tipo==="general")m.gGen+=g.monto;else m.gEmp+=g.monto});
   V.forEach(v=>{const m=add(mesKey(v.fecha));m.ventas+=ventaTotal(v);m.unid+=v.cantidad;const u=ventaUtil(v);if(u==null)m.utilOk=false;else m.util+=u});
   C.forEach(c=>{const m=add(mesKey(c.fecha));if(c.costo!=null)m.compras+=c.costo*c.cantidad});
   X.forEach(x=>{if(x.extra){const m=add(mesKey(x.fecha));m.compras+=x.extra}});
   return Object.keys(M).sort().reverse().map(k=>({k,...M[k]}));}
 function renderRep(){const L=meses();const cur=mesKey(Date.now());const mc=L.find(x=>x.k===cur)||{ventas:0,unid:0,util:0,compras:0};
   const conV=L.filter(x=>x.ventas>0);const prom=conV.length?conV.reduce((a,x)=>a+x.ventas,0)/conV.length:0;
-  $("repSum").innerHTML=`<span><b>${money(mc.ventas)}</b>vendido este mes</span><span><b>${qty(mc.unid)}</b>unidades este mes</span>${ADMIN?`<span><b>${money(mc.util)}</b>utilidad este mes</span>`:""}<span><b>${money(prom)}</b>promedio de venta por mes</span>`;
-  $("tMes").innerHTML=`<thead><tr><th>Mes</th><th>Vendido</th><th>Unidades</th>${ADMIN?"<th>Utilidad</th><th>Compras</th>":""}</tr></thead><tbody>`+(L.map(m=>`<tr><td>${mesTxt(m.k)}</td><td>${money(m.ventas)}</td><td>${qty(m.unid)}</td>${ADMIN?`<td>${money(m.util)}${m.utilOk?"":' <span class="note" title="Hay ventas sin costo conocido">*</span>'}</td><td>${money(m.compras)}</td>`:""}</tr>`).join("")||`<tr><td colspan="5" class="empty">Todavía no hay movimientos.</td></tr>`)+"</tbody>";
+  $("repSum").innerHTML=`<span><b>${money(mc.ventas)}</b>vendido este mes</span><span><b>${qty(mc.unid)}</b>unidades este mes</span>${ADMIN?`<span><b>${money(mc.util-(mc.gGen||0))}</b>utilidad neta este mes</span>`:""}<span><b>${money((mc.gEmp||0)+(mc.gGen||0))}</b>gastos este mes</span><span><b>${money(prom)}</b>promedio de venta por mes</span>`;
+  $("tMes").innerHTML=`<thead><tr><th>Mes</th><th>Vendido</th><th>Unidades</th>${ADMIN?"<th>Utilidad de ventas</th><th>Gastos generales</th><th>Utilidad neta</th>":""}<th>Gastos empaque</th>${ADMIN?"<th>Compras café</th>":""}</tr></thead><tbody>`+(L.map(m=>`<tr><td>${mesTxt(m.k)}</td><td>${money(m.ventas)}</td><td>${qty(m.unid)}</td>${ADMIN?`<td>${money(m.util)}${m.utilOk?"":' <span class="note" title="Hay ventas sin costo conocido">*</span>'}</td><td>${money(m.gGen)}</td><td><b>${money(m.util-m.gGen)}</b></td>`:""}<td>${money(m.gEmp)}</td>${ADMIN?`<td>${money(m.compras)}</td>`:""}</tr>`).join("")||`<tr><td colspan="8" class="empty">Todavía no hay movimientos.</td></tr>`)+"</tbody>";
   const sel=$("repMes"),v=sel.value||cur;const keys=[...new Set([cur,...L.map(x=>x.k)])].sort().reverse();sel.innerHTML=keys.map(k=>`<option value="${k}" ${k===v?"selected":""}>${mesTxt(k)}</option>`).join("");
   const mk=sel.value;const by={};V.filter(x=>mesKey(x.fecha)===mk).forEach(x=>{const b=by[x.producto]=by[x.producto]||{q:0,t:0,u:0};b.q+=x.cantidad;b.t+=ventaTotal(x);b.u+=ventaUtil(x)||0});
   const rows=Object.entries(by).sort((a,b)=>b[1].t-a[1].t);
@@ -311,6 +330,7 @@ function renderMov(){const t=$("movTipo").value;const L=[];
   if(!t||t==="Compras")C.forEach(x=>L.push({tabla:"Compras",x,tag:"Compra",cls:"pend",txt:`${qty(x.cantidad)} × ${esc(pNom(x.producto))}${ADMIN&&x.costo!=null?` a ${money(x.costo)} = <b>${money(x.costo*x.cantidad)}</b>`:""}`}));
   if(!t||t==="Conversiones")X.forEach(x=>L.push({tabla:"Conversiones",x,tag:"Empaque",cls:"pend",txt:`${qty(x.cantOrigen)} de ${esc(pNom(x.origen))} → ${qty(x.bolsas)} bolsas de ${qty(x.gramos)} g (${esc(pNom(x.destino))})`}));
   if(!t||t==="Conteos")N.forEach(x=>L.push({tabla:"Conteos",x,tag:"Conteo",cls:"pend",txt:`${esc(pNom(x.producto))}: había ${qty(x.cantidad)}`}));
+  if(!t||t==="Gastos")G.forEach(x=>L.push({tabla:"Gastos",x,tag:"Gasto",cls:"pend",txt:`${esc(x.concepto)}: <b>${money(x.monto)}</b> · ${x.tipo==="general"?"gasto general":"empaque"+(x.producto?" de "+esc(pNom(x.producto)):" (todas las bolsas)")}`}));
   L.sort((a,b)=>(b.x.fecha-a.x.fecha)||((b.x.creado||0)-(a.x.creado||0)));
   $("movList").innerHTML=L.slice(0,300).map(m=>{const k=m.tabla+"|"+m.x.id;const canDel=m.tabla!=="Compras"||ADMIN;
     return `<article class="car"><div class="row" style="justify-content:space-between"><span><span class="pill ${m.cls}">${m.tag}</span> <span class="note" style="display:inline">${fecha(m.x.fecha)}${m.x.usuario?" · "+esc(m.x.usuario):""}</span></span>
@@ -338,7 +358,7 @@ document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",
   document.querySelectorAll(".tabc").forEach(c=>c.hidden=c.id!=="tab_"+tab);msg("");}));
 
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261201220029";
+const VER="20261201220418";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName)&&d.value)return;location.reload()}}catch(e){}}
 setInterval(checkVer,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkVer();load()}});checkVer();
