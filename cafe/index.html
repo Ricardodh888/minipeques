@@ -4,7 +4,7 @@
 <title>Iniciar sesión</title>
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="theme-color" content="#150d08">
+<meta name="theme-color" content="#ffffff">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@400;500;600&family=Sacramento&display=swap">
 <style>
 :root{--bg:#f3f4f2;--card:#fff;--ink:#1c2321;--muted:#5f6b66;--line:#d9ddd9;--accent:#0f6e5c;--accent-ink:#fff;--warn:#b4570c;--warn-bg:#fdf0e3;--ok:#1d7a3e;--ok-bg:#e5f4ea;--danger:#b3261e;--display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -93,29 +93,30 @@ input[type=date],input[type=number]{border:1px solid var(--line);border-radius:8
 .alerts{display:flex;flex-direction:column;gap:8px}.alert{border:1px solid var(--line);border-left:6px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
 .alert.rojo{border-left-color:#b3261e}.alert.naranja{border-left-color:#d9822b}.alert.verde{border-left-color:#1d7a3e}
 .tabc{display:flex;flex-direction:column;gap:16px}#f_prod .fld input,#prodList .fld input[type=text]{min-height:44px}
-/* Tema La Bonanza Coffee */
-:root,:root:root{--bg:#150d08;--card:#241810;--ink:#f3e8d2;--muted:#b9a98d;--line:#3a2415;--accent:#c9a24f;--accent-ink:#150d08;--warn:#e2c47c;--warn-bg:#3a2415;--ok:#9fd3a8;--ok-bg:#1d2a1b;--danger:#e57d72;
-  --display:"Cormorant Garamond",Georgia,serif;--body:"Jost",system-ui,sans-serif;color-scheme:dark}
-body{background:var(--bg) radial-gradient(1200px 500px at 50% -200px,#3a2415 0%,transparent 70%) no-repeat}
-h1,h2,h3{font-family:var(--display);letter-spacing:.01em}h2{font-weight:600}
+/* Tema La Bonanza Coffee (fondo claro) */
+:root,:root:root{--bg:#ffffff;--card:#fbf7ef;--ink:#2a1b11;--muted:#6a5440;--line:#e9dabb;--accent:#8a5a1c;--accent-ink:#ffffff;--warn:#8a5a1c;--warn-bg:#f6ead2;--ok:#1d7a3e;--ok-bg:#e5f4ea;--danger:#b3261e;
+  --display:"Cormorant Garamond",Georgia,serif;--body:"Jost",system-ui,sans-serif;color-scheme:light}
+body{background:#ffffff;color:var(--ink)}
+h1,h2,h3{font-family:var(--display);letter-spacing:.01em;color:#2a1b11}h2{font-weight:700}
 .hero{position:relative;border-radius:14px;overflow:hidden;min-height:170px;display:flex;align-items:flex-end;border:1px solid var(--line);
   background:linear-gradient(90deg,rgba(21,13,8,.94) 0%,rgba(21,13,8,.75) 50%,rgba(21,13,8,.15) 100%),url(https://labonanzacoffee.com/assets/banner.webp) right center/cover}
-.hero-in{padding:18px 18px 16px}.brand{display:flex;align-items:baseline;gap:10px}.brand b{font-family:var(--display);font-size:38px;font-weight:700;color:var(--cream,#f3e8d2);line-height:1}
-.brand i{font-family:"Sacramento",cursive;font-style:normal;font-size:34px;color:var(--accent);line-height:1}
-.hero .sub{color:#e9dabb;max-width:420px;font-size:14px}td:first-child{min-width:120px}.hero .kicker{font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.hero-in{padding:18px 18px 16px}.brand{display:flex;align-items:baseline;gap:10px}.brand b{font-family:var(--display);font-size:38px;font-weight:700;color:#f3e8d2;line-height:1}
+.brand i{font-family:"Sacramento",cursive;font-style:normal;font-size:34px;color:#c9a24f;line-height:1}
+.hero .sub{color:#e9dabb;max-width:420px;font-size:14px}.hero .kicker{font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:#c9a24f;margin-bottom:6px}
 .panel,.car{background:var(--card);border-color:var(--line)}
-button{border-radius:4px;border-color:var(--line);background:transparent}button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);letter-spacing:.08em;text-transform:uppercase;font-size:13px}
-input[type=text],input[type=number],input[type=date],input[type=password],select{background:#150d08!important;border-color:#3a2415!important;color:var(--ink)!important}
-.tabs{border-bottom-color:var(--line)}.tabs{overflow-x:auto;scrollbar-width:none}.tabs button{font-family:var(--display);font-size:19px;padding:8px 10px;white-space:nowrap;flex:0 0 auto}.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
-.filters button{border-color:var(--line)}.filters button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-th{font-family:var(--body);font-size:12px;letter-spacing:.12em;border-bottom-color:var(--line)}td{border-bottom-color:var(--line)}
+button{border-radius:4px;border-color:var(--line);background:#fff;color:var(--ink)}button.primary{background:var(--accent);border-color:var(--accent);color:#fff;letter-spacing:.08em;text-transform:uppercase;font-size:13px}
+input[type=text],input[type=number],input[type=date],input[type=password],select{background:#fff!important;border-color:#dcc9a3!important;color:var(--ink)!important}
+.tabs{border-bottom-color:var(--line);overflow-x:auto;scrollbar-width:none}.tabs button{background:none;font-family:var(--display);font-size:19px;font-weight:600;padding:8px 10px;white-space:nowrap;flex:0 0 auto;color:var(--muted)}.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.filters button{border-color:var(--line)}.filters button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+th{font-family:var(--body);font-size:12px;letter-spacing:.12em;border-bottom-color:var(--line);color:var(--muted)}td{border-bottom-color:var(--line)}td:first-child{min-width:120px}td:nth-child(2){white-space:nowrap}
 .summary b{font-family:var(--display);color:var(--accent);font-size:28px}
-.sem.verde{background:#15301f;color:#6fd294}.sem.amarillo{background:#332b0c;color:#e8c95a}.sem.naranja{background:#33240f;color:#f0a35e}.sem.rojo{background:#3a1715;color:#f2867e}.sem.gris{background:#2a1b11;color:var(--muted)}
-.alert{background:#1c120c;border-color:var(--line)}.pill.ok{background:#1d2a1b;color:#9fd3a8}.pill.pend{background:#3a2415;color:#e2c47c}
-.thumb{width:36px;height:36px;border-radius:6px;object-fit:cover;display:block;margin-bottom:4px;border:1px solid var(--line);background:#2a1b11}
+.alert{background:#fff;border-color:var(--line)}
+.thumb{width:36px;height:36px;border-radius:6px;object-fit:cover;display:block;margin-bottom:4px;border:1px solid var(--line);background:#f3e8d2}
 .ptitle{display:flex;align-items:center;gap:10px}.ptitle img{width:56px;height:56px;border-radius:8px;object-fit:cover;border:1px solid var(--line)}
 #login{border-color:var(--line)}#login .hero{min-height:140px;margin:-14px -14px 4px}
 .foot{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.2em;text-transform:uppercase;margin-top:8px}
+@media (prefers-color-scheme:dark){:root:root{--bg:#ffffff;--card:#fbf7ef;--ink:#2a1b11;--muted:#6a5440;--line:#e9dabb;--ok:#1d7a3e;--ok-bg:#e5f4ea;--danger:#b3261e;--warn:#8a5a1c;--warn-bg:#f6ead2;color-scheme:light}
+  .sem.verde{background:#e3f4e8;color:#1d7a3e}.sem.amarillo{background:#fbf3d0;color:#8a6a00}.sem.naranja{background:#fde6d2;color:#b4570c}.sem.rojo{background:#fbe1df;color:#b3261e}.sem.gris{background:#f3ede2;color:var(--muted)}}
 </style></head><body>
 <form class="panel" id="login" hidden>
   <div class="hero"><div class="hero-in"><div class="brand"><b>La Bonanza</b><i>Coffee</i></div><p class="sub" style="margin:2px 0 0">Control de ventas</p></div></div>
@@ -384,7 +385,7 @@ document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",
   document.querySelectorAll(".tabc").forEach(c=>c.hidden=c.id!=="tab_"+tab);msg("");}));
 
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261201221901";
+const VER="20261201222013";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName)&&d.value)return;location.reload()}}catch(e){}}
 setInterval(checkVer,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkVer();load()}});checkVer();
