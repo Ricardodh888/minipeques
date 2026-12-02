@@ -109,11 +109,11 @@ input[type=date],input[type=number]{border:1px solid var(--line);border-radius:8
   <p class="msg" id="gmsg" aria-live="polite"></p>
 
   <div id="tab_inv" class="tabc">
+    <section class="panel"><h2 style="font-size:22px">Café de la cooperativa</h2><div class="tbl"><table id="tStockA"></table></div></section>
+    <section class="panel"><h2 style="font-size:22px">Bolsas empacadas</h2><div class="tbl"><table id="tStockB"></table></div></section>
     <section class="panel"><div class="row" style="justify-content:space-between"><h2 style="font-size:22px">Alertas de compra</h2><button type="button" id="copyBuy">Copiar lista de compra</button></div>
       <div id="alerts" class="alerts"></div>
       <p class="note">Cómo se calcula: lo que se gastó de cada café en las últimas 8 semanas (ventas, empaques y diferencias de conteo). Se pide comprar cuando lo que queda no alcanza para las <span class="leadN">14</span> días que tarda en llegar más <span id="margenN">7</span> días de margen. La cantidad sugerida alcanza para 30 días después de que llegue.</p></section>
-    <section class="panel"><h2 style="font-size:22px">Café de la cooperativa</h2><div class="tbl"><table id="tStockA"></table></div></section>
-    <section class="panel"><h2 style="font-size:22px">Bolsas empacadas</h2><div class="tbl"><table id="tStockB"></table></div></section>
   </div>
 
   <div id="tab_reg" class="tabc" hidden>
@@ -358,7 +358,7 @@ document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",
   document.querySelectorAll(".tabc").forEach(c=>c.hidden=c.id!=="tab_"+tab);msg("");}));
 
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261201220418";
+const VER="20261201221549";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName)&&d.value)return;location.reload()}}catch(e){}}
 setInterval(checkVer,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkVer();load()}});checkVer();
