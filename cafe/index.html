@@ -99,20 +99,20 @@ input[type=date],input[type=number]{border:1px solid var(--line);border-radius:8
 body{background:var(--bg) radial-gradient(1200px 500px at 50% -200px,#3a2415 0%,transparent 70%) no-repeat}
 h1,h2,h3{font-family:var(--display);letter-spacing:.01em}h2{font-weight:600}
 .hero{position:relative;border-radius:14px;overflow:hidden;min-height:170px;display:flex;align-items:flex-end;border:1px solid var(--line);
-  background:linear-gradient(180deg,rgba(21,13,8,.15) 0%,rgba(21,13,8,.85) 75%),url(https://labonanzacoffee.com/assets/banner.webp) center/cover}
+  background:linear-gradient(90deg,rgba(21,13,8,.94) 0%,rgba(21,13,8,.75) 50%,rgba(21,13,8,.15) 100%),url(https://labonanzacoffee.com/assets/banner.webp) right center/cover}
 .hero-in{padding:18px 18px 16px}.brand{display:flex;align-items:baseline;gap:10px}.brand b{font-family:var(--display);font-size:38px;font-weight:700;color:var(--cream,#f3e8d2);line-height:1}
 .brand i{font-family:"Sacramento",cursive;font-style:normal;font-size:34px;color:var(--accent);line-height:1}
-.hero .sub{color:#e9dabb;max-width:560px}.hero .kicker{font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.hero .sub{color:#e9dabb;max-width:420px;font-size:14px}td:first-child{min-width:120px}.hero .kicker{font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
 .panel,.car{background:var(--card);border-color:var(--line)}
 button{border-radius:4px;border-color:var(--line);background:transparent}button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);letter-spacing:.08em;text-transform:uppercase;font-size:13px}
 input[type=text],input[type=number],input[type=date],input[type=password],select{background:#150d08!important;border-color:#3a2415!important;color:var(--ink)!important}
-.tabs{border-bottom-color:var(--line)}.tabs button{font-family:var(--display);font-size:20px}.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.tabs{border-bottom-color:var(--line)}.tabs{overflow-x:auto;scrollbar-width:none}.tabs button{font-family:var(--display);font-size:19px;padding:8px 10px;white-space:nowrap;flex:0 0 auto}.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
 .filters button{border-color:var(--line)}.filters button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 th{font-family:var(--body);font-size:12px;letter-spacing:.12em;border-bottom-color:var(--line)}td{border-bottom-color:var(--line)}
 .summary b{font-family:var(--display);color:var(--accent);font-size:28px}
 .sem.verde{background:#15301f;color:#6fd294}.sem.amarillo{background:#332b0c;color:#e8c95a}.sem.naranja{background:#33240f;color:#f0a35e}.sem.rojo{background:#3a1715;color:#f2867e}.sem.gris{background:#2a1b11;color:var(--muted)}
 .alert{background:#1c120c;border-color:var(--line)}.pill.ok{background:#1d2a1b;color:#9fd3a8}.pill.pend{background:#3a2415;color:#e2c47c}
-.thumb{width:40px;height:40px;border-radius:6px;object-fit:cover;float:left;margin-right:10px;border:1px solid var(--line);background:#2a1b11}
+.thumb{width:36px;height:36px;border-radius:6px;object-fit:cover;display:block;margin-bottom:4px;border:1px solid var(--line);background:#2a1b11}
 .ptitle{display:flex;align-items:center;gap:10px}.ptitle img{width:56px;height:56px;border-radius:8px;object-fit:cover;border:1px solid var(--line)}
 #login{border-color:var(--line)}#login .hero{min-height:140px;margin:-14px -14px 4px}
 .foot{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.2em;text-transform:uppercase;margin-top:8px}
@@ -126,7 +126,7 @@ th{font-family:var(--body);font-size:12px;letter-spacing:.12em;border-bottom-col
 </form>
 <div class="wrap" id="app" hidden>
   <div class="who"><span id="who"></span><button class="ghost" type="button" id="logout">Cerrar sesión</button></div>
-  <header class="hero"><div class="hero-in"><div class="kicker">Control de ventas · From El Salvador to your cup</div><div class="brand"><b>La Bonanza</b><i>Coffee</i></div><p class="sub">Inventario, ventas, empaque, utilidad por mes y alertas de compra (el café tarda <b id="leadTxt">14</b> días en llegar). Se actualiza solo cada 30 segundos.</p></div></header>
+  <header class="hero"><div class="hero-in"><div class="kicker">Control de ventas</div><div class="brand"><b>La Bonanza</b><i>Coffee</i></div><p class="sub">Inventario, ventas, empaque, utilidad por mes y alertas de compra (el café tarda <b id="leadTxt">14</b> días en llegar). Se actualiza solo cada 30 segundos.</p></div></header>
   <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="inv" aria-selected="true">Inventario</button><button type="button" role="tab" data-tab="reg" aria-selected="false">Registrar</button><button type="button" role="tab" data-tab="rep" aria-selected="false">Reportes</button><button type="button" role="tab" data-tab="mov" aria-selected="false">Movimientos</button><button type="button" role="tab" data-tab="prod" aria-selected="false">Productos</button></div>
   <p class="msg" id="gmsg" aria-live="polite"></p>
 
@@ -384,7 +384,7 @@ document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",
   document.querySelectorAll(".tabc").forEach(c=>c.hidden=c.id!=="tab_"+tab);msg("");}));
 
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261201221759";
+const VER="20261201221901";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName)&&d.value)return;location.reload()}}catch(e){}}
 setInterval(checkVer,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkVer();load()}});checkVer();
