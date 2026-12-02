@@ -152,8 +152,9 @@ th{font-family:var(--body);font-size:12px;letter-spacing:.12em;border-bottom-col
       <label class="fld">Nota (número de factura…)<input type="text" name="nota"></label>
       <p class="note" data-calc></p><div><button class="primary" type="submit">Guardar compra</button></div></form>
     <form class="panel" id="f_empaque" hidden><h2 style="font-size:22px">Empaque: convertir café en bolsas</h2>
-      <p class="note">Para cuando se reempaca el café en bolsas más pequeñas: cuánto café se usó, cuántas bolsas salieron y de cuántos gramos.</p>
-      <div class="grid2"><label class="fld">Fecha<input type="date" name="fecha" required></label><label class="fld">Café que se usó<select name="origen" required></select></label>
+      <p class="note">Elige de qué ingreso (compra) salió el café. Solo se puede usar lo que queda de ese ingreso.</p>
+      <label class="fld">Ingreso de café que se usó<select name="compra" required></select></label><input type="hidden" name="origen">
+      <div class="grid2"><label class="fld">Fecha del empaque<input type="date" name="fecha" required></label>
       <label class="fld"><span>Cantidad usada <small data-unit></small></span><input type="number" name="cantOrigen" min="0" step="any" inputmode="decimal" required></label>
       <label class="fld">Bolsas que salieron<input type="number" name="bolsas" min="0" step="1" inputmode="numeric" required></label>
       <label class="fld">Gramos por bolsa<input type="number" name="gramos" min="0" step="any" inputmode="decimal" value="340" required></label>
@@ -241,6 +242,8 @@ function call(fn,...a){busy++;msg("Guardando…");
 
 // ---------- cálculos ----------
 const prod=id=>P.find(p=>p.id===id);
+const dispLote=c=>c.cantidad-X.filter(x=>x.compra===c.id).reduce((a,x)=>a+x.cantOrigen,0);
+const lotes=()=>C.slice().sort((a,b)=>(a.fecha-b.fecha)||((a.creado||0)-(b.creado||0)));
 // Fotos de las bolsas tomadas de labonanzacoffee.com, según el nombre del producto
 const IMG="https://labonanzacoffee.com/assets/";
 const foto=p=>{const n=(p&&p.nombre||"").toLowerCase();return n.includes("holiday")?IMG+"holiday.webp":n.includes("whole")||n.includes("grano")?IMG+"whole.webp":n.includes("ground")||n.includes("molido")?IMG+"ground.webp":IMG+"story.webp"};
@@ -302,7 +305,9 @@ function fillSel(sel,list,vacio){const v=sel.value;sel.innerHTML=opts(list,v,vac
 function renderForms(){const act=activos();
   ["f_venta","f_compra","f_conteo","f_empaque","f_gasto"].forEach(id=>{const f=$(id);if(!f.fecha.value)f.fecha.value=toInp()});
   fillSel($("f_venta").producto,act);fillSel($("f_conteo").producto,act);fillSel($("f_compra").producto,act.filter(p=>p.origen!=="conversion"));
-  const fe=$("f_empaque");fillSel(fe.origen,act.filter(p=>p.origen!=="conversion"));
+  const fe=$("f_empaque");const lv=fe.compra.value;const L=lotes().filter(c=>dispLote(c)>1e-9||c.id===lv);
+  fe.compra.innerHTML=L.length?L.map(c=>{const p=prod(c.producto);return `<option value="${c.id}">${fecha(c.fecha)} · ${esc(pNom(c.producto))} · quedan ${qty(dispLote(c))} de ${qty(c.cantidad)} ${uni(p)}${c.nota?" · "+esc(c.nota):""}</option>`}).join(""):`<option value="">No hay ingresos con café disponible</option>`;
+  if(lv&&[...fe.compra.options].some(o=>o.value===lv))fe.compra.value=lv;
   const dv=fe.destino.value;fe.destino.innerHTML=act.filter(p=>p.origen==="conversion").map(p=>`<option value="${p.id}">${esc(p.nombre)}</option>`).join("")+`<option value="__nuevo">+ Producto nuevo…</option>`;if(dv&&[...fe.destino.options].some(o=>o.value===dv))fe.destino.value=dv;
   const fg=$("f_gasto");fillSel(fg.producto,act.filter(p=>p.origen==="conversion"),"Todas las bolsas empacadas");
   FORMS.forEach(f=>{$("f_"+f).hidden=f!==regF});document.querySelectorAll("#tab_reg .filters button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===regF));
@@ -319,21 +324,26 @@ function calcForms(){
   fg.querySelector("[data-gprod]").hidden=fg.tipo.value!=="empaque";
   const nb=X.filter(x=>fg.tipo.value==="empaque"&&(!fg.producto.value||x.destino===fg.producto.value)).reduce((a,x)=>a+x.bolsas,0);
   fg.querySelector("[data-calc]").textContent=fg.tipo.value==="empaque"?(nb?`Hasta hoy se han empacado ${qty(nb)} bolsas${fg.monto.value?`: este gasto suma ${money(Number(fg.monto.value)/nb)} a cada una`:""}.`:"Todavía no hay bolsas empacadas; el gasto se repartirá cuando registren empaques."):"Se resta de la utilidad del mes.";
-  const fe=$("f_empaque"),po=prod(fe.origen.value);fe.querySelector("[data-unit]").textContent=po?`(${uni(po)})`:"";
+  const fe=$("f_empaque");const lote=C.find(c=>c.id===fe.compra.value);fe.origen.value=lote?lote.producto:"";
+  if(lote&&fe.compra.dataset.v!==lote.id){fe.fecha.value=toInp(lote.fecha);fe.compra.dataset.v=lote.id}
+  const disp=lote?dispLote(lote):0;fe.cantOrigen.max=lote?disp:"";
+  const po=prod(fe.origen.value);fe.querySelector("[data-unit]").textContent=po?`(${uni(po)})`:"";
   fe.querySelector("[data-nuevo]").hidden=fe.destino.value!=="__nuevo";
   if(po){const usado=(Number(fe.cantOrigen.value)||0)*(po.gramos||454),hecho=(Number(fe.bolsas.value)||0)*(Number(fe.gramos.value)||0);const co=costoProm(po.id);
     const porB=ADMIN&&co!=null&&Number(fe.bolsas.value)>0?(Number(fe.cantOrigen.value)||0)*co/Number(fe.bolsas.value):null;
-    fe.querySelector("[data-calc]").textContent=(fe.cantOrigen.value||fe.bolsas.value)?`Se usaron ${qty(usado)} g y se empacaron ${qty(hecho)} g`+(usado&&hecho?` (merma ${qty(usado-hecho)} g)`:"")+(porB!=null?` · costo de café por bolsa ${money(porB)} (más empaque)`:"")+` · hay ${qty(estado(po.id).stock)} ${uni(po)}`:`Hay ${qty(estado(po.id).stock)} ${uni(po)} de este café.`;}}
+    const exceso=lote&&Number(fe.cantOrigen.value)>disp+1e-9;fe.querySelector("[data-calc]").style.color=exceso?"var(--danger)":"";
+    fe.querySelector("[data-calc]").textContent=exceso?`De ese ingreso solo quedan ${qty(disp)} ${uni(po)}.`:(fe.cantOrigen.value||fe.bolsas.value)?`Se usaron ${qty(usado)} g y se empacaron ${qty(hecho)} g`+(usado&&hecho?` (merma ${qty(usado-hecho)} g)`:"")+(porB!=null?` · costo de café por bolsa ${money(porB)} (más empaque)`:"")+` · de este ingreso quedan ${qty(disp)} ${uni(po)}`:`De este ingreso quedan ${qty(disp)} ${uni(po)} (máximo para empacar).`;}}
 document.querySelectorAll("#tab_reg form").forEach(f=>{f.addEventListener("input",calcForms);f.addEventListener("change",calcForms)});
 document.querySelectorAll("#tab_reg .filters button").forEach(b=>b.addEventListener("click",()=>{regF=b.dataset.f;renderForms()}));
 function formObj(f){const o={};[...f.elements].forEach(el=>{if(!el.name)return;o[el.name]=el.type==="date"?fromInp(el.value):el.type==="number"?(el.value===""?null:Number(el.value)):el.value});return o;}
 async function enviar(f,tabla,o){const btn=f.querySelector("button[type=submit]");btn.disabled=true;const ok=await call("cafe_add",tabla,o);btn.disabled=false;
-  if(ok){const keep=f.fecha?f.fecha.value:"";f.reset();if(f.fecha)f.fecha.value=keep;f.querySelectorAll("[data-p]").forEach(el=>delete el.dataset.p);renderForms();}}
+  if(ok){const keep=f.fecha?f.fecha.value:"";f.reset();if(f.fecha)f.fecha.value=keep;f.querySelectorAll("[data-p]").forEach(el=>delete el.dataset.p);if(f.compra)delete f.compra.dataset.v;renderForms();}}
 $("f_venta").addEventListener("submit",e=>{e.preventDefault();enviar(e.target,"Ventas",formObj(e.target))});
 $("f_compra").addEventListener("submit",e=>{e.preventDefault();enviar(e.target,"Compras",formObj(e.target))});
 $("f_conteo").addEventListener("submit",e=>{e.preventDefault();enviar(e.target,"Conteos",formObj(e.target))});
 $("f_gasto").addEventListener("submit",e=>{e.preventDefault();const o=formObj(e.target);if(o.tipo!=="empaque")o.producto="";enviar(e.target,"Gastos",o)});
 $("f_empaque").addEventListener("submit",e=>{e.preventDefault();const o=formObj(e.target);if(o.destino==="__nuevo")o.destino="";
+  const lote=C.find(c=>c.id===o.compra);if(!lote){msg("Elige el ingreso de café que se usó.",true);return}if(o.cantOrigen>dispLote(lote)+1e-9){msg(`De ese ingreso solo quedan ${qty(dispLote(lote))}.`,true);return}
   if(!o.destino&&!String(o.destinoNombre||"").trim()){msg("Pon el nombre del producto nuevo.",true);return}enviar(e.target,"Conversiones",o)});
 
 function meses(){const M={};const add=(k)=>M[k]=M[k]||{ventas:0,unid:0,util:0,utilOk:true,compras:0,gEmp:0,gGen:0};
@@ -355,7 +365,7 @@ $("repMes").addEventListener("change",renderRep);
 function renderMov(){const t=$("movTipo").value;const L=[];
   if(!t||t==="Ventas")V.forEach(x=>L.push({tabla:"Ventas",x,tag:"Venta",cls:"ok",txt:`${qty(x.cantidad)} × ${esc(pNom(x.producto))} a ${money(x.precio)} = <b>${money(ventaTotal(x))}</b>`}));
   if(!t||t==="Compras")C.forEach(x=>L.push({tabla:"Compras",x,tag:"Compra",cls:"pend",txt:`${qty(x.cantidad)} × ${esc(pNom(x.producto))}${ADMIN&&x.costo!=null?` a ${money(x.costo)} = <b>${money(x.costo*x.cantidad)}</b>`:""}`}));
-  if(!t||t==="Conversiones")X.forEach(x=>L.push({tabla:"Conversiones",x,tag:"Empaque",cls:"pend",txt:`${qty(x.cantOrigen)} de ${esc(pNom(x.origen))} → ${qty(x.bolsas)} bolsas de ${qty(x.gramos)} g (${esc(pNom(x.destino))})`}));
+  if(!t||t==="Conversiones")X.forEach(x=>L.push({tabla:"Conversiones",x,tag:"Empaque",cls:"pend",txt:`${qty(x.cantOrigen)} de ${esc(pNom(x.origen))}${(c=>c?` (ingreso del ${fecha(c.fecha)})`:"")(C.find(c=>c.id===x.compra))} → ${qty(x.bolsas)} bolsas de ${qty(x.gramos)} g (${esc(pNom(x.destino))})`}));
   if(!t||t==="Conteos")N.forEach(x=>L.push({tabla:"Conteos",x,tag:"Conteo",cls:"pend",txt:`${esc(pNom(x.producto))}: había ${qty(x.cantidad)}`}));
   if(!t||t==="Gastos")G.forEach(x=>L.push({tabla:"Gastos",x,tag:"Gasto",cls:"pend",txt:`${esc(x.concepto)}: <b>${money(x.monto)}</b> · ${x.tipo==="general"?"gasto general":"empaque"+(x.producto?" de "+esc(pNom(x.producto)):" (todas las bolsas)")}`}));
   L.sort((a,b)=>(b.x.fecha-a.x.fecha)||((b.x.creado||0)-(a.x.creado||0)));
@@ -385,7 +395,7 @@ document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",
   document.querySelectorAll(".tabc").forEach(c=>c.hidden=c.id!=="tab_"+tab);msg("");}));
 
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261201222013";
+const VER="20261201222359";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName)&&d.value)return;location.reload()}}catch(e){}}
 setInterval(checkVer,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkVer();load()}});checkVer();
