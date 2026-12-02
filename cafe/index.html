@@ -4,8 +4,8 @@
 <title>Iniciar sesión</title>
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="theme-color" content="#6b3e1f">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<meta name="theme-color" content="#150d08">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@400;500;600&family=Sacramento&display=swap">
 <style>
 :root{--bg:#f3f4f2;--card:#fff;--ink:#1c2321;--muted:#5f6b66;--line:#d9ddd9;--accent:#0f6e5c;--accent-ink:#fff;--warn:#b4570c;--warn-bg:#fdf0e3;--ok:#1d7a3e;--ok-bg:#e5f4ea;--danger:#b3261e;--display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
 @media (prefers-color-scheme:dark){:root{--bg:#121615;--card:#1b201f;--ink:#e8ece9;--muted:#9aa6a0;--line:#2e3533;--accent:#3fbf9f;--accent-ink:#06201a;--warn:#f0a35e;--warn-bg:#33240f;--ok:#6fd294;--ok-bg:#15301f;--danger:#f2867e;color-scheme:dark}}
@@ -93,10 +93,32 @@ input[type=date],input[type=number]{border:1px solid var(--line);border-radius:8
 .alerts{display:flex;flex-direction:column;gap:8px}.alert{border:1px solid var(--line);border-left:6px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
 .alert.rojo{border-left-color:#b3261e}.alert.naranja{border-left-color:#d9822b}.alert.verde{border-left-color:#1d7a3e}
 .tabc{display:flex;flex-direction:column;gap:16px}#f_prod .fld input,#prodList .fld input[type=text]{min-height:44px}
-:root{--accent:#6b3e1f}@media (prefers-color-scheme:dark){:root{--accent:#d9a066}}
+/* Tema La Bonanza Coffee */
+:root,:root:root{--bg:#150d08;--card:#241810;--ink:#f3e8d2;--muted:#b9a98d;--line:#3a2415;--accent:#c9a24f;--accent-ink:#150d08;--warn:#e2c47c;--warn-bg:#3a2415;--ok:#9fd3a8;--ok-bg:#1d2a1b;--danger:#e57d72;
+  --display:"Cormorant Garamond",Georgia,serif;--body:"Jost",system-ui,sans-serif;color-scheme:dark}
+body{background:var(--bg) radial-gradient(1200px 500px at 50% -200px,#3a2415 0%,transparent 70%) no-repeat}
+h1,h2,h3{font-family:var(--display);letter-spacing:.01em}h2{font-weight:600}
+.hero{position:relative;border-radius:14px;overflow:hidden;min-height:170px;display:flex;align-items:flex-end;border:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(21,13,8,.15) 0%,rgba(21,13,8,.85) 75%),url(https://labonanzacoffee.com/assets/banner.webp) center/cover}
+.hero-in{padding:18px 18px 16px}.brand{display:flex;align-items:baseline;gap:10px}.brand b{font-family:var(--display);font-size:38px;font-weight:700;color:var(--cream,#f3e8d2);line-height:1}
+.brand i{font-family:"Sacramento",cursive;font-style:normal;font-size:34px;color:var(--accent);line-height:1}
+.hero .sub{color:#e9dabb;max-width:560px}.hero .kicker{font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.panel,.car{background:var(--card);border-color:var(--line)}
+button{border-radius:4px;border-color:var(--line);background:transparent}button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);letter-spacing:.08em;text-transform:uppercase;font-size:13px}
+input[type=text],input[type=number],input[type=date],input[type=password],select{background:#150d08!important;border-color:#3a2415!important;color:var(--ink)!important}
+.tabs{border-bottom-color:var(--line)}.tabs button{font-family:var(--display);font-size:20px}.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.filters button{border-color:var(--line)}.filters button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+th{font-family:var(--body);font-size:12px;letter-spacing:.12em;border-bottom-color:var(--line)}td{border-bottom-color:var(--line)}
+.summary b{font-family:var(--display);color:var(--accent);font-size:28px}
+.sem.verde{background:#15301f;color:#6fd294}.sem.amarillo{background:#332b0c;color:#e8c95a}.sem.naranja{background:#33240f;color:#f0a35e}.sem.rojo{background:#3a1715;color:#f2867e}.sem.gris{background:#2a1b11;color:var(--muted)}
+.alert{background:#1c120c;border-color:var(--line)}.pill.ok{background:#1d2a1b;color:#9fd3a8}.pill.pend{background:#3a2415;color:#e2c47c}
+.thumb{width:40px;height:40px;border-radius:6px;object-fit:cover;float:left;margin-right:10px;border:1px solid var(--line);background:#2a1b11}
+.ptitle{display:flex;align-items:center;gap:10px}.ptitle img{width:56px;height:56px;border-radius:8px;object-fit:cover;border:1px solid var(--line)}
+#login{border-color:var(--line)}#login .hero{min-height:140px;margin:-14px -14px 4px}
+.foot{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.2em;text-transform:uppercase;margin-top:8px}
 </style></head><body>
 <form class="panel" id="login" hidden>
-  <h1>Control de Café</h1>
+  <div class="hero"><div class="hero-in"><div class="brand"><b>La Bonanza</b><i>Coffee</i></div><p class="sub" style="margin:2px 0 0">Control de ventas</p></div></div>
   <input type="text" id="lu" placeholder="Usuario" aria-label="Usuario" autocomplete="username" autocapitalize="none" required>
   <input type="password" id="lp" placeholder="Contraseña" aria-label="Contraseña" autocomplete="current-password" required style="width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);color:var(--ink);font-size:16px;min-height:44px">
   <button class="primary" type="submit" id="lb">Entrar</button>
@@ -104,7 +126,7 @@ input[type=date],input[type=number]{border:1px solid var(--line);border-radius:8
 </form>
 <div class="wrap" id="app" hidden>
   <div class="who"><span id="who"></span><button class="ghost" type="button" id="logout">Cerrar sesión</button></div>
-  <header><h1>Control de Café</h1><p class="sub">Inventario, ventas, empaque, utilidad por mes y alertas de compra (el café tarda <b id="leadTxt">14</b> días en llegar). Se actualiza solo cada 30 segundos.</p></header>
+  <header class="hero"><div class="hero-in"><div class="kicker">Control de ventas · From El Salvador to your cup</div><div class="brand"><b>La Bonanza</b><i>Coffee</i></div><p class="sub">Inventario, ventas, empaque, utilidad por mes y alertas de compra (el café tarda <b id="leadTxt">14</b> días en llegar). Se actualiza solo cada 30 segundos.</p></div></header>
   <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="inv" aria-selected="true">Inventario</button><button type="button" role="tab" data-tab="reg" aria-selected="false">Registrar</button><button type="button" role="tab" data-tab="rep" aria-selected="false">Reportes</button><button type="button" role="tab" data-tab="mov" aria-selected="false">Movimientos</button><button type="button" role="tab" data-tab="prod" aria-selected="false">Productos</button></div>
   <p class="msg" id="gmsg" aria-live="polite"></p>
 
@@ -175,6 +197,7 @@ input[type=date],input[type=number]{border:1px solid var(--line);border-radius:8
       <label class="fld adm">Costo ($)<input type="number" name="costo" min="0" step="any" inputmode="decimal"></label><label class="fld">Precio de venta ($)<input type="number" name="precio" min="0" step="any" inputmode="decimal"></label></div>
       <div><button class="primary" type="submit">Agregar</button></div></form>
   </div>
+  <p class="foot">La Bonanza Coffee · Small batch · Hand picked · Sun dried</p>
 </div>
 <script>
 {
@@ -217,6 +240,9 @@ function call(fn,...a){busy++;msg("Guardando…");
 
 // ---------- cálculos ----------
 const prod=id=>P.find(p=>p.id===id);
+// Fotos de las bolsas tomadas de labonanzacoffee.com, según el nombre del producto
+const IMG="https://labonanzacoffee.com/assets/";
+const foto=p=>{const n=(p&&p.nombre||"").toLowerCase();return n.includes("holiday")?IMG+"holiday.webp":n.includes("whole")||n.includes("grano")?IMG+"whole.webp":n.includes("ground")||n.includes("molido")?IMG+"ground.webp":IMG+"story.webp"};
 const pNom=id=>{const p=prod(id);return p?p.nombre:"(producto borrado)"};
 const uni=p=>{const u=(p&&p.unidad||"").toLowerCase();return u.includes("libra")?"lb":"bolsas"};
 const ord=(a,b)=>(a.t-b.t)||(a.c-b.c);
@@ -262,7 +288,7 @@ function renderInv(){const A=activos().filter(p=>p.origen!=="conversion"),B=acti
   $("alerts").innerHTML=al.map(({p,a})=>`<div class="alert ${a.nivel}"><div class="row" style="justify-content:space-between"><b>${esc(p.nombre)}</b><span class="sem ${a.nivel}">${a.nivel==="rojo"?"Comprar ya":a.nivel==="naranja"?"Esta semana":a.nivel==="verde"?"Alcanza":"Sin datos"}</span></div>
     <div class="note">${esc(a.txt)}${a.sug?` <b>Comprar ~${a.sug} ${uni(p)}.</b>`:""} Hay ${qty(a.stock)} ${uni(p)}.</div></div>`).join("")||'<p class="empty">No hay cafés activos.</p>';
   const head=`<thead><tr><th>Café</th><th>Hay</th><th>Gasto / semana</th><th>Alcanza</th>${ADMIN?"<th>Costo prom.</th>":""}<th>Precio</th></tr></thead>`;
-  const row=p=>{const a=alerta(p);return `<tr><td>${esc(p.nombre)}<div class="note">${esc(p.unidad)}</div></td><td><b>${qty(a.stock)}</b> ${uni(p)}</td><td>${a.porDia>0?qty(a.porDia*7):"—"}</td><td>${a.cob!=null?`<span class="sem ${a.nivel}">${Math.floor(a.cob)} d</span>`:"—"}</td>${ADMIN?`<td>${money(costoProm(p.id))}</td>`:""}<td>${money(p.precio)}</td></tr>`};
+  const row=p=>{const a=alerta(p);return `<tr><td><img class="thumb" src="${foto(p)}" alt="" loading="lazy">${esc(p.nombre)}<div class="note">${esc(p.unidad)}</div></td><td><b>${qty(a.stock)}</b> ${uni(p)}</td><td>${a.porDia>0?qty(a.porDia*7):"—"}</td><td>${a.cob!=null?`<span class="sem ${a.nivel}">${Math.floor(a.cob)} d</span>`:"—"}</td>${ADMIN?`<td>${money(costoProm(p.id))}</td>`:""}<td>${money(p.precio)}</td></tr>`};
   $("tStockA").innerHTML=head+"<tbody>"+(A.map(row).join("")||`<tr><td colspan="6" class="empty">Sin productos.</td></tr>`)+"</tbody>";
   $("tStockB").innerHTML=head+"<tbody>"+(B.map(p=>{const a=alerta(p);const low=a.porDia>0&&a.cob!=null&&a.cob<LEAD;return row(p).replace("</td><td><b>",`${low?'<div class="note" style="color:var(--danger)">Hay que empacar más pronto</div>':""}</td><td><b>`)}).join("")||`<tr><td colspan="6" class="empty">Todavía no hay bolsas empacadas.</td></tr>`)+"</tbody>";}
 function compraTexto(){const al=activos().filter(p=>p.origen!=="conversion").map(p=>({p,a:alerta(p)})).filter(x=>x.a.nivel==="rojo"||x.a.nivel==="naranja").sort((x,y)=>x.a.orden-y.a.orden);
@@ -342,7 +368,7 @@ $("movList").addEventListener("click",e=>{const b=e.target.closest("button");if(
   else if(b.dataset.del){const [tabla,id]=b.dataset.del.split("|");confirmDel=null;call("cafe_del",tabla,id)}});
 
 function renderProd(){const act=document.activeElement;if(act&&act.closest&&act.closest("#prodList"))return;
-  $("prodList").innerHTML=P.map(p=>{const st=estado(p.id).stock;return `<article class="car"><div class="row" style="justify-content:space-between"><h3>${esc(p.nombre)}</h3><span class="pill ${p.activo?"ok":"pend"}">${p.activo?"Activo":"Inactivo"}</span></div>
+  $("prodList").innerHTML=P.map(p=>{const st=estado(p.id).stock;return `<article class="car" style="padding:12px 14px"><div class="row" style="justify-content:space-between"><div class="ptitle"><img src="${foto(p)}" alt="" loading="lazy"><h3>${esc(p.nombre)}</h3></div><span class="pill ${p.activo?"ok":"pend"}">${p.activo?"Activo":"Inactivo"}</span></div>
     <p class="meta">${p.origen==="conversion"?"Se empaca de otro café":"Se compra a la cooperativa"} · hay ${qty(st)} ${uni(p)}</p>
     <div class="grid2" style="margin-top:8px"><label class="fld">Nombre<input type="text" data-pid="${p.id}" data-k="nombre" value="${esc(p.nombre)}"></label><label class="fld">Presentación<input type="text" data-pid="${p.id}" data-k="unidad" value="${esc(p.unidad)}"></label>
     <label class="fld">Gramos<input type="number" step="any" data-pid="${p.id}" data-k="gramos" value="${p.gramos??""}"></label>
@@ -358,7 +384,7 @@ document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",
   document.querySelectorAll(".tabc").forEach(c=>c.hidden=c.id!=="tab_"+tab);msg("");}));
 
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261201221549";
+const VER="20261201221759";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName)&&d.value)return;location.reload()}}catch(e){}}
 setInterval(checkVer,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkVer();load()}});checkVer();
