@@ -114,6 +114,8 @@ th{font-family:var(--body);font-size:12px;letter-spacing:.12em;border-bottom-col
 .thumb{width:36px;height:36px;border-radius:6px;object-fit:cover;display:block;margin-bottom:4px;border:1px solid var(--line);background:#f3e8d2}
 .ptitle{display:flex;align-items:center;gap:10px}.ptitle img{width:56px;height:56px;border-radius:8px;object-fit:cover;border:1px solid var(--line)}
 #login{border-color:var(--line)}#login .hero{min-height:140px;margin:-14px -14px 4px}
+.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;border-radius:4px;background:#25d366;color:#fff;font-weight:600;text-decoration:none;font-size:15px}
+input[type=tel]{width:100%;border:1px solid #dcc9a3;border-radius:8px;padding:10px;background:#fff;color:var(--ink);font-size:16px;min-height:44px}
 .foot{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.2em;text-transform:uppercase;margin-top:8px}
 @media (prefers-color-scheme:dark){:root:root{--bg:#ffffff;--card:#fbf7ef;--ink:#2a1b11;--muted:#6a5440;--line:#e9dabb;--ok:#1d7a3e;--ok-bg:#e5f4ea;--danger:#b3261e;--warn:#8a5a1c;--warn-bg:#f6ead2;color-scheme:light}
   .sem.verde{background:#e3f4e8;color:#1d7a3e}.sem.amarillo{background:#fbf3d0;color:#8a6a00}.sem.naranja{background:#fde6d2;color:#b4570c}.sem.rojo{background:#fbe1df;color:#b3261e}.sem.gris{background:#f3ede2;color:var(--muted)}}
@@ -128,7 +130,7 @@ th{font-family:var(--body);font-size:12px;letter-spacing:.12em;border-bottom-col
 <div class="wrap" id="app" hidden>
   <div class="who"><span id="who"></span><button class="ghost" type="button" id="logout">Cerrar sesión</button></div>
   <header class="hero"><div class="hero-in"><div class="kicker">Control de ventas</div><div class="brand"><b>La Bonanza</b><i>Coffee</i></div><p class="sub">Inventario, ventas, empaque, utilidad por mes y alertas de compra (el café tarda <b id="leadTxt">14</b> días en llegar). Se actualiza solo cada 30 segundos.</p></div></header>
-  <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="inv" aria-selected="true">Inventario</button><button type="button" role="tab" data-tab="reg" aria-selected="false">Registrar</button><button type="button" role="tab" data-tab="rep" aria-selected="false">Reportes</button><button type="button" role="tab" data-tab="mov" aria-selected="false">Movimientos</button><button type="button" role="tab" data-tab="prod" aria-selected="false">Productos</button></div>
+  <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="inv" aria-selected="true">Inventario</button><button type="button" role="tab" data-tab="reg" aria-selected="false">Registrar</button><button type="button" role="tab" data-tab="rep" aria-selected="false">Reportes</button><button type="button" role="tab" data-tab="cli" aria-selected="false">Clientes</button><button type="button" role="tab" data-tab="mov" aria-selected="false">Movimientos</button><button type="button" role="tab" data-tab="prod" aria-selected="false">Productos</button></div>
   <p class="msg" id="gmsg" aria-live="polite"></p>
 
   <div id="tab_inv" class="tabc">
@@ -144,7 +146,9 @@ th{font-family:var(--body);font-size:12px;letter-spacing:.12em;border-bottom-col
     <form class="panel" id="f_venta"><h2 style="font-size:22px">Registrar venta</h2>
       <div class="grid2"><label class="fld">Fecha<input type="date" name="fecha" required></label><label class="fld">Producto<select name="producto" required></select></label>
       <label class="fld">Cantidad<input type="number" name="cantidad" min="0" step="any" inputmode="decimal" required></label><label class="fld">Precio por unidad ($)<input type="number" name="precio" min="0" step="any" inputmode="decimal"></label></div>
-      <label class="fld">Nota (cliente, pedido…)<input type="text" name="nota"></label>
+      <label class="fld">Cliente (escribe el nombre o teléfono; si es nuevo se guarda solo)<input type="text" name="clienteTxt" list="dlClientes" autocomplete="off" placeholder="ej. María López o 512 555 1234"></label><datalist id="dlClientes"></datalist>
+      <div class="grid2" data-clinuevo hidden><label class="fld">Teléfono del cliente nuevo<input type="tel" name="cTel" inputmode="tel"></label><label class="fld">Correo (opcional)<input type="text" name="cEmail" inputmode="email"></label><label class="fld">Ciudad (opcional)<input type="text" name="cCiudad"></label></div>
+      <label class="fld">Nota (pedido, forma de pago…)<input type="text" name="nota"></label>
       <p class="note" data-calc></p><div><button class="primary" type="submit">Guardar venta</button></div></form>
     <form class="panel" id="f_compra" hidden><h2 style="font-size:22px">Registrar compra</h2>
       <div class="grid2"><label class="fld">Fecha<input type="date" name="fecha" required></label><label class="fld">Café<select name="producto" required></select></label>
@@ -185,6 +189,18 @@ th{font-family:var(--body);font-size:12px;letter-spacing:.12em;border-bottom-col
     <section class="panel"><div class="row" style="justify-content:space-between"><h2 style="font-size:22px">Por producto</h2><select id="repMes" aria-label="Mes"></select></div><div class="tbl"><table id="tProdMes"></table></div></section>
   </div>
 
+  <div id="tab_cli" class="tabc" hidden>
+    <div class="summary" id="cliSum"></div>
+    <div class="row" style="justify-content:space-between"><select id="cliOrden" aria-label="Ordenar clientes"><option value="total">Los que más compran ($)</option><option value="veces">Los que compran más seguido</option><option value="toca">Les toca volver a comprar</option><option value="inactivos">Sin comprar hace más de 60 días</option><option value="nombre">Por nombre</option></select>
+      <button type="button" id="cliCopy">Copiar teléfonos de esta lista</button></div>
+    <div class="res" id="cliList"></div>
+    <form class="panel" id="f_cli"><h2 style="font-size:22px">Agregar cliente</h2>
+      <div class="grid2"><label class="fld">Nombre<input type="text" name="nombre" required></label><label class="fld">Teléfono<input type="tel" name="telefono" inputmode="tel"></label>
+      <label class="fld">Correo<input type="text" name="email" inputmode="email"></label><label class="fld">Ciudad<input type="text" name="ciudad"></label></div>
+      <label class="fld">Nota (gustos, cumpleaños, cómo nos conoció…)<input type="text" name="nota"></label>
+      <div><button class="primary" type="submit">Agregar cliente</button></div></form>
+  </div>
+
   <div id="tab_mov" class="tabc" hidden>
     <div class="row"><select id="movTipo" aria-label="Tipo"><option value="">Todos los movimientos</option><option value="Ventas">Ventas</option><option value="Compras">Compras</option><option value="Conversiones">Empaques</option><option value="Conteos">Conteos</option><option value="Gastos">Gastos</option></select></div>
     <div class="res" id="movList"></div>
@@ -219,7 +235,7 @@ const fromInp=s=>{if(!s||!/^20\d\d-/.test(s))return null;const [y,m,d]=s.split("
 const hoy=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate(),12).getTime()};
 const mesKey=t=>{const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
 const mesTxt=k=>{const [y,m]=k.split("-").map(Number);const s=new Date(y,m-1,1).toLocaleDateString("es-SV",{month:"long",year:"numeric"});return s.charAt(0).toUpperCase()+s.slice(1)};
-let P=[],C=[],V=[],X=[],N=[],G=[],ADMIN=false,busy=0,loaded=false,queue=Promise.resolve(),tab="inv",regF="venta",confirmDel=null;
+let P=[],C=[],V=[],X=[],N=[],G=[],K=[],cliOpen=new Set(),ADMIN=false,busy=0,loaded=false,queue=Promise.resolve(),tab="inv",regF="venta",confirmDel=null;
 let CRED=null;try{CRED=JSON.parse(localStorage.getItem("cc_cred")||"null")}catch(e){}
 async function api(fn,args,cred){const c=cred||CRED||{};
   const r=await fetch(API,{method:"POST",body:JSON.stringify({u:c.u,p:c.p,fn,args:args||[]}),credentials:"omit",redirect:"follow"});
@@ -234,7 +250,7 @@ $("login").addEventListener("submit",async e=>{e.preventDefault();const c={u:$("
   $("lb").disabled=false});
 $("logout").addEventListener("click",()=>showLogin());
 function msg(t,err){const m=$("gmsg");m.className="msg"+(err?" err":"");m.textContent=t||"";}
-function apply(d){P=d.productos;C=d.compras;V=d.ventas;X=d.conversiones;N=d.conteos;G=d.gastos||[];ADMIN=d.admin===true;loaded=true;render();}
+function apply(d){P=d.productos;C=d.compras;V=d.ventas;X=d.conversiones;N=d.conteos;G=d.gastos||[];K=d.clientes||[];ADMIN=d.admin===true;loaded=true;render();}
 function load(){if(busy||!CRED)return;api("cafe_getData").then(d=>{if(!busy)apply(d)}).catch(e=>{if(!loaded)msg("No se pudieron cargar los datos. Revisa tu internet y recarga la página.",true)});}
 function call(fn,...a){busy++;msg("Guardando…");
   return queue=queue.then(()=>api(fn,a)).then(d=>{busy--;if(!busy){apply(d);msg("Guardado.")}return true})
@@ -281,12 +297,51 @@ function alerta(p){const e=estado(p.id);const r=e.porDia;
 const ventaTotal=v=>(v.precio||0)*v.cantidad;
 const ventaUtil=v=>{const c=costoProm(v.producto);return c==null||v.precio==null?null:(v.precio-c)*v.cantidad};
 
+// ---------- clientes ----------
+const cliTxt=c=>c.nombre+(c.telefono?" — "+c.telefono:"");
+const telDig=t=>String(t||"").replace(/\D/g,"");
+const waNum=t=>{const d=telDig(t);if(!d)return "";if(String(t).trim().startsWith("+"))return d;if(d.length===10)return "1"+d;if(d.length===8)return "503"+d;return d};
+function cliStats(c){const vs=V.filter(v=>v.cliente===c.id).sort((a,b)=>a.fecha-b.fecha);const dias=[...new Set(vs.map(v=>toInp(v.fecha)))].map(fromInp).sort((a,b)=>a-b);
+  const total=vs.reduce((a,v)=>a+ventaTotal(v),0),ult=dias.length?dias[dias.length-1]:null;
+  const cada=dias.length>1?(dias[dias.length-1]-dias[0])/DAY/(dias.length-1):null;const hace=ult?Math.round((hoy()-ult)/DAY):null;
+  const fav={};vs.forEach(v=>fav[v.producto]=(fav[v.producto]||0)+v.cantidad);const top=Object.entries(fav).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([id,q])=>`${pNom(id)} (${qty(q)})`);
+  const toca=cada!=null&&hace!=null&&hace>=cada*0.9;const prox=cada!=null&&ult?ult+cada*DAY:null;
+  return {vs,compras:dias.length,total,ult,cada,hace,top,toca,prox,inactivo:hace!=null&&hace>60};}
+function cliMatch(txt){const t=String(txt||"").trim().toLowerCase();if(!t)return null;return K.find(c=>cliTxt(c).toLowerCase()===t)||K.find(c=>telDig(c.telefono)&&telDig(c.telefono)===telDig(t))||K.find(c=>c.nombre.trim().toLowerCase()===t)||null;}
+function cliLista(){const o=$("cliOrden").value;let L=K.map(c=>({c,s:cliStats(c)}));
+  if(o==="toca")L=L.filter(x=>x.s.toca&&!x.s.inactivo).sort((a,b)=>(a.s.prox||0)-(b.s.prox||0));
+  else if(o==="inactivos")L=L.filter(x=>x.s.inactivo).sort((a,b)=>b.s.hace-a.s.hace);
+  else if(o==="veces")L.sort((a,b)=>b.s.compras-a.s.compras||b.s.total-a.s.total);
+  else if(o==="nombre")L.sort((a,b)=>a.c.nombre.localeCompare(b.c.nombre));
+  else L.sort((a,b)=>b.s.total-a.s.total);return L;}
+function renderCli(){const act=document.activeElement;if(act&&act.closest&&act.closest("#cliList"))return;
+  $("dlClientes").innerHTML=K.map(c=>`<option value="${esc(cliTxt(c))}"></option>`).join("");
+  const all=K.map(c=>cliStats(c));const mes=mesKey(Date.now());const conV=V.filter(v=>v.cliente);
+  $("cliSum").innerHTML=`<span><b>${K.length}</b>clientes</span><span><b>${new Set(V.filter(v=>v.cliente&&mesKey(v.fecha)===mes).map(v=>v.cliente)).size}</b>compraron este mes</span><span><b>${all.filter(s=>s.toca&&!s.inactivo).length}</b>les toca comprar</span><span><b>${K.length?money(conV.reduce((a,v)=>a+ventaTotal(v),0)/K.length):"—"}</b>promedio por cliente</span>`;
+  const L=cliLista();
+  $("cliList").innerHTML=L.map(({c,s})=>{const wa=waNum(c.telefono);const est=s.inactivo?'<span class="sem rojo">Sin comprar hace '+s.hace+' días</span>':s.toca?'<span class="sem naranja">Le toca comprar</span>':s.compras?'<span class="sem verde">Activo</span>':'<span class="sem gris">Sin compras</span>';
+    const msgTxt=encodeURIComponent(`¡Hola ${c.nombre.split(" ")[0]}! Somos La Bonanza Coffee ☕ `);
+    return `<article class="car" style="padding:12px 14px"><div class="row" style="justify-content:space-between"><h3>${esc(c.nombre)}</h3>${est}</div>
+    <p class="meta">${c.telefono?`<a href="tel:${esc(telDig(c.telefono))}">${esc(c.telefono)}</a>`:"Sin teléfono"}${c.email?" · "+esc(c.email):""}${c.ciudad?" · "+esc(c.ciudad):""}</p>
+    <div class="line"><b>${s.compras}</b>&nbsp;compra${s.compras===1?"":"s"} · <b>${money(s.total)}</b>${s.ult?` · última hace ${s.hace} día${s.hace===1?"":"s"} (${fecha(s.ult)})`:""}</div>
+    ${s.cada!=null?`<div class="line note">Compra cada ~${Math.round(s.cada)} días · próxima compra estimada: ${fecha(s.prox)}</div>`:s.compras===1?'<div class="line note">Con una compra más se calcula cada cuánto compra.</div>':""}
+    ${s.top.length?`<div class="line note">Le gusta: ${esc(s.top.join(", "))}</div>`:""}${c.nota?`<div class="line note">📝 ${esc(c.nota)}</div>`:""}
+    <div class="row" style="margin-top:8px">${wa?`<a class="btnlink" href="https://wa.me/${wa}?text=${msgTxt}" target="_blank" rel="noopener">WhatsApp</a>`:""}<button type="button" data-cedit="${c.id}">${cliOpen.has(c.id)?"Cerrar":"Editar"}</button></div>
+    ${cliOpen.has(c.id)?`<div class="grid2" style="margin-top:8px">${["nombre","telefono","email","ciudad","nota"].map(k=>`<label class="fld">${{nombre:"Nombre",telefono:"Teléfono",email:"Correo",ciudad:"Ciudad",nota:"Nota"}[k]}<input type="text" data-cid="${c.id}" data-k="${k}" value="${esc(c[k])}"></label>`).join("")}</div>`:""}
+    </article>`}).join("")||`<p class="empty">${K.length?"Ningún cliente en esta lista.":"Todavía no hay clientes. Se agregan solos al registrar una venta con cliente, o aquí abajo."}</p>`;}
+$("cliOrden").addEventListener("change",renderCli);
+$("cliList").addEventListener("click",e=>{const b=e.target.closest("[data-cedit]");if(!b)return;const id=b.dataset.cedit;cliOpen.has(id)?cliOpen.delete(id):cliOpen.add(id);renderCli()});
+$("cliList").addEventListener("change",e=>{const el=e.target;if(!el.dataset.cid)return;call("cafe_setCliente",el.dataset.cid,{[el.dataset.k]:el.value}).then(()=>{el.blur&&el.blur();renderCli()})});
+$("cliCopy").addEventListener("click",async()=>{const b=$("cliCopy");const t=cliLista().filter(x=>x.c.telefono).map(x=>`${x.c.nombre}: ${x.c.telefono}`).join("\n")||"Sin teléfonos";
+  try{await navigator.clipboard.writeText(t);b.textContent="¡Copiado!"}catch(e){b.textContent="No se pudo copiar"}setTimeout(()=>b.textContent="Copiar teléfonos de esta lista",2000)});
+$("f_cli").addEventListener("submit",e=>{e.preventDefault();enviar(e.target,"Clientes",formObj(e.target))});
+
 // ---------- render ----------
 function opts(list,sel,vacio){return (vacio?`<option value="">${vacio}</option>`:"")+list.map(p=>`<option value="${p.id}" ${p.id===sel?"selected":""}>${esc(p.nombre)}</option>`).join("")}
 const activos=()=>P.filter(p=>p.activo);
 function render(){if(!loaded)return;
   document.querySelectorAll(".adm").forEach(el=>el.hidden=!ADMIN);$("leadTxt").textContent=LEAD;document.querySelectorAll(".leadN").forEach(e=>e.textContent=LEAD);$("margenN").textContent=MARGEN;
-  renderInv();renderForms();renderRep();renderMov();renderProd();}
+  renderInv();renderForms();renderRep();renderCli();renderMov();renderProd();}
 function renderInv(){const A=activos().filter(p=>p.origen!=="conversion"),B=activos().filter(p=>p.origen==="conversion");
   const al=A.map(p=>({p,a:alerta(p)})).sort((x,y)=>x.a.orden-y.a.orden||(x.a.cob||0)-(y.a.cob||0));
   $("alerts").innerHTML=al.map(({p,a})=>`<div class="alert ${a.nivel}"><div class="row" style="justify-content:space-between"><b>${esc(p.nombre)}</b><span class="sem ${a.nivel}">${a.nivel==="rojo"?"Comprar ya":a.nivel==="naranja"?"Esta semana":a.nivel==="verde"?"Alcanza":"Sin datos"}</span></div>
@@ -316,6 +371,8 @@ function calcForms(){
   const fv=$("f_venta"),pv=prod(fv.producto.value);if(pv&&fv.precio.dataset.p!==pv.id){fv.precio.value=pv.precio??"";fv.precio.dataset.p=pv.id}
   const tv=(Number(fv.cantidad.value)||0)*(Number(fv.precio.value)||0);const cv=pv?costoProm(pv.id):null;
   fv.querySelector("[data-calc]").textContent=pv?`Total ${money(tv)}`+(ADMIN&&cv!=null&&fv.cantidad.value?` · utilidad ${money((Number(fv.precio.value)-cv)*Number(fv.cantidad.value))}`:"")+` · hay ${qty(estado(pv.id).stock)} ${uni(pv)}`:"";
+  const ct=fv.clienteTxt.value.trim(),cm=cliMatch(ct);fv.querySelector("[data-clinuevo]").hidden=!ct||!!cm;
+  if(ct&&!cm&&/^[+\d\s()-]{7,}$/.test(ct)&&!fv.cTel.value)fv.cTel.value=ct;
   const fc=$("f_compra"),pc=prod(fc.producto.value);if(pc&&fc.costo.dataset.p!==pc.id){fc.costo.value=pc.costo??"";fc.costo.dataset.p=pc.id}
   fc.querySelector("[data-calc]").textContent=pc?(ADMIN&&fc.cantidad.value&&fc.costo.value?`Total ${money(Number(fc.cantidad.value)*Number(fc.costo.value))} · `:"")+`hay ${qty(estado(pc.id).stock)} ${uni(pc)}`:"";
   const fn=$("f_conteo"),pn=prod(fn.producto.value);
@@ -338,7 +395,9 @@ document.querySelectorAll("#tab_reg .filters button").forEach(b=>b.addEventListe
 function formObj(f){const o={};[...f.elements].forEach(el=>{if(!el.name)return;o[el.name]=el.type==="date"?fromInp(el.value):el.type==="number"?(el.value===""?null:Number(el.value)):el.value});return o;}
 async function enviar(f,tabla,o){const btn=f.querySelector("button[type=submit]");btn.disabled=true;const ok=await call("cafe_add",tabla,o);btn.disabled=false;
   if(ok){const keep=f.fecha?f.fecha.value:"";f.reset();if(f.fecha)f.fecha.value=keep;f.querySelectorAll("[data-p]").forEach(el=>delete el.dataset.p);if(f.compra)delete f.compra.dataset.v;renderForms();}}
-$("f_venta").addEventListener("submit",e=>{e.preventDefault();enviar(e.target,"Ventas",formObj(e.target))});
+$("f_venta").addEventListener("submit",e=>{e.preventDefault();const o=formObj(e.target);const ct=String(o.clienteTxt||"").trim(),cm=cliMatch(ct);
+  if(cm)o.cliente=cm.id;else if(ct){const esTel=/^[+\d\s()-]{7,}$/.test(ct);o.clienteNuevo={nombre:esTel?"":ct,telefono:o.cTel||(esTel?ct:""),email:o.cEmail,ciudad:o.cCiudad}}
+  ["clienteTxt","cTel","cEmail","cCiudad"].forEach(k=>delete o[k]);enviar(e.target,"Ventas",o)});
 $("f_compra").addEventListener("submit",e=>{e.preventDefault();enviar(e.target,"Compras",formObj(e.target))});
 $("f_conteo").addEventListener("submit",e=>{e.preventDefault();enviar(e.target,"Conteos",formObj(e.target))});
 $("f_gasto").addEventListener("submit",e=>{e.preventDefault();const o=formObj(e.target);if(o.tipo!=="empaque")o.producto="";enviar(e.target,"Gastos",o)});
@@ -363,7 +422,7 @@ function renderRep(){const L=meses();const cur=mesKey(Date.now());const mc=L.fin
 $("repMes").addEventListener("change",renderRep);
 
 function renderMov(){const t=$("movTipo").value;const L=[];
-  if(!t||t==="Ventas")V.forEach(x=>L.push({tabla:"Ventas",x,tag:"Venta",cls:"ok",txt:`${qty(x.cantidad)} × ${esc(pNom(x.producto))} a ${money(x.precio)} = <b>${money(ventaTotal(x))}</b>`}));
+  if(!t||t==="Ventas")V.forEach(x=>L.push({tabla:"Ventas",x,tag:"Venta",cls:"ok",txt:`${qty(x.cantidad)} × ${esc(pNom(x.producto))} a ${money(x.precio)} = <b>${money(ventaTotal(x))}</b>${(c=>c?` · ${esc(c.nombre)}`:"")(K.find(k=>k.id===x.cliente))}`}));
   if(!t||t==="Compras")C.forEach(x=>L.push({tabla:"Compras",x,tag:"Compra",cls:"pend",txt:`${qty(x.cantidad)} × ${esc(pNom(x.producto))}${ADMIN&&x.costo!=null?` a ${money(x.costo)} = <b>${money(x.costo*x.cantidad)}</b>`:""}`}));
   if(!t||t==="Conversiones")X.forEach(x=>L.push({tabla:"Conversiones",x,tag:"Empaque",cls:"pend",txt:`${qty(x.cantOrigen)} de ${esc(pNom(x.origen))}${(c=>c?` (ingreso del ${fecha(c.fecha)})`:"")(C.find(c=>c.id===x.compra))} → ${qty(x.bolsas)} bolsas de ${qty(x.gramos)} g (${esc(pNom(x.destino))})`}));
   if(!t||t==="Conteos")N.forEach(x=>L.push({tabla:"Conteos",x,tag:"Conteo",cls:"pend",txt:`${esc(pNom(x.producto))}: había ${qty(x.cantidad)}`}));
@@ -395,7 +454,7 @@ document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",
   document.querySelectorAll(".tabc").forEach(c=>c.hidden=c.id!=="tab_"+tab);msg("");}));
 
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261201222359";
+const VER="20261201223216";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName)&&d.value)return;location.reload()}}catch(e){}}
 setInterval(checkVer,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkVer();load()}});checkVer();
