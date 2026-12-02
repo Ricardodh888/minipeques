@@ -633,18 +633,6 @@
    "fecha": "2026-10-23"
   },
   {
-   "id": "b69e8d249d23",
-   "foto": "fotos/b69e8d249d23.jpg",
-   "nombre": "Vestido DotDot Smile",
-   "precio": 12,
-   "edad": "2T",
-   "orden_edad": 24,
-   "genero": "Niña",
-   "fecha": "2026-10-23",
-   "estado": "vendida",
-   "vendida": "2026-11-27"
-  },
-  {
    "id": "2f553f3a0301",
    "foto": "fotos/2f553f3a0301.jpg",
    "nombre": "Licra de niña Nannette Kidd",
@@ -663,18 +651,6 @@
    "orden_edad": 60,
    "genero": "Niña",
    "fecha": "2026-10-23"
-  },
-  {
-   "id": "880680b2ddc5",
-   "foto": "fotos/880680b2ddc5.jpg",
-   "nombre": "Blusa French Toast",
-   "precio": 10,
-   "edad": "3T",
-   "orden_edad": 36,
-   "genero": "Niña",
-   "fecha": "2026-10-23",
-   "estado": "vendida",
-   "vendida": "2026-11-27"
   },
   {
    "id": "ea77d5516e9d",
@@ -1227,18 +1203,6 @@
    "fecha": "2026-10-26"
   },
   {
-   "id": "aa410d14c9e8",
-   "foto": "fotos/aa410d14c9e8.jpg",
-   "nombre": "Mameluco tipo overol Juicy",
-   "precio": 13.99,
-   "edad": "24M",
-   "orden_edad": 24,
-   "genero": "Niña",
-   "fecha": "2026-10-26",
-   "estado": "vendida",
-   "vendida": "2026-11-27"
-  },
-  {
    "id": "cfc3cfde90eb",
    "foto": "fotos/cfc3cfde90eb.jpg",
    "nombre": "Pans Rockets of awesome",
@@ -1267,18 +1231,6 @@
    "orden_edad": 0,
    "genero": "Niña",
    "fecha": "2026-10-26"
-  },
-  {
-   "id": "1d5b466fbd5b",
-   "foto": "fotos/1d5b466fbd5b.jpg",
-   "nombre": "Short Okie Dokie",
-   "precio": 9.99,
-   "edad": "24M",
-   "orden_edad": 24,
-   "genero": "Niña",
-   "fecha": "2026-10-26",
-   "estado": "vendida",
-   "vendida": "2026-11-27"
   },
   {
    "id": "a123e2fc5041",
@@ -1589,18 +1541,6 @@
    "orden_edad": 3,
    "genero": "Niño",
    "fecha": "2026-10-26"
-  },
-  {
-   "id": "6da32e4f761b",
-   "foto": "fotos/6da32e4f761b.jpg",
-   "nombre": "Mameluco más babero koalakids",
-   "precio": 12.99,
-   "edad": "0-3M",
-   "orden_edad": 0,
-   "genero": "Niño",
-   "fecha": "2026-10-26",
-   "estado": "vendida",
-   "vendida": "2026-11-27"
   },
   {
    "id": "870ba061e63f",
