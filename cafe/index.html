@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Iniciar sesión</title>
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="theme-color" content="#6b3e1f">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#f3f4f2;--card:#fff;--ink:#1c2321;--muted:#5f6b66;--line:#d9ddd9;--accent:#0f6e5c;--accent-ink:#fff;--warn:#b4570c;--warn-bg:#fdf0e3;--ok:#1d7a3e;--ok-bg:#e5f4ea;--danger:#b3261e;--display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#121615;--card:#1b201f;--ink:#e8ece9;--muted:#9aa6a0;--line:#2e3533;--accent:#3fbf9f;--accent-ink:#06201a;--warn:#f0a35e;--warn-bg:#33240f;--ok:#6fd294;--ok-bg:#15301f;--danger:#f2867e;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--display);font-weight:700;font-size:34px;margin:0;line-height:1}
+h2,h3{font-family:var(--display);font-weight:600;letter-spacing:.02em;margin:0}
+.sub{color:var(--muted);margin:4px 0 0;font-size:14px}
+button,input,select{font:inherit}
+select{border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink);font-size:16px;min-height:44px;max-width:100%}
+.row>select{flex:0 1 170px}td.resp select{min-height:36px;padding:4px 6px;font-size:14px;width:100%}
+.who-tag{display:inline-block;font-size:12px;font-weight:600;background:var(--warn-bg);color:var(--warn);border-radius:999px;padding:1px 8px;margin-left:4px}
+button{cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;font-weight:600;font-size:15px;min-height:44px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button.ghost{background:none;border-color:transparent;color:var(--muted);padding:6px 10px}
+button.danger{color:var(--danger)}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=text]{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);color:var(--ink);font-size:16px;min-height:44px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>input{flex:1 1 140px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.filters{display:flex;gap:6px;flex-wrap:wrap}.filters button{border-radius:999px;padding:6px 14px;font-weight:500}
+.filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cars{display:flex;flex-direction:column;gap:12px}
+.car{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.car-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:12px 14px;width:100%;text-align:left;border:0;border-radius:0;background:none}
+.car-head h3{font-size:24px;line-height:1.1;overflow-wrap:anywhere}
+.car-head .meta{grid-column:1/-1;color:var(--muted);font-size:13px;font-weight:400}
+.pill{align-self:start;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;text-transform:uppercase;letter-spacing:.04em}
+.pill.pend{background:var(--warn-bg);color:var(--warn)}.pill.ok{background:var(--ok-bg);color:var(--ok)}
+.bar{height:4px;background:var(--line)}.bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.car-body{padding:14px;display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--line)}
+.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}
+th{font-family:var(--display);font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:2px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+td.chk{width:40px;text-align:center}td.del{width:40px;text-align:right}
+tr.done td.txt{color:var(--muted);text-decoration:line-through}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+.empty{color:var(--muted);font-size:14px;margin:0}
+.review{background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.review h4{font-family:var(--display);font-size:19px;font-weight:600;margin:0}
+.review label{display:flex;gap:10px;align-items:center;font-size:15px;padding:6px 0}
+.review .why{font-size:13px;color:var(--muted);margin:0}
+.ready{background:var(--ok-bg);color:var(--ok);border-radius:8px;padding:10px 12px;font-weight:600;font-size:14px}
+.confirm{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px}
+.msg{font-size:13px;color:var(--muted);min-height:1em;margin:0}.msg.err{color:var(--danger)}
+details.panel summary{cursor:pointer;font-family:var(--display);font-weight:600;font-size:20px}
+details.panel summary small{font-family:var(--body);font-size:13px;color:var(--muted);font-weight:400}
+.chklist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.chklist li{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0;font-size:15px}
+.summary{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+#login{max-width:380px;margin:12vh auto 0}#login h1{margin-bottom:6px}.who{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.tabs{display:flex;border-bottom:2px solid var(--line);gap:4px}.tabs button{border:0;border-radius:8px 8px 0 0;background:none;color:var(--muted);font-family:var(--display);font-size:19px;padding:8px 16px;margin-bottom:-2px;border-bottom:3px solid transparent}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.res{display:flex;flex-direction:column;gap:12px}.res .car{padding:12px 14px}.res h3{font-size:22px;line-height:1.1}.res .meta{color:var(--muted);font-size:13px;margin:2px 0 8px}
+.res h5{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:10px 0 4px;font-weight:600}.res ul{margin:0;padding-left:20px}.res li{padding:2px 0;overflow-wrap:anywhere}
+.urgdet summary{cursor:pointer;font-size:14px;color:var(--muted);font-weight:600;padding:2px 0}.urgdet[open] summary{margin-bottom:6px}
+.revdet{margin-top:10px;font-size:14px;color:var(--muted)}.revdet summary{cursor:pointer;font-weight:600}.revdet ul{margin-top:4px}
+.res .ok-line{color:var(--ok);font-weight:600;font-size:14px}
+.summary b{font-family:var(--display);font-size:24px;color:var(--ink);display:block;line-height:1}
+.sem{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.sem::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor}
+.sem.verde{background:#e3f4e8;color:#1d7a3e}.sem.amarillo{background:#fbf3d0;color:#8a6a00}.sem.naranja{background:#fde6d2;color:#b4570c}.sem.rojo{background:#fbe1df;color:#b3261e}.sem.gris{background:var(--bg);color:var(--muted)}.sem.vendido{background:var(--ok-bg);color:var(--ok)}
+@media (prefers-color-scheme:dark){.sem.verde{background:#15301f;color:#6fd294}.sem.amarillo{background:#332b0c;color:#e8c95a}.sem.naranja{background:#33240f;color:#f0a35e}.sem.rojo{background:#3a1715;color:#f2867e}}
+.head-tags{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.info{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.info h4{font-family:var(--display);font-size:19px;font-weight:600;margin:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.fld input,.fld select{width:100%}
+input[type=date],input[type=number]{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink);font-size:16px;min-height:44px;width:100%}
+.etapas{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.etapas li{display:grid;grid-template-columns:22px minmax(0,1fr) 150px;gap:8px;align-items:center;font-size:15px;padding:3px 0}
+.etapas li .dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);justify-self:center}
+.etapas li.hecha .dot{background:var(--accent);border-color:var(--accent)}.etapas li.actual .dot{background:var(--warn);border-color:var(--warn)}
+.etapas li.actual span.lbl{font-weight:600}.etapas li.pasada .dot{background:var(--danger);border-color:var(--danger)}.etapas li input{min-height:36px;padding:4px 8px;font-size:14px}
+.tram td input,.tram td select{min-height:36px;padding:4px 6px;font-size:14px;width:100%}
+.num{font-family:var(--display);font-size:22px;color:var(--ink);font-weight:600}
+.note{font-size:13px;color:var(--muted);margin:0}
+.urg .car{border-left-width:6px}.urg .car.rojo{border-left-color:#b3261e}.urg .car.naranja{border-left-color:#d9822b}.urg .car.amarillo{border-left-color:#d4b12a}.urg .car.verde{border-left-color:#1d7a3e}
+.urg .line{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.alerts{display:flex;flex-direction:column;gap:8px}.alert{border:1px solid var(--line);border-left:6px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+.alert.rojo{border-left-color:#b3261e}.alert.naranja{border-left-color:#d9822b}.alert.verde{border-left-color:#1d7a3e}
+.tabc{display:flex;flex-direction:column;gap:16px}#f_prod .fld input,#prodList .fld input[type=text]{min-height:44px}
+:root{--accent:#6b3e1f}@media (prefers-color-scheme:dark){:root{--accent:#d9a066}}
+</style></head><body>
+<form class="panel" id="login" hidden>
+  <h1>Control de Café</h1>
+  <input type="text" id="lu" placeholder="Usuario" aria-label="Usuario" autocomplete="username" autocapitalize="none" required>
+  <input type="password" id="lp" placeholder="Contraseña" aria-label="Contraseña" autocomplete="current-password" required style="width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);color:var(--ink);font-size:16px;min-height:44px">
+  <button class="primary" type="submit" id="lb">Entrar</button>
+  <p class="msg" id="lmsg" aria-live="polite"></p>
+</form>
+<div class="wrap" id="app" hidden>
+  <div class="who"><span id="who"></span><button class="ghost" type="button" id="logout">Cerrar sesión</button></div>
+  <header><h1>Control de Café</h1><p class="sub">Inventario, ventas, empaque, utilidad por mes y alertas de compra (el café tarda <b id="leadTxt">14</b> días en llegar). Se actualiza solo cada 30 segundos.</p></header>
+  <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="inv" aria-selected="true">Inventario</button><button type="button" role="tab" data-tab="reg" aria-selected="false">Registrar</button><button type="button" role="tab" data-tab="rep" aria-selected="false">Reportes</button><button type="button" role="tab" data-tab="mov" aria-selected="false">Movimientos</button><button type="button" role="tab" data-tab="prod" aria-selected="false">Productos</button></div>
+  <p class="msg" id="gmsg" aria-live="polite"></p>
+
+  <div id="tab_inv" class="tabc">
+    <section class="panel"><div class="row" style="justify-content:space-between"><h2 style="font-size:22px">Alertas de compra</h2><button type="button" id="copyBuy">Copiar lista de compra</button></div>
+      <div id="alerts" class="alerts"></div>
+      <p class="note">Cómo se calcula: lo que se gastó de cada café en las últimas 8 semanas (ventas, empaques y diferencias de conteo). Se pide comprar cuando lo que queda no alcanza para las <span class="leadN">14</span> días que tarda en llegar más <span id="margenN">7</span> días de margen. La cantidad sugerida alcanza para 30 días después de que llegue.</p></section>
+    <section class="panel"><h2 style="font-size:22px">Café de la cooperativa</h2><div class="tbl"><table id="tStockA"></table></div></section>
+    <section class="panel"><h2 style="font-size:22px">Bolsas empacadas</h2><div class="tbl"><table id="tStockB"></table></div></section>
+  </div>
+
+  <div id="tab_reg" class="tabc" hidden>
+    <div class="filters" role="group" aria-label="Qué registrar"><button type="button" data-f="venta" aria-pressed="true">Venta</button><button type="button" data-f="compra" aria-pressed="false">Compra</button><button type="button" data-f="empaque" aria-pressed="false">Empaque (convertir)</button><button type="button" data-f="conteo" aria-pressed="false">Conteo de inventario</button></div>
+    <form class="panel" id="f_venta"><h2 style="font-size:22px">Registrar venta</h2>
+      <div class="grid2"><label class="fld">Fecha<input type="date" name="fecha" required></label><label class="fld">Producto<select name="producto" required></select></label>
+      <label class="fld">Cantidad<input type="number" name="cantidad" min="0" step="any" inputmode="decimal" required></label><label class="fld">Precio por unidad ($)<input type="number" name="precio" min="0" step="any" inputmode="decimal"></label></div>
+      <label class="fld">Nota (cliente, pedido…)<input type="text" name="nota"></label>
+      <p class="note" data-calc></p><div><button class="primary" type="submit">Guardar venta</button></div></form>
+    <form class="panel" id="f_compra" hidden><h2 style="font-size:22px">Registrar compra</h2>
+      <div class="grid2"><label class="fld">Fecha<input type="date" name="fecha" required></label><label class="fld">Café<select name="producto" required></select></label>
+      <label class="fld">Cantidad<input type="number" name="cantidad" min="0" step="any" inputmode="decimal" required></label><label class="fld adm">Costo por unidad ($)<input type="number" name="costo" min="0" step="any" inputmode="decimal"></label></div>
+      <label class="fld">Nota (número de factura…)<input type="text" name="nota"></label>
+      <p class="note" data-calc></p><div><button class="primary" type="submit">Guardar compra</button></div></form>
+    <form class="panel" id="f_empaque" hidden><h2 style="font-size:22px">Empaque: convertir café en bolsas</h2>
+      <p class="note">Para cuando se reempaca el café en bolsas más pequeñas: cuánto café se usó, cuántas bolsas salieron y de cuántos gramos.</p>
+      <div class="grid2"><label class="fld">Fecha<input type="date" name="fecha" required></label><label class="fld">Café que se usó<select name="origen" required></select></label>
+      <label class="fld"><span>Cantidad usada <small data-unit></small></span><input type="number" name="cantOrigen" min="0" step="any" inputmode="decimal" required></label>
+      <label class="fld">Bolsas que salieron<input type="number" name="bolsas" min="0" step="1" inputmode="numeric" required></label>
+      <label class="fld">Gramos por bolsa<input type="number" name="gramos" min="0" step="any" inputmode="decimal" value="340" required></label>
+      <label class="fld">Producto que salió<select name="destino"></select></label></div>
+      <div class="grid2" data-nuevo hidden><label class="fld">Nombre del producto nuevo<input type="text" name="destinoNombre" placeholder="ej. Whole Bean Edition 8 oz"></label><label class="fld">Precio de venta ($)<input type="number" name="precio" min="0" step="any" inputmode="decimal"></label></div>
+      <label class="fld adm">Costo de empaque: bolsas, etiquetas… en total ($, opcional)<input type="number" name="extra" min="0" step="any" inputmode="decimal"></label>
+      <label class="fld">Nota<input type="text" name="nota"></label>
+      <p class="note" data-calc></p><div><button class="primary" type="submit">Guardar empaque</button></div></form>
+    <form class="panel" id="f_conteo" hidden><h2 style="font-size:22px">Conteo de inventario</h2>
+      <p class="note">Cuenten lo que hay de verdad y pónganlo aquí. La app ajusta la existencia y usa la diferencia para calcular el consumo.</p>
+      <div class="grid2"><label class="fld">Fecha<input type="date" name="fecha" required></label><label class="fld">Producto<select name="producto" required></select></label>
+      <label class="fld">Cantidad que hay<input type="number" name="cantidad" min="0" step="any" inputmode="decimal" required></label></div>
+      <label class="fld">Nota<input type="text" name="nota"></label>
+      <p class="note" data-calc></p><div><button class="primary" type="submit">Guardar conteo</button></div></form>
+  </div>
+
+  <div id="tab_rep" class="tabc" hidden>
+    <div class="summary" id="repSum"></div>
+    <section class="panel"><h2 style="font-size:22px">Por mes</h2><div class="tbl"><table id="tMes"></table></div></section>
+    <section class="panel"><div class="row" style="justify-content:space-between"><h2 style="font-size:22px">Por producto</h2><select id="repMes" aria-label="Mes"></select></div><div class="tbl"><table id="tProdMes"></table></div></section>
+  </div>
+
+  <div id="tab_mov" class="tabc" hidden>
+    <div class="row"><select id="movTipo" aria-label="Tipo"><option value="">Todos los movimientos</option><option value="Ventas">Ventas</option><option value="Compras">Compras</option><option value="Conversiones">Empaques</option><option value="Conteos">Conteos</option></select></div>
+    <div class="res" id="movList"></div>
+  </div>
+
+  <div id="tab_prod" class="tabc" hidden>
+    <div class="res" id="prodList"></div>
+    <form class="panel" id="f_prod"><h2 style="font-size:22px">Agregar producto</h2>
+      <div class="grid2"><label class="fld">Nombre<input type="text" name="nombre" required></label><label class="fld">Presentación<input type="text" name="unidad" placeholder="ej. bolsa 1 lb, libra, bolsa 340 g"></label>
+      <label class="fld">Gramos por unidad<input type="number" name="gramos" min="0" step="any" inputmode="decimal"></label>
+      <label class="fld">¿De dónde sale?<select name="origen"><option value="compra">Se compra a la cooperativa</option><option value="conversion">Se empaca de otro café</option></select></label>
+      <label class="fld adm">Costo ($)<input type="number" name="costo" min="0" step="any" inputmode="decimal"></label><label class="fld">Precio de venta ($)<input type="number" name="precio" min="0" step="any" inputmode="decimal"></label></div>
+      <div><button class="primary" type="submit">Agregar</button></div></form>
+  </div>
+</div>
+<script>
+{
+const API="https://script.google.com/macros/s/AKfycbyrO8PthBtbonz8G-YZhub0cYhVd-ut06MyvTCvd1_4b1mS8s67f83tCuFl9CoOjRug/exec";
+const LEAD=14;      // días que tarda en llegar el café
+const MARGEN=7;     // días de margen de seguridad
+const CUBRIR=30;    // la compra sugerida alcanza para estos días después de que llegue
+const VENTANA=56;   // días que se miran para calcular el consumo (8 semanas)
+const DAY=864e5;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fecha=t=>t?new Date(t).toLocaleDateString("es-SV",{day:"numeric",month:"short",year:"numeric"}):"";
+const money=n=>n==null||isNaN(n)?"—":(n<0?"-":"")+"$"+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const qty=n=>n==null||isNaN(n)?"—":(Math.round(n*100)/100).toLocaleString("en-US",{maximumFractionDigits:2});
+const toInp=t=>{const d=new Date(t||Date.now());return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const fromInp=s=>{if(!s||!/^20\d\d-/.test(s))return null;const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d,12).getTime()};
+const hoy=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate(),12).getTime()};
+const mesKey=t=>{const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
+const mesTxt=k=>{const [y,m]=k.split("-").map(Number);const s=new Date(y,m-1,1).toLocaleDateString("es-SV",{month:"long",year:"numeric"});return s.charAt(0).toUpperCase()+s.slice(1)};
+let P=[],C=[],V=[],X=[],N=[],ADMIN=false,busy=0,loaded=false,queue=Promise.resolve(),tab="inv",regF="venta",confirmDel=null;
+let CRED=null;try{CRED=JSON.parse(localStorage.getItem("cc_cred")||"null")}catch(e){}
+async function api(fn,args,cred){const c=cred||CRED||{};
+  const r=await fetch(API,{method:"POST",body:JSON.stringify({u:c.u,p:c.p,fn,args:args||[]}),credentials:"omit",redirect:"follow"});
+  const d=await r.json();if(!d||d.error){if(d&&d.error==="AUTH"&&!cred)showLogin("Tu sesión ya no es válida. Entra de nuevo.");throw new Error(d&&d.error||"error")}return d;}
+let timer=null;
+function showLogin(t){document.title="Iniciar sesión";CRED=null;try{localStorage.removeItem("cc_cred")}catch(e){}clearInterval(timer);$("app").hidden=true;$("login").hidden=false;$("lmsg").textContent=t||"";$("lmsg").className="msg"+(t?" err":"");}
+function startApp(){document.title="Control de Café";$("login").hidden=true;$("app").hidden=false;$("who").textContent="Usuario: "+CRED.u;loaded=false;load();clearInterval(timer);timer=setInterval(load,30000);}
+$("login").addEventListener("submit",async e=>{e.preventDefault();const c={u:$("lu").value.trim().toLowerCase(),p:$("lp").value};if(!c.u||!c.p)return;
+  $("lb").disabled=true;$("lmsg").className="msg";$("lmsg").textContent="Entrando…";
+  try{await api("login",[],c);CRED=c;try{localStorage.setItem("cc_cred",JSON.stringify(c))}catch(e){}$("lp").value="";startApp()}
+  catch(err){$("lmsg").className="msg err";$("lmsg").textContent=err.message==="AUTH"?"Usuario o contraseña incorrectos.":"No se pudo conectar. Revisa tu internet."}
+  $("lb").disabled=false});
+$("logout").addEventListener("click",()=>showLogin());
+function msg(t,err){const m=$("gmsg");m.className="msg"+(err?" err":"");m.textContent=t||"";}
+function apply(d){P=d.productos;C=d.compras;V=d.ventas;X=d.conversiones;N=d.conteos;ADMIN=d.admin===true;loaded=true;render();}
+function load(){if(busy||!CRED)return;api("cafe_getData").then(d=>{if(!busy)apply(d)}).catch(e=>{if(!loaded)msg("No se pudieron cargar los datos. Revisa tu internet y recarga la página.",true)});}
+function call(fn,...a){busy++;msg("Guardando…");
+  return queue=queue.then(()=>api(fn,a)).then(d=>{busy--;if(!busy){apply(d);msg("Guardado.")}return true})
+   .catch(e=>{busy--;msg(e.message&&e.message!=="error"&&e.message!=="AUTH"?e.message:"No se pudo guardar. Revisa tu internet e intenta de nuevo.",true);if(!busy)load();return false});}
+
+// ---------- cálculos ----------
+const prod=id=>P.find(p=>p.id===id);
+const pNom=id=>{const p=prod(id);return p?p.nombre:"(producto borrado)"};
+const uni=p=>{const u=(p&&p.unidad||"").toLowerCase();return u.includes("libra")?"lb":"bolsas"};
+const ord=(a,b)=>(a.t-b.t)||(a.c-b.c);
+// Movimientos de un producto en orden: + entra, - sale, conteo fija la cantidad
+function eventos(pid){const ev=[];
+  C.filter(x=>x.producto===pid).forEach(x=>ev.push({t:x.fecha,c:x.creado||0,k:"compra",q:x.cantidad}));
+  V.filter(x=>x.producto===pid).forEach(x=>ev.push({t:x.fecha,c:x.creado||0,k:"venta",q:-x.cantidad}));
+  X.filter(x=>x.origen===pid).forEach(x=>ev.push({t:x.fecha,c:x.creado||0,k:"empaque",q:-x.cantOrigen}));
+  X.filter(x=>x.destino===pid).forEach(x=>ev.push({t:x.fecha,c:x.creado||0,k:"empacado",q:x.bolsas}));
+  N.filter(x=>x.producto===pid).forEach(x=>ev.push({t:x.fecha,c:x.creado||0,k:"conteo",set:x.cantidad}));
+  return ev.sort(ord);}
+function estado(pid){let s=0,consumo=0;const desde=hoy()-VENTANA*DAY;const ev=eventos(pid);
+  ev.forEach(e=>{if(e.k==="conteo"){const dif=e.set-s;if(dif<0&&e.t>=desde)consumo+=-dif;s=e.set;}else{s+=e.q;if(e.q<0&&e.t>=desde)consumo+=-e.q;}});
+  const primera=ev.length?ev[0].t:null;const dias=primera?Math.max(7,Math.min(VENTANA,(hoy()-primera)/DAY)):VENTANA;
+  return {stock:s,consumo,dias,porDia:consumo/dias};}
+const costoCache={};
+function costoProm(pid,depth){depth=depth||0;if(!ADMIN||depth>4)return null;const p=prod(pid);if(!p)return null;
+  if(p.origen!=="conversion"){let q=0,t=0;C.filter(x=>x.producto===pid&&x.costo!=null).forEach(x=>{q+=x.cantidad;t+=x.cantidad*x.costo});return q?t/q:p.costo;}
+  let b=0,t=0;X.filter(x=>x.destino===pid&&x.bolsas>0).forEach(x=>{const co=costoProm(x.origen,depth+1);if(co==null)return;b+=x.bolsas;t+=x.cantOrigen*co+(x.extra||0)});
+  return b?t/b:p.costo;}
+function alerta(p){const e=estado(p.id);const r=e.porDia;
+  if(r<=0)return {...e,nivel:"gris",orden:3,txt:e.stock<=0?"Sin existencia y sin consumo registrado.":"Aún no hay consumo registrado para calcular cuándo comprar."};
+  const cob=e.stock/r;const sug=Math.max(0,Math.ceil((r*(LEAD+CUBRIR)-Math.max(0,e.stock))/5)*5);
+  if(e.stock<=0)return {...e,cob:0,sug,nivel:"rojo",orden:0,txt:"Agotado. Comprar ya."};
+  if(cob<=LEAD)return {...e,cob,sug,nivel:"rojo",orden:0,txt:`Comprar YA: se acaba en ~${Math.floor(cob)} días y tarda ${LEAD} en llegar.`};
+  if(cob<=LEAD+MARGEN)return {...e,cob,sug,nivel:"naranja",orden:1,txt:`Comprar esta semana: alcanza ~${Math.floor(cob)} días.`};
+  return {...e,cob,sug,nivel:"verde",orden:2,txt:`Alcanza ~${Math.floor(cob)} días. Comprar alrededor del ${fecha(hoy()+(cob-LEAD-MARGEN)*DAY)}.`};}
+const ventaTotal=v=>(v.precio||0)*v.cantidad;
+const ventaUtil=v=>{const c=costoProm(v.producto);return c==null||v.precio==null?null:(v.precio-c)*v.cantidad};
+
+// ---------- render ----------
+function opts(list,sel,vacio){return (vacio?`<option value="">${vacio}</option>`:"")+list.map(p=>`<option value="${p.id}" ${p.id===sel?"selected":""}>${esc(p.nombre)}</option>`).join("")}
+const activos=()=>P.filter(p=>p.activo);
+function render(){if(!loaded)return;
+  document.querySelectorAll(".adm").forEach(el=>el.hidden=!ADMIN);$("leadTxt").textContent=LEAD;document.querySelectorAll(".leadN").forEach(e=>e.textContent=LEAD);$("margenN").textContent=MARGEN;
+  renderInv();renderForms();renderRep();renderMov();renderProd();}
+function renderInv(){const A=activos().filter(p=>p.origen!=="conversion"),B=activos().filter(p=>p.origen==="conversion");
+  const al=A.map(p=>({p,a:alerta(p)})).sort((x,y)=>x.a.orden-y.a.orden||(x.a.cob||0)-(y.a.cob||0));
+  $("alerts").innerHTML=al.map(({p,a})=>`<div class="alert ${a.nivel}"><div class="row" style="justify-content:space-between"><b>${esc(p.nombre)}</b><span class="sem ${a.nivel}">${a.nivel==="rojo"?"Comprar ya":a.nivel==="naranja"?"Esta semana":a.nivel==="verde"?"Alcanza":"Sin datos"}</span></div>
+    <div class="note">${esc(a.txt)}${a.sug?` <b>Comprar ~${a.sug} ${uni(p)}.</b>`:""} Hay ${qty(a.stock)} ${uni(p)}.</div></div>`).join("")||'<p class="empty">No hay cafés activos.</p>';
+  const head=`<thead><tr><th>Café</th><th>Hay</th><th>Gasto / semana</th><th>Alcanza</th>${ADMIN?"<th>Costo prom.</th>":""}<th>Precio</th></tr></thead>`;
+  const row=p=>{const a=alerta(p);return `<tr><td>${esc(p.nombre)}<div class="note">${esc(p.unidad)}</div></td><td><b>${qty(a.stock)}</b> ${uni(p)}</td><td>${a.porDia>0?qty(a.porDia*7):"—"}</td><td>${a.cob!=null?`<span class="sem ${a.nivel}">${Math.floor(a.cob)} d</span>`:"—"}</td>${ADMIN?`<td>${money(costoProm(p.id))}</td>`:""}<td>${money(p.precio)}</td></tr>`};
+  $("tStockA").innerHTML=head+"<tbody>"+(A.map(row).join("")||`<tr><td colspan="6" class="empty">Sin productos.</td></tr>`)+"</tbody>";
+  $("tStockB").innerHTML=head+"<tbody>"+(B.map(p=>{const a=alerta(p);const low=a.porDia>0&&a.cob!=null&&a.cob<LEAD;return row(p).replace("</td><td><b>",`${low?'<div class="note" style="color:var(--danger)">Hay que empacar más pronto</div>':""}</td><td><b>`)}).join("")||`<tr><td colspan="6" class="empty">Todavía no hay bolsas empacadas.</td></tr>`)+"</tbody>";}
+function compraTexto(){const al=activos().filter(p=>p.origen!=="conversion").map(p=>({p,a:alerta(p)})).filter(x=>x.a.nivel==="rojo"||x.a.nivel==="naranja").sort((x,y)=>x.a.orden-y.a.orden);
+  if(!al.length)return `*Café — ${fecha(Date.now())}*\nNo hace falta comprar todavía.`;
+  return `*Lista de compra de café — ${fecha(Date.now())}*\n`+al.map(({p,a})=>`${a.nivel==="rojo"?"🔴":"🟠"} ${p.nombre}: comprar ~${a.sug} ${uni(p)} (hay ${qty(a.stock)})`).join("\n");}
+$("copyBuy").addEventListener("click",async()=>{const b=$("copyBuy");try{await navigator.clipboard.writeText(compraTexto());b.textContent="¡Copiado!"}catch(e){b.textContent="No se pudo copiar"}setTimeout(()=>b.textContent="Copiar lista de compra",2000)});
+
+const FORMS=["venta","compra","empaque","conteo"];
+function fillSel(sel,list,vacio){const v=sel.value;sel.innerHTML=opts(list,v,vacio);if(v&&[...sel.options].some(o=>o.value===v))sel.value=v;}
+function renderForms(){const act=activos();
+  ["f_venta","f_compra","f_conteo","f_empaque"].forEach(id=>{const f=$(id);if(!f.fecha.value)f.fecha.value=toInp()});
+  fillSel($("f_venta").producto,act);fillSel($("f_conteo").producto,act);fillSel($("f_compra").producto,act.filter(p=>p.origen!=="conversion"));
+  const fe=$("f_empaque");fillSel(fe.origen,act.filter(p=>p.origen!=="conversion"));
+  const dv=fe.destino.value;fe.destino.innerHTML=act.filter(p=>p.origen==="conversion").map(p=>`<option value="${p.id}">${esc(p.nombre)}</option>`).join("")+`<option value="__nuevo">+ Producto nuevo…</option>`;if(dv&&[...fe.destino.options].some(o=>o.value===dv))fe.destino.value=dv;
+  FORMS.forEach(f=>{$("f_"+f).hidden=f!==regF});document.querySelectorAll("#tab_reg .filters button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===regF));
+  calcForms();}
+function calcForms(){
+  const fv=$("f_venta"),pv=prod(fv.producto.value);if(pv&&fv.precio.dataset.p!==pv.id){fv.precio.value=pv.precio??"";fv.precio.dataset.p=pv.id}
+  const tv=(Number(fv.cantidad.value)||0)*(Number(fv.precio.value)||0);const cv=pv?costoProm(pv.id):null;
+  fv.querySelector("[data-calc]").textContent=pv?`Total ${money(tv)}`+(ADMIN&&cv!=null&&fv.cantidad.value?` · utilidad ${money((Number(fv.precio.value)-cv)*Number(fv.cantidad.value))}`:"")+` · hay ${qty(estado(pv.id).stock)} ${uni(pv)}`:"";
+  const fc=$("f_compra"),pc=prod(fc.producto.value);if(pc&&fc.costo.dataset.p!==pc.id){fc.costo.value=pc.costo??"";fc.costo.dataset.p=pc.id}
+  fc.querySelector("[data-calc]").textContent=pc?(ADMIN&&fc.cantidad.value&&fc.costo.value?`Total ${money(Number(fc.cantidad.value)*Number(fc.costo.value))} · `:"")+`hay ${qty(estado(pc.id).stock)} ${uni(pc)}`:"";
+  const fn=$("f_conteo"),pn=prod(fn.producto.value);
+  fn.querySelector("[data-calc]").textContent=pn?`Según la app hay ${qty(estado(pn.id).stock)} ${uni(pn)}`+(fn.cantidad.value!==""?` · diferencia ${qty(Number(fn.cantidad.value)-estado(pn.id).stock)}`:""):"";
+  const fe=$("f_empaque"),po=prod(fe.origen.value);fe.querySelector("[data-unit]").textContent=po?`(${uni(po)})`:"";
+  fe.querySelector("[data-nuevo]").hidden=fe.destino.value!=="__nuevo";
+  if(po){const usado=(Number(fe.cantOrigen.value)||0)*(po.gramos||454),hecho=(Number(fe.bolsas.value)||0)*(Number(fe.gramos.value)||0);const co=costoProm(po.id);
+    const porB=ADMIN&&co!=null&&Number(fe.bolsas.value)>0?((Number(fe.cantOrigen.value)||0)*co+(Number(fe.extra.value)||0))/Number(fe.bolsas.value):null;
+    fe.querySelector("[data-calc]").textContent=(fe.cantOrigen.value||fe.bolsas.value)?`Se usaron ${qty(usado)} g y se empacaron ${qty(hecho)} g`+(usado&&hecho?` (merma ${qty(usado-hecho)} g)`:"")+(porB!=null?` · costo por bolsa ${money(porB)}`:"")+` · hay ${qty(estado(po.id).stock)} ${uni(po)}`:`Hay ${qty(estado(po.id).stock)} ${uni(po)} de este café.`;}}
+document.querySelectorAll("#tab_reg form").forEach(f=>{f.addEventListener("input",calcForms);f.addEventListener("change",calcForms)});
+document.querySelectorAll("#tab_reg .filters button").forEach(b=>b.addEventListener("click",()=>{regF=b.dataset.f;renderForms()}));
+function formObj(f){const o={};[...f.elements].forEach(el=>{if(!el.name)return;o[el.name]=el.type==="date"?fromInp(el.value):el.type==="number"?(el.value===""?null:Number(el.value)):el.value});return o;}
+async function enviar(f,tabla,o){const btn=f.querySelector("button[type=submit]");btn.disabled=true;const ok=await call("cafe_add",tabla,o);btn.disabled=false;
+  if(ok){const keep=f.fecha?f.fecha.value:"";f.reset();if(f.fecha)f.fecha.value=keep;f.querySelectorAll("[data-p]").forEach(el=>delete el.dataset.p);renderForms();}}
+$("f_venta").addEventListener("submit",e=>{e.preventDefault();enviar(e.target,"Ventas",formObj(e.target))});
+$("f_compra").addEventListener("submit",e=>{e.preventDefault();enviar(e.target,"Compras",formObj(e.target))});
+$("f_conteo").addEventListener("submit",e=>{e.preventDefault();enviar(e.target,"Conteos",formObj(e.target))});
+$("f_empaque").addEventListener("submit",e=>{e.preventDefault();const o=formObj(e.target);if(o.destino==="__nuevo")o.destino="";
+  if(!o.destino&&!String(o.destinoNombre||"").trim()){msg("Pon el nombre del producto nuevo.",true);return}enviar(e.target,"Conversiones",o)});
+
+function meses(){const M={};const add=(k)=>M[k]=M[k]||{ventas:0,unid:0,util:0,utilOk:true,compras:0};
+  V.forEach(v=>{const m=add(mesKey(v.fecha));m.ventas+=ventaTotal(v);m.unid+=v.cantidad;const u=ventaUtil(v);if(u==null)m.utilOk=false;else m.util+=u});
+  C.forEach(c=>{const m=add(mesKey(c.fecha));if(c.costo!=null)m.compras+=c.costo*c.cantidad});
+  X.forEach(x=>{if(x.extra){const m=add(mesKey(x.fecha));m.compras+=x.extra}});
+  return Object.keys(M).sort().reverse().map(k=>({k,...M[k]}));}
+function renderRep(){const L=meses();const cur=mesKey(Date.now());const mc=L.find(x=>x.k===cur)||{ventas:0,unid:0,util:0,compras:0};
+  const conV=L.filter(x=>x.ventas>0);const prom=conV.length?conV.reduce((a,x)=>a+x.ventas,0)/conV.length:0;
+  $("repSum").innerHTML=`<span><b>${money(mc.ventas)}</b>vendido este mes</span><span><b>${qty(mc.unid)}</b>unidades este mes</span>${ADMIN?`<span><b>${money(mc.util)}</b>utilidad este mes</span>`:""}<span><b>${money(prom)}</b>promedio de venta por mes</span>`;
+  $("tMes").innerHTML=`<thead><tr><th>Mes</th><th>Vendido</th><th>Unidades</th>${ADMIN?"<th>Utilidad</th><th>Compras</th>":""}</tr></thead><tbody>`+(L.map(m=>`<tr><td>${mesTxt(m.k)}</td><td>${money(m.ventas)}</td><td>${qty(m.unid)}</td>${ADMIN?`<td>${money(m.util)}${m.utilOk?"":' <span class="note" title="Hay ventas sin costo conocido">*</span>'}</td><td>${money(m.compras)}</td>`:""}</tr>`).join("")||`<tr><td colspan="5" class="empty">Todavía no hay movimientos.</td></tr>`)+"</tbody>";
+  const sel=$("repMes"),v=sel.value||cur;const keys=[...new Set([cur,...L.map(x=>x.k)])].sort().reverse();sel.innerHTML=keys.map(k=>`<option value="${k}" ${k===v?"selected":""}>${mesTxt(k)}</option>`).join("");
+  const mk=sel.value;const by={};V.filter(x=>mesKey(x.fecha)===mk).forEach(x=>{const b=by[x.producto]=by[x.producto]||{q:0,t:0,u:0};b.q+=x.cantidad;b.t+=ventaTotal(x);b.u+=ventaUtil(x)||0});
+  const rows=Object.entries(by).sort((a,b)=>b[1].t-a[1].t);
+  $("tProdMes").innerHTML=`<thead><tr><th>Producto</th><th>Unidades</th><th>Vendido</th>${ADMIN?"<th>Utilidad</th>":""}</tr></thead><tbody>`+(rows.map(([id,b])=>`<tr><td>${esc(pNom(id))}</td><td>${qty(b.q)}</td><td>${money(b.t)}</td>${ADMIN?`<td>${money(b.u)}</td>`:""}</tr>`).join("")||`<tr><td colspan="4" class="empty">No hay ventas en este mes.</td></tr>`)+"</tbody>";}
+$("repMes").addEventListener("change",renderRep);
+
+function renderMov(){const t=$("movTipo").value;const L=[];
+  if(!t||t==="Ventas")V.forEach(x=>L.push({tabla:"Ventas",x,tag:"Venta",cls:"ok",txt:`${qty(x.cantidad)} × ${esc(pNom(x.producto))} a ${money(x.precio)} = <b>${money(ventaTotal(x))}</b>`}));
+  if(!t||t==="Compras")C.forEach(x=>L.push({tabla:"Compras",x,tag:"Compra",cls:"pend",txt:`${qty(x.cantidad)} × ${esc(pNom(x.producto))}${ADMIN&&x.costo!=null?` a ${money(x.costo)} = <b>${money(x.costo*x.cantidad)}</b>`:""}`}));
+  if(!t||t==="Conversiones")X.forEach(x=>L.push({tabla:"Conversiones",x,tag:"Empaque",cls:"pend",txt:`${qty(x.cantOrigen)} de ${esc(pNom(x.origen))} → ${qty(x.bolsas)} bolsas de ${qty(x.gramos)} g (${esc(pNom(x.destino))})`}));
+  if(!t||t==="Conteos")N.forEach(x=>L.push({tabla:"Conteos",x,tag:"Conteo",cls:"pend",txt:`${esc(pNom(x.producto))}: había ${qty(x.cantidad)}`}));
+  L.sort((a,b)=>(b.x.fecha-a.x.fecha)||((b.x.creado||0)-(a.x.creado||0)));
+  $("movList").innerHTML=L.slice(0,300).map(m=>{const k=m.tabla+"|"+m.x.id;const canDel=m.tabla!=="Compras"||ADMIN;
+    return `<article class="car"><div class="row" style="justify-content:space-between"><span><span class="pill ${m.cls}">${m.tag}</span> <span class="note" style="display:inline">${fecha(m.x.fecha)}${m.x.usuario?" · "+esc(m.x.usuario):""}</span></span>
+    ${canDel?(confirmDel===k?`<span class="confirm">¿Borrar? <button class="danger" data-del="${k}">Sí, borrar</button><button data-nodel>No</button></span>`:`<button class="ghost danger" data-ask="${k}" aria-label="Borrar">✕</button>`):""}</div>
+    <div style="margin-top:6px">${m.txt}</div>${m.x.nota?`<div class="note">${esc(m.x.nota)}</div>`:""}</article>`}).join("")||'<p class="empty">No hay movimientos.</p>';}
+$("movTipo").addEventListener("change",renderMov);
+$("movList").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.ask){confirmDel=b.dataset.ask;renderMov()}else if(b.dataset.nodel!==undefined){confirmDel=null;renderMov()}
+  else if(b.dataset.del){const [tabla,id]=b.dataset.del.split("|");confirmDel=null;call("cafe_del",tabla,id)}});
+
+function renderProd(){const act=document.activeElement;if(act&&act.closest&&act.closest("#prodList"))return;
+  $("prodList").innerHTML=P.map(p=>{const st=estado(p.id).stock;return `<article class="car"><div class="row" style="justify-content:space-between"><h3>${esc(p.nombre)}</h3><span class="pill ${p.activo?"ok":"pend"}">${p.activo?"Activo":"Inactivo"}</span></div>
+    <p class="meta">${p.origen==="conversion"?"Se empaca de otro café":"Se compra a la cooperativa"} · hay ${qty(st)} ${uni(p)}</p>
+    <div class="grid2" style="margin-top:8px"><label class="fld">Nombre<input type="text" data-pid="${p.id}" data-k="nombre" value="${esc(p.nombre)}"></label><label class="fld">Presentación<input type="text" data-pid="${p.id}" data-k="unidad" value="${esc(p.unidad)}"></label>
+    <label class="fld">Gramos<input type="number" step="any" data-pid="${p.id}" data-k="gramos" value="${p.gramos??""}"></label>
+    ${ADMIN?`<label class="fld">Costo ($)${p.origen==="conversion"?" <small>(se calcula del empaque)</small>":""}<input type="number" step="any" data-pid="${p.id}" data-k="costo" value="${p.costo??""}"></label>`:""}
+    <label class="fld">Precio de venta ($)<input type="number" step="any" data-pid="${p.id}" data-k="precio" value="${p.precio??""}"></label>
+    <label class="fld" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" data-pid="${p.id}" data-k="activo" ${p.activo?"checked":""}> Activo</label></div>
+    ${ADMIN&&costoProm(p.id)!=null?`<p class="note">Costo promedio real: ${money(costoProm(p.id))}${p.precio!=null?` · utilidad por unidad: ${money(p.precio-costoProm(p.id))}`:""}</p>`:""}</article>`}).join("");}
+$("prodList").addEventListener("change",e=>{const el=e.target;if(!el.dataset.pid)return;const k=el.dataset.k;
+  const v=el.type==="checkbox"?el.checked:el.type==="number"?(el.value===""?null:Number(el.value)):el.value;call("cafe_setProd",el.dataset.pid,{[k]:v}).then(()=>{el.blur&&el.blur();renderProd()})});
+$("f_prod").addEventListener("submit",e=>{e.preventDefault();enviar(e.target,"Productos",formObj(e.target))});
+
+document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.tab;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
+  document.querySelectorAll(".tabc").forEach(c=>c.hidden=c.id!=="tab_"+tab);msg("");}));
+
+// Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
+const VER="20261201220029";
+async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
+  if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName)&&d.value)return;location.reload()}}catch(e){}}
+setInterval(checkVer,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkVer();load()}});checkVer();
+if(CRED)startApp();else showLogin();
+}
+</script>
+</body></html>
