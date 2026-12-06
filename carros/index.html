@@ -535,9 +535,9 @@ function drawFin(box,open){const meta=Number(CONF.meta)||0;
   const gPend=GASTOS.filter(g=>g.estado==="pendiente"),pendCars=[...new Set(gPend.map(g=>g.carro))].map(id=>CARS.find(c=>c.id===id)).filter(Boolean);
   box.innerHTML=`<div class="fin">
   <section class="panel"><h2 style="font-size:24px">Excel</h2>
-    <p class="note">Hoja con el formato de tu Excel (resumen + una pestaña por carro). Se actualiza sola unos minutos después de cada cambio. Los gastos en amarillo los cargó JARVIS y faltan de confirmar.</p>
+    <p class="note">Hoja con el formato de tu Excel (resumen + una pestaña por carro). JARVIS la actualiza al terminar de cargar y todas las noches antes de las 9; también puedes actualizarla tú con el botón. Los gastos en amarillo los cargó JARVIS y faltan de confirmar.</p>
     ${gPend.length?`<p class="note" style="color:var(--warn)"><b>${gPend.length} gasto${gPend.length===1?"":"s"} por confirmar</b> en: ${pendCars.map(c=>esc(c.nombre)).join(", ")}. Confírmalos en cada carro (Gastos del carro), o dile a JARVIS que les quite el color.</p>`:'<p class="note">No hay gastos por confirmar.</p>'}
-    <div class="row">${CONF.vistaUrl?`<a class="btn" href="${esc(CONF.vistaUrl)}" target="_blank" rel="noopener" style="flex:0 0 auto;display:inline-flex;align-items:center;padding:9px 14px;border:1px solid var(--line);border-radius:8px;font-weight:600;color:var(--ink);text-decoration:none">Abrir la hoja (formato Excel)</a>`:""}<button type="button" class="primary" id="xlsxBtn" style="flex:0 0 auto">Descargar Excel (respaldo)</button></div></section>
+    <div class="row">${CONF.vistaUrl?`<a class="btn" href="${esc(CONF.vistaUrl)}" target="_blank" rel="noopener" style="flex:0 0 auto;display:inline-flex;align-items:center;padding:9px 14px;border:1px solid var(--line);border-radius:8px;font-weight:600;color:var(--ink);text-decoration:none">Abrir la hoja (formato Excel)</a>`:""}<button type="button" id="vistaBtn" style="flex:0 0 auto">Actualizar la hoja ahora</button><button type="button" class="primary" id="xlsxBtn" style="flex:0 0 auto">Descargar Excel (respaldo)</button></div></section>
   <section class="panel"><div class="row" style="justify-content:space-between"><h2 style="font-size:24px">Utilidad por mes</h2>
     <label class="switch"><input type="checkbox" id="soloVend" ${SOLO_VEND?"checked":""}> Solo vendidos (real a la fecha)</label></div>
     <p class="note">${SOLO_VEND?"Solo carros en verde (vendidos o encargados): utilidad final.":"Real + proyectado: los vendidos o encargados con su utilidad final y los demás con la proyectada (precio esperado − gastos), que sube o baja con cada gasto nuevo."} La utilidad de cada carro cuenta en el mes en que se compró.</p>
@@ -588,6 +588,7 @@ $("tabFinanzas").addEventListener("submit",e=>{const f=e.target.closest("form[da
     GGEN.push({id:"tmp"+Date.now(),...o,fin:null});finCall("fin_add","GastosGen",o)}});
 $("tabFinanzas").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   if(b.id==="xlsxBtn"){descargarXlsx(b);return}
+  if(b.id==="vistaBtn"){const t=b.textContent;b.disabled=true;b.textContent="Actualizando… (unos segundos)";api("vista_api").then(()=>{b.textContent="Hoja actualizada"}).catch(()=>{b.textContent="No se pudo actualizar"}).finally(()=>setTimeout(()=>{b.textContent=t;b.disabled=false},2500));return}
   if(b.dataset.fask){finConfirm=b.dataset.fask;renderFin()}
   if(b.dataset.fno){finConfirm=null;renderFin()}
   if(b.dataset.fdel){const t=b.dataset.fdel,id=b.dataset.id;finConfirm=null;if(String(id).startsWith("tmp"))return;if(t==="Fondos")FONDOS=FONDOS.filter(x=>x.id!==id);else GGEN=GGEN.filter(x=>x.id!==id);finCall("fin_del",t,id)}});
@@ -662,7 +663,7 @@ async function descargarXlsx(btn){const t0=btn.textContent;btn.disabled=true;btn
   catch(e){btn.textContent="No se pudo descargar";}
   setTimeout(()=>{btn.textContent=t0;btn.disabled=false},2500)}
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261206231324";
+const VER="20261206231833";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName)&&d.value)return;location.reload()}}catch(e){}}
 setInterval(checkVer,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer()});checkVer();
