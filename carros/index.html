@@ -103,7 +103,8 @@ input[type=date],input[type=number]{border:1px solid var(--line);border-radius:8
 </form>
 <div class="wrap" id="app" hidden>
   <div class="who"><span id="who"></span><button class="ghost" type="button" id="logout">Cerrar sesión</button></div>
-  <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="carros" aria-selected="true">Carros</button><button type="button" role="tab" data-tab="urgencia" aria-selected="false">Prioridades</button><button type="button" role="tab" data-tab="resumen" aria-selected="false">Resumen de lo que falta</button><button type="button" role="tab" data-tab="vendidos" aria-selected="false">Vendidos</button><button type="button" role="tab" data-tab="finanzas" aria-selected="false" id="finTabBtn" hidden>Finanzas</button></div>
+  <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="carros" aria-selected="true">Carros</button><button type="button" role="tab" data-tab="urgencia" aria-selected="false">Prioridades</button><button type="button" role="tab" data-tab="resumen" aria-selected="false">Resumen de lo que falta</button><button type="button" role="tab" data-tab="vendidos" aria-selected="false">Vendidos</button><button type="button" role="tab" data-tab="indicadores" aria-selected="false">Indicadores</button><button type="button" role="tab" data-tab="finanzas" aria-selected="false" id="finTabBtn" hidden>Finanzas</button></div>
+  <div id="tabIndicadores" hidden></div>
   <div id="tabFinanzas" hidden></div>
   <div id="tabVendidos" hidden><div class="summary" id="vendSum" style="margin-bottom:12px"></div><h2 style="font-size:22px;margin:4px 0 8px">Encargados <small class="note" style="font-family:var(--body);font-size:13px">ya vendidos, todavía en proceso</small></h2><div class="res" id="encList"></div><h2 style="font-size:22px;margin:18px 0 8px">Historial de ventas</h2><div class="res" id="vendList"></div></div>
   <div id="tabUrgencia" hidden><div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="sub" style="margin:0" id="urgInfo"></p><button type="button" id="urgCopy">Copiar para WhatsApp</button></div>
@@ -197,7 +198,7 @@ $("login").addEventListener("submit",async e=>{e.preventDefault();const c={u:$("
 $("logout").addEventListener("click",()=>showLogin());
 function stats(car){const it=ITEMS.filter(i=>i.carro===car.id);const done=it.filter(i=>i.hecho).length;const rev=car.rev||{};
   return {it,done,total:it.length,faltan:it.length-done,revOk:CHECKS.every(([k])=>rev[k])};}
-function apply(d){CARS=d.carros.map(c=>{const e=ETAPA_VIEJA[c.etapa]||c.etapa,et={};Object.entries(c.etapas||{}).forEach(([k,v])=>{const n=ETAPA_VIEJA[k]||k;if(!et[n]||v<et[n])et[n]=v});return {...c,etapa:ETQ[e]?e:"transito",etapas:et}});ITEMS=d.items;CHECKS=d.checks.map(c=>[c.k,c.label]);RESP=d.responsables||[];ADMIN=d.admin===true;GASTOS=d.gastos||[];FONDOS=d.fondos||[];GGEN=d.gastosGen||[];CONF=Object.assign({meta:2300,reserva:2000},d.config||{});$("finTabBtn").hidden=!ADMIN;loaded=true;renderFin();renderChecks();renderResp();render();}
+function apply(d){CARS=d.carros.map(c=>{const e=ETAPA_VIEJA[c.etapa]||c.etapa,et={};Object.entries(c.etapas||{}).forEach(([k,v])=>{const n=ETAPA_VIEJA[k]||k;if(!et[n]||v<et[n])et[n]=v});return {...c,etapa:ETQ[e]?e:"transito",etapas:et}});ITEMS=d.items;CHECKS=d.checks.map(c=>[c.k,c.label]);RESP=d.responsables||[];ADMIN=d.admin===true;GASTOS=d.gastos||[];FONDOS=d.fondos||[];GGEN=d.gastosGen||[];CONF=Object.assign({meta:2300,reserva:2000},d.config||{});EVID=d.evidencia||[];$("finTabBtn").hidden=!ADMIN;loaded=true;renderFin();renderInd();renderChecks();renderResp();render();}
 function msg(t,err){const m=$("carMsg");m.className="msg"+(err?" err":"");m.textContent=t||"";}
 function load(){if(busy||!CRED)return;api("getData").then(d=>{if(!busy)apply(d)}).catch(()=>{if(!loaded)$("cars").innerHTML='<p class="empty">No se pudieron cargar los carros. Revisa tu internet y recarga la página.</p>'});}
 function call(fn,...a){busy++;msg("Guardando…");render();renderChecks();renderResp();
@@ -205,6 +206,21 @@ function call(fn,...a){busy++;msg("Guardando…");render();renderChecks();render
    .catch(()=>{busy--;msg("No se pudo guardar. Revisa tu internet e intenta de nuevo.",true);if(!busy)load()});}
 const respOpts=(sel)=>{const names=RESP.slice();if(sel&&!names.includes(sel))names.push(sel);return `<option value="">Sin responsable</option>`+names.map(n=>`<option value="${esc(n)}" ${n===sel?"selected":""}>${esc(n)}</option>`).join("")};
 const respTag=i=>i.responsable?` <span class="who-tag">${esc(i.responsable)}</span>`:"";
+// ---- Días pendientes y plazos (puntos de presión) ----
+// Plazo = días que debería tardar. Lo define Ricardo (o JARVIS) en cada parte/tarea; si no hay, se sugiere con el historial de cosas parecidas ya cerradas.
+let EVID=[];const ATORADO=3,PLAZO_DEF={parte:7,tarea:3};
+const norm=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w=>w.length>2&&!["los","las","del","para","con","una","uno"].includes(w));
+const clave=i=>(norm(i.parte)[0]||"")+"|"+(i.tipo==="tarea"?"t":"p");
+function sugerido(i){const k=clave(i);if(!k.split("|")[0])return null;const d=ITEMS.filter(x=>x.hecho&&x.cerrado&&x.creado&&x.id!==i.id&&clave(x)===k).map(x=>Math.max(1,Math.round((x.cerrado-x.creado)/DAY))).sort((a,b)=>a-b);
+  if(!d.length)return null;const m=d.length%2?d[(d.length-1)/2]:Math.round((d[d.length/2-1]+d[d.length/2])/2);return {dias:m,n:d.length}}
+const plazoDe=i=>i.plazo||(sugerido(i)||{}).dias||PLAZO_DEF[i.tipo==="tarea"?"tarea":"parte"];
+const dia0=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate(),12).getTime()};
+const diasPend=i=>i.creado?ndias(dia0(i.creado)):0;
+const colorDias=i=>{const d=diasPend(i),p=plazoDe(i);return d>p?"rojo":d>=p*0.75?"amarillo":"verde"};
+const diasTag=i=>i.hecho?"":`<span class="sem ${colorDias(i)}" style="font-size:11px" title="Lleva ${diasPend(i)} días; plazo ${plazoDe(i)} días${i.plazo?"":" (sugerido)"}">${diasPend(i)} d / ${plazoDe(i)}</span>`;
+function avance(c){let t=c.creado||0;const m=v=>{if(v&&v>t)t=v};ITEMS.filter(i=>i.carro===c.id).forEach(i=>{m(i.creado);m(i.cerrado)});Object.values(c.etapas||{}).forEach(m);m(c.listoFecha);m(c.encargoFecha);GASTOS.filter(g=>g.carro===c.id).forEach(g=>m(g.creado));return t}
+const atorado=c=>!vendido(c)&&!c.listo&&!!avance(c)&&ndias(dia0(avance(c)))>=ATORADO;
+const atorTag=c=>atorado(c)?`<span class="sem rojo" style="font-size:11px">Atorado: ${ndias(dia0(avance(c)))} d sin avance</span>`:"";
 function faltas(car){const it=ITEMS.filter(i=>i.carro===car.id&&!i.hecho).sort((a,b)=>(a.creado||0)-(b.creado||0));const rev=car.rev||{};
   return {partes:it.filter(i=>i.tipo!=="tarea"),tareas:it.filter(i=>i.tipo==="tarea"),revs:CHECKS.filter(([k])=>!rev[k]).map(c=>c[1])};}
 function urgList(){return CARS.filter(c=>!vendido(c)).sort((a,b)=>{if(encargado(a)!==encargado(b))return encargado(a)?1:-1;const x=diasCompra(a),y=diasCompra(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return y-x})}
@@ -222,7 +238,7 @@ function renderEtapas(){const R=resumenEtapas();const peor=R.slice().sort((a,b)=
 function renderUrg(){if(!loaded)return;renderEtapas();const list=urgList();const cnt=k=>list.filter(c=>sem(c).c===k).length;
   $("urgInfo").textContent=list.length?`${list.length} sin vender · 🔴 ${cnt("rojo")} · 🟠 ${cnt("naranja")} · 🟡 ${cnt("amarillo")} · 🟢 ${cnt("verde")}${cnt("gris")?` · ⚪ ${cnt("gris")} sin fecha`:""}`:"";
   $("urg").innerHTML=list.length?list.map(car=>{const s=sem(car),f=faltas(car),de=diasEtapa(car),ti=tramInfo(car);const n=f.partes.length+f.tareas.length+f.revs.length;const g=ganancia(car.precioEsperado,car);
-    const li=i=>`<li>${esc(i.parte)}${i.pendiente?` — ${esc(i.pendiente)}`:""}${respTag(i)}</li>`;
+    const li=i=>`<li>${esc(i.parte)}${i.pendiente?` — ${esc(i.pendiente)}`:""}${respTag(i)} ${diasTag(i)}</li>`;
     return `<article class="car ${s.c}"><div class="row" style="justify-content:space-between"><h3>${esc(car.nombre)}</h3>${semTag(car)}</div>
     <p class="meta">${car.placa?esc(car.placa)+" · ":""}${car.compra?"Comprado "+fecha(car.compra):"Falta poner la fecha de compra"}</p>
     <details class="urgdet" data-det="urg_${car.id}" ${detOpen.has("urg_"+car.id)?"open":""}><summary>${esc(ETQ[car.etapa])}${etapaPasada(car)?' <span class="sem rojo" style="font-size:11px">atrasado</span>':""} · ${n} pendiente${n===1?"":"s"} <span class="note" style="display:inline">(ver más)</span></summary>
@@ -268,9 +284,9 @@ function renderResumen(){if(!loaded)return;renderUrg();renderVendidos();renderWh
     $("resInfo").textContent=`${pre}${nt} ${q}${nt===1?"":"s"} en ${pend.length} carro${pend.length===1?"":"s"}`;}
   else
   $("resInfo").textContent=`${pend.length} carro${pend.length===1?"":"s"} en proceso · ${listos} listo${listos===1?"":"s"} para vender`;
-  const li=i=>`<li>${esc(i.parte)}${i.pendiente?` — ${esc(i.pendiente)}`:""}${respTag(i)}</li>`;
+  const li=i=>`<li>${esc(i.parte)}${i.pendiente?` — ${esc(i.pendiente)}`:""}${respTag(i)} ${diasTag(i)}</li>`;
   $("res").innerHTML=pend.length?pend.map(car=>{const f=faltasW(car);const n=f.partes.length+f.tareas.length+f.revs.length;
-    return `<article class="car"><h3>${esc(car.nombre)}</h3><p class="meta">${car.placa?esc(car.placa)+" · ":""}${n} cosa${n===1?"":"s"} por hacer</p>
+    return `<article class="car"><h3>${esc(car.nombre)}</h3><p class="meta">${car.placa?esc(car.placa)+" · ":""}${n} cosa${n===1?"":"s"} por hacer ${atorTag(car)}</p>
     ${f.partes.length?`<h5>Partes (${f.partes.length})</h5><ul>${f.partes.map(li).join("")}</ul>`:""}
     ${f.tareas.length?`<h5>Tareas (${f.tareas.length})</h5><ul>${f.tareas.map(li).join("")}</ul>`:""}
     ${revDet(f.revs)}
@@ -278,13 +294,13 @@ function renderResumen(){if(!loaded)return;renderUrg();renderVendidos();renderWh
 $("resTipo").addEventListener("change",e=>{TIPO=e.target.value;try{localStorage.setItem("cc_tipo",TIPO)}catch(x){}renderResumen()});
 $("resWho").addEventListener("change",e=>{WHO=e.target.value;try{localStorage.setItem("cc_who",WHO)}catch(x){}renderResumen()});
 function resumenTexto(){const tit=TIPO==="parte"?"*Partes por comprar*\n\n":WHO?`*Tareas de ${WHO}*\n\n`:TIPO==="tarea"?"*Tareas pendientes*\n\n":"";return tit+(CARS.filter(c=>!c.listo&&!vendido(c)&&(!filtrando()||nW(c))).map(car=>{const f=faltasW(car);const L=[`*${car.nombre}*${car.placa?" ("+car.placa+")":""}`];
-  if(f.partes.length)L.push("Partes:",...f.partes.map(i=>"- "+i.parte+(i.pendiente?": "+i.pendiente:"")+(i.responsable?" ("+i.responsable+")":"")));
-  if(f.tareas.length)L.push("Tareas:",...f.tareas.map(i=>"- "+i.parte+(i.pendiente?": "+i.pendiente:"")+(i.responsable?" ("+i.responsable+")":"")));
+  if(f.partes.length)L.push("Partes:",...f.partes.map(i=>"- "+i.parte+(i.pendiente?": "+i.pendiente:"")+(i.responsable?" ("+i.responsable+")":"")+" ["+diasPend(i)+" d]"));
+  if(f.tareas.length)L.push("Tareas:",...f.tareas.map(i=>"- "+i.parte+(i.pendiente?": "+i.pendiente:"")+(i.responsable?" ("+i.responsable+")":"")+" ["+diasPend(i)+" d]"));
   if(f.revs.length)L.push("Revisión para venta: faltan "+f.revs.length);
   if(L.length===1)L.push("Todo completo");return L.join("\n")}).join("\n\n")||(filtrando()?"No hay nada pendiente con este filtro.":"No hay carros en proceso."));}
 document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
-  const t=b.dataset.tab;$("tabResumen").hidden=t!=="resumen";$("tabUrgencia").hidden=t!=="urgencia";$("tabCarros").hidden=t!=="carros";$("tabVendidos").hidden=t!=="vendidos";$("tabFinanzas").hidden=t!=="finanzas";renderResumen();renderFin()});
+  const t=b.dataset.tab;$("tabResumen").hidden=t!=="resumen";$("tabUrgencia").hidden=t!=="urgencia";$("tabCarros").hidden=t!=="carros";$("tabVendidos").hidden=t!=="vendidos";$("tabFinanzas").hidden=t!=="finanzas";$("tabIndicadores").hidden=t!=="indicadores";renderResumen();renderFin();renderInd()});
 $("resCopy").addEventListener("click",async()=>{const b=$("resCopy");try{await navigator.clipboard.writeText(resumenTexto());b.textContent="¡Copiado!"}catch(e){b.textContent="No se pudo copiar"}setTimeout(()=>b.textContent="Copiar resumen",2000)});
 function render(){renderResumen();const box=$("cars");const keep={};const act=document.activeElement;let focus=null;
   box.querySelectorAll('form[data-form="item"]').forEach(f=>{keep[f.dataset.id+"|"+f.dataset.tipo]=[f.parte.value,f.pendiente.value,f.responsable?f.responsable.value:""];if(f.contains(act))focus=[f.dataset.id,f.dataset.tipo,act.name]});
@@ -365,10 +381,10 @@ function draw(box){
     const tipoDe=i=>i.tipo==="tarea"?"tarea":"parte";
     const block=(tipo,titulo,col2,ph1,ph2,vacio)=>{const R=true;const rows=s.it.filter(i=>tipoDe(i)===tipo).sort((a,b)=>(a.creado||0)-(b.creado||0)).map(i=>`<tr class="${i.hecho?"done":""}">
       <td class="chk"><input type="checkbox" data-act="toggle" data-id="${i.id}" ${i.hecho?"checked":""} aria-label="Marcar ${esc(i.parte)} como hecho"></td>
-      <td class="txt">${esc(i.parte)}</td><td class="txt">${esc(i.pendiente)||'<span style="color:var(--muted)">—</span>'}</td>${R?`<td class="resp"><select data-act="resp" data-id="${i.id}" aria-label="Responsable de ${esc(i.parte)}">${respOpts(i.responsable)}</select></td>`:""}
+      <td class="txt">${esc(i.parte)} ${diasTag(i)}</td><td class="txt">${esc(i.pendiente)||'<span style="color:var(--muted)">—</span>'}</td><td class="resp"><input type="number" min="1" step="1" inputmode="numeric" data-act="plazo" data-id="${i.id}" data-keep="${i.id}|pl" value="${i.plazo||""}" placeholder="${plazoDe(i)}" title="${(()=>{const g=sugerido(i);return g?`Sugerido por el historial: ${g.dias} días (${g.n} caso${g.n===1?"":"s"})`:"Días que debería tardar"})()}" aria-label="Plazo en días de ${esc(i.parte)}" style="min-height:36px;padding:4px 6px;font-size:14px;width:70px"></td>${R?`<td class="resp"><select data-act="resp" data-id="${i.id}" aria-label="Responsable de ${esc(i.parte)}">${respOpts(i.responsable)}</select></td>`:""}
       <td class="del"><button class="ghost danger" data-act="delItem" data-id="${i.id}" aria-label="Borrar ${esc(i.parte)}">✕</button></td></tr>`).join("");
-      return `<div class="tbl"><table><thead><tr><th></th><th>${titulo}</th><th>${col2}</th>${R?"<th>Responsable</th>":""}<th></th></tr></thead><tbody>
-          ${rows||`<tr><td colspan="${R?5:4}" class="empty">${vacio}</td></tr>`}</tbody></table></div>
+      return `<div class="tbl"><table><thead><tr><th></th><th>${titulo}</th><th>${col2}</th><th title="Días que debería tardar">Plazo (d)</th>${R?"<th>Responsable</th>":""}<th></th></tr></thead><tbody>
+          ${rows||`<tr><td colspan="${R?6:5}" class="empty">${vacio}</td></tr>`}</tbody></table></div>
         <form class="row" data-form="item" data-id="${car.id}" data-tipo="${tipo}">
           <input type="text" name="parte" placeholder="${ph1}" aria-label="${titulo}" required>
           <input type="text" name="pendiente" placeholder="${ph2}" aria-label="${col2}">
@@ -379,7 +395,7 @@ function draw(box){
     return `<article class="car">
       <button class="car-head" data-act="open" data-id="${car.id}" aria-expanded="${isOpen}">
         <h3>${esc(car.nombre)}</h3>${pill}
-        <span class="head-tags">${semTag(car)}<span class="meta" style="grid-column:auto">${etapaTag(car)}</span></span>
+        <span class="head-tags">${semTag(car)}<span class="meta" style="grid-column:auto">${etapaTag(car)}</span>${atorTag(car)}</span>
         <span class="meta">${car.placa?esc(car.placa)+" · ":""}${s.done} de ${s.total} listos · ${car.compra?"comprado "+fecha(car.compra):"agregado "+fecha(car.creado)+" (sin fecha de compra)"}</span>
       </button>
       <div class="bar"><i style="width:${car.listo||vendido(car)?100:pct}%"></i></div>
@@ -448,8 +464,9 @@ $("cars").addEventListener("click",e=>{const el=e.target.closest("[data-act]");i
 $("cars").addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.det)d.open?detOpen.add(d.dataset.det):detOpen.delete(d.dataset.det)},true);
 $("cars").addEventListener("change",e=>{const el=e.target;if(!el.dataset.act||String(el.dataset.id).startsWith("tmp"))return;
   if(el.type==="date"&&el.value&&!/^20\d\d-/.test(el.value))return; // mientras se escribe el año (ej. 0002, 1902) no guardar
-  if(el.dataset.act==="toggle"){const it=ITEMS.find(i=>i.id===el.dataset.id);if(!it)return;it.hecho=el.checked;const car=CARS.find(c=>c.id===it.carro);if(!it.hecho&&car)car.listo=false;call("setItem",it.id,it.hecho)}
+  if(el.dataset.act==="toggle"){const it=ITEMS.find(i=>i.id===el.dataset.id);if(!it)return;it.hecho=el.checked;it.cerrado=el.checked?Date.now():null;const car=CARS.find(c=>c.id===it.carro);if(!it.hecho&&car)car.listo=false;call("setItem",it.id,it.hecho)}
   if(el.dataset.act==="resp"){const it=ITEMS.find(i=>i.id===el.dataset.id);if(!it)return;it.responsable=el.value;call("setResp",it.id,el.value)}
+  if(el.dataset.act==="plazo"){const it=ITEMS.find(i=>i.id===el.dataset.id);if(!it)return;const v=el.value===""?null:Math.round(Number(el.value));if(v!=null&&!(v>0))return;it.plazo=v;el.defaultValue=el.value;call("setPlazo",it.id,v)}
   const car=CARS.find(c=>c.id===el.dataset.id),k=el.dataset.k;
   if(el.dataset.act==="ventToggle"){el.checked?ventOpen.add(el.dataset.id):ventOpen.delete(el.dataset.id);render();return}
   if(el.dataset.act==="encToggle"){el.checked?encOpen.add(el.dataset.id):encOpen.delete(el.dataset.id);render();return}
@@ -565,8 +582,49 @@ $("tabFinanzas").addEventListener("click",e=>{const b=e.target.closest("button")
   if(b.dataset.fask){finConfirm=b.dataset.fask;renderFin()}
   if(b.dataset.fno){finConfirm=null;renderFin()}
   if(b.dataset.fdel){const t=b.dataset.fdel,id=b.dataset.id;finConfirm=null;if(String(id).startsWith("tmp"))return;if(t==="Fondos")FONDOS=FONDOS.filter(x=>x.id!==id);else GGEN=GGEN.filter(x=>x.id!==id);finCall("fin_del",t,id)}});
+// ===================== INDICADORES (puntos de presión) =====================
+const lunes=t=>{const d=new Date(t);const w=(d.getDay()+6)%7;return new Date(d.getFullYear(),d.getMonth(),d.getDate()-w).getTime()};
+function semana(ini){const fin=ini+7*DAY;const C=ITEMS.filter(i=>i.hecho&&i.cerrado&&i.cerrado>=ini&&i.cerrado<fin);
+  const por={};C.forEach(i=>{const r=i.responsable||"Sin responsable";por[r]=(por[r]||0)+1});
+  const dur=C.filter(i=>i.creado).map(i=>Math.max(0,(i.cerrado-i.creado)/DAY));
+  const aTiempo=C.filter(i=>i.creado&&(i.cerrado-i.creado)/DAY<=plazoDe(i)+0.5).length;
+  return {n:C.length,por,prom:dur.length?Math.round(dur.reduce((a,b)=>a+b,0)/dur.length*10)/10:null,aTiempo:C.length?Math.round(aTiempo/C.length*100):null}}
+function evidSemana(ini){const fin=Math.min(ini+7*DAY,Date.now());const E=EVID.map(e=>e.fecha).filter(Boolean).sort((a,b)=>a-b);
+  const antes=E.filter(t=>t<ini).pop();const dentro=E.filter(t=>t>=ini&&t<fin);let prev=antes||ini,max=0;
+  dentro.concat([fin]).forEach(t=>{max=Math.max(max,(t-prev)/36e5);prev=t});
+  return {n:dentro.length,maxH:E.length?Math.round(max):null,ok:E.length?max<=24:null,ultima:E.length?E[E.length-1]:null}}
+const flecha=(a,b,mejorSiSube)=>a==null||b==null||a===b?"":((a>b)===mejorSiSube?' <span class="pos" style="font-size:12px">mejor</span>':' <span class="neg" style="font-size:12px">peor</span>');
+function renderInd(){const box=$("tabIndicadores");if(!box||!loaded)return;
+  const L0=lunes(Date.now()),A=semana(L0),B=semana(L0-7*DAY),EA=evidSemana(L0),EB=evidSemana(L0-7*DAY);
+  const resp=[...new Set(Object.keys(A.por).concat(Object.keys(B.por)))].sort();
+  const enProceso=CARS.filter(c=>!vendido(c)&&!c.listo);const ator=enProceso.filter(atorado).sort((a,b)=>avance(a)-avance(b));
+  const pend=ITEMS.filter(i=>!i.hecho&&enProceso.some(c=>c.id===i.carro));
+  const bloq=pend.filter(i=>i.tipo!=="tarea"&&diasPend(i)>plazoDe(i)).sort((a,b)=>(diasPend(b)-plazoDe(b))-(diasPend(a)-plazoDe(a)));
+  const atras=pend.filter(i=>diasPend(i)>plazoDe(i)).sort((a,b)=>(diasPend(b)-plazoDe(b))-(diasPend(a)-plazoDe(a)));
+  const nom=i=>{const c=CARS.find(x=>x.id===i.carro);return c?esc(c.nombre):""};
+  const fh=t=>t?new Date(t).toLocaleString("es-SV",{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"—";
+  box.innerHTML=`<div class="fin">
+  <section class="panel"><h2 style="font-size:24px">Esta semana contra la anterior</h2>
+    <p class="note">Semana de lunes a domingo. Las tareas cerradas cuentan desde el 6 de diciembre de 2026, cuando se empezó a guardar la fecha de cierre.</p>
+    <div class="tbl"><table><thead><tr><th>Indicador</th><th class="n">Esta semana</th><th class="n">Semana pasada</th></tr></thead><tbody>
+    <tr><td>Tareas y partes cerradas</td><td class="n">${A.n}${flecha(A.n,B.n,true)}</td><td class="n">${B.n}</td></tr>
+    ${resp.map(r=>`<tr><td style="padding-left:22px">${esc(r)}</td><td class="n">${A.por[r]||0}</td><td class="n">${B.por[r]||0}</td></tr>`).join("")}
+    <tr><td>Días promedio para cerrar</td><td class="n">${A.prom??"—"}${flecha(A.prom,B.prom,false)}</td><td class="n">${B.prom??"—"}</td></tr>
+    <tr><td>Cerradas dentro del plazo</td><td class="n">${A.aTiempo==null?"—":A.aTiempo+" %"}${flecha(A.aTiempo,B.aTiempo,true)}</td><td class="n">${B.aTiempo==null?"—":B.aTiempo+" %"}</td></tr>
+    <tr><td>Evidencias de Luisa</td><td class="n">${EA.n}</td><td class="n">${EB.n}</td></tr>
+    <tr><td>Mayor tiempo sin evidencia</td><td class="n">${EA.maxH==null?"—":`<span class="${EA.ok?"pos":"neg"}">${EA.maxH} h</span>`}${flecha(EA.maxH,EB.maxH,false)}</td><td class="n">${EB.maxH==null?"—":EB.maxH+" h"}</td></tr>
+    </tbody></table></div>
+    <div class="big"><div><b class="${ator.length?"neg":"pos"}">${ator.length}</b>carros atorados hoy (${ATORADO}+ días sin avance)</div><div><b class="${bloq.length?"neg":"pos"}">${bloq.length}</b>partes que bloquean (pasadas de plazo)</div><div><b class="${atras.length?"neg":"pos"}">${atras.length}</b>pendientes pasados de plazo</div><div><b>${fh(EA.ultima)}</b>última evidencia de Luisa</div></div></section>
+  <section class="panel"><h2 style="font-size:24px">Carros atorados</h2>
+    ${ator.length?`<ul style="margin:0;padding-left:20px">${ator.map(c=>`<li>${esc(c.nombre)} — ${ndias(dia0(avance(c)))} días sin avance (último: ${fecha(avance(c))})</li>`).join("")}</ul>`:'<p class="note">Ningún carro atorado.</p>'}
+    <p class="note">Avance = tarea o parte nueva o cerrada, cambio de etapa, gasto anotado, encargo o listo para vender.</p></section>
+  <section class="panel"><h2 style="font-size:24px">Pendientes pasados de plazo</h2>
+    ${atras.length?`<div class="tbl"><table><thead><tr><th>Carro</th><th>Pendiente</th><th>Responsable</th><th class="n">Lleva</th><th class="n">Plazo</th></tr></thead><tbody>${atras.map(i=>`<tr><td>${nom(i)}</td><td>${esc(i.parte)}${i.tipo==="tarea"?"":' <span class="tag">parte</span>'}</td><td>${esc(i.responsable)||"—"}</td><td class="n"><b class="neg">${diasPend(i)} d</b></td><td class="n">${plazoDe(i)} d${i.plazo?"":' <span class="tag">sugerido</span>'}</td></tr>`).join("")}</tbody></table></div>`:'<p class="note">Nada pasado de plazo.</p>'}
+    <p class="note">El plazo de cada parte o tarea se cambia en el carro (columna «Plazo»). Si está vacío, se sugiere con lo que tardaron cosas parecidas ya cerradas; si no hay historial: partes ${PLAZO_DEF.parte} días, tareas ${PLAZO_DEF.tarea} días.</p></section>
+  <section class="panel"><h2 style="font-size:24px">Evidencias de Luisa</h2><p class="note">JARVIS las anota al leer WhatsApp. Meta: nunca más de 24 horas sin evidencia.</p>
+    ${EVID.length?`<ul style="margin:0;padding-left:20px">${EVID.slice().sort((a,b)=>b.fecha-a.fecha).slice(0,15).map(e=>`<li>${fh(e.fecha)}${e.nota?" — "+esc(e.nota):""}</li>`).join("")}</ul>`:'<p class="note">Todavía no hay evidencias anotadas.</p>'}</section></div>`}
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261206135200";
+const VER="20261206202146";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName)&&d.value)return;location.reload()}}catch(e){}}
 setInterval(checkVer,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer()});checkVer();

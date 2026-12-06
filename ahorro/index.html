@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Iniciar sesión</title>
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="theme-color" content="#0f6e5c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#f3f4f2;--card:#fff;--ink:#1c2321;--muted:#5f6b66;--line:#d9ddd9;--accent:#0f6e5c;--accent-ink:#fff;--warn:#b4570c;--warn-bg:#fdf0e3;--ok:#1d7a3e;--ok-bg:#e5f4ea;--danger:#b3261e;--bad-bg:#fbe1df;--display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#121615;--card:#1b201f;--ink:#e8ece9;--muted:#9aa6a0;--line:#2e3533;--accent:#3fbf9f;--accent-ink:#06201a;--warn:#f0a35e;--warn-bg:#33240f;--ok:#6fd294;--ok-bg:#15301f;--danger:#f2867e;--bad-bg:#3a1715;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45}
+.wrap{max-width:860px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--display);font-weight:700;font-size:34px;margin:0;line-height:1}
+h2{font-family:var(--display);font-weight:600;letter-spacing:.02em;margin:0;font-size:24px}
+.sub{color:var(--muted);margin:4px 0 0;font-size:14px}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px;font-weight:600;font-size:15px;min-height:42px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button.ghost{background:none;border-color:transparent;color:var(--muted);padding:6px 10px}
+button.danger{color:var(--danger)}button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=text],input[type=password],input[type=number],input[type=date],select,textarea{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--ink);font-size:16px;min-height:42px;width:100%}
+textarea{min-height:60px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}.row>*{flex:1 1 150px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.msg{font-size:13px;color:var(--muted);min-height:1em;margin:0}.msg.err{color:var(--danger)}
+.note{font-size:13px;color:var(--muted);margin:0}
+.who{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+#login{max-width:380px;margin:12vh auto 0}
+.tabs{display:flex;border-bottom:2px solid var(--line);gap:4px;flex-wrap:wrap}.tabs button{border:0;border-radius:8px 8px 0 0;background:none;color:var(--muted);font-family:var(--display);font-size:19px;padding:8px 14px;margin-bottom:-2px;border-bottom:3px solid transparent;min-height:0}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}.kpi b{display:block;font-family:var(--display);font-size:30px;line-height:1.05}.kpi span{font-size:13px;color:var(--muted)}
+.kpi.ok b{color:var(--ok)}.kpi.bad b{color:var(--danger)}
+.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-family:var(--display);font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:2px solid var(--line);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}td.n,th.n{text-align:right;white-space:nowrap}
+td select,td input{min-height:34px;padding:4px 6px;font-size:14px}
+.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;background:var(--bg);color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+.tag.ok{background:var(--ok-bg);color:var(--ok);border-color:transparent}.tag.bad{background:var(--bad-bg);color:var(--danger);border-color:transparent}.tag.warn{background:var(--warn-bg);color:var(--warn);border-color:transparent}
+.act{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.act .top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.act h3{margin:0;font-size:16px;font-weight:600}
+.act .meta{font-size:13px;color:var(--muted)}
+.cal{display:flex;gap:6px;flex-wrap:wrap}.cal button{min-height:38px;padding:6px 12px;font-weight:600}
+.cal button[aria-pressed="true"].b{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.cal button[aria-pressed="true"].m,.cal button[aria-pressed="true"].x{background:var(--bad-bg);color:var(--danger);border-color:var(--danger)}
+.filters{display:flex;gap:6px;flex-wrap:wrap}.filters button{border-radius:999px;padding:5px 12px;font-weight:500;min-height:34px}
+.filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:120px;border-bottom:1px solid var(--line);padding-top:6px}
+.bars div{flex:1;background:var(--accent);border-radius:3px 3px 0 0;min-height:1px;position:relative}
+.bars div:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:12px;padding:2px 6px;border-radius:4px;white-space:nowrap}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.confirm{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px}
+</style></head><body>
+<form class="panel" id="login" hidden>
+  <h1>Horas ahorradas</h1>
+  <input type="text" id="lu" placeholder="Usuario" aria-label="Usuario" autocomplete="username" autocapitalize="none" required>
+  <input type="password" id="lp" placeholder="Contraseña" aria-label="Contraseña" autocomplete="current-password" required>
+  <button class="primary" type="submit" id="lb">Entrar</button>
+  <p class="msg" id="lmsg" aria-live="polite"></p>
+</form>
+<div class="wrap" id="app" hidden>
+  <div class="who"><span id="who"></span><button class="ghost" type="button" id="logout">Cerrar sesión</button></div>
+  <header><h1>Horas ahorradas</h1><p class="sub">Cuánto tiempo le ahorran JARVIS, Claude y ChatGPT a Ricardo. Solo suma lo calificado «Bueno»; lo malo o lo que no sirvió no suma. El tiempo normal sale de la tabla de tiempos estándar aprobada.</p></header>
+  <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="resumen" aria-selected="true">Resumen</button><button type="button" role="tab" data-tab="actividades" aria-selected="false">Actividades</button><button type="button" role="tab" data-tab="tiempos" aria-selected="false">Tiempos estándar</button><button type="button" role="tab" data-tab="aprender" aria-selected="false">Para mejorar</button></div>
+  <div id="tab-resumen"></div>
+  <div id="tab-actividades" hidden></div>
+  <div id="tab-tiempos" hidden></div>
+  <div id="tab-aprender" hidden></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+</div>
+<script>
+{
+const API="https://script.google.com/macros/s/AKfycbyrO8PthBtbonz8G-YZhub0cYhVd-ut06MyvTCvd1_4b1mS8s67f83tCuFl9CoOjRug/exec";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const META=95,AGENTES=["JARVIS","Claude","ChatGPT"];
+const CAL=[["bueno","Bueno","b"],["malo","Malo","m"],["nada","No sirvió para nada","x"]];
+const CALT={bueno:"Bueno",malo:"Malo",nada:"No sirvió"};
+const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+let D={tiempos:[],actividades:[],admin:false},loaded=false,busy=0,queue=Promise.resolve(),tab="resumen",filtro="pendientes",comOpen=new Set(),confirmDel=null;
+const dia=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()};
+const mesK=t=>{const d=new Date(t);return d.getFullYear()*12+d.getMonth()};
+const fecha=t=>t?new Date(t).toLocaleDateString("es-SV",{day:"numeric",month:"short"}):"";
+const hrs=m=>{const h=(m||0)/60;return (Math.round(h*10)/10).toLocaleString("es-SV")+" h"};
+const toInp=t=>{if(!t)return "";const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const fromInp=s=>{if(!s)return null;const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d,12).getTime()};
+const tipoDe=a=>D.tiempos.find(t=>t.id===a.tipo);
+// Tiempo normal: el de la tabla (aprobado). Si Ricardo lo corrigió en la actividad, manda su corrección.
+const minNormal=a=>a.minNormal!=null?a.minNormal:(tipoDe(a)||{}).minutos||0;
+const tiempoOk=a=>a.minNormal!=null||(tipoDe(a)||{}).estado==="aprobado";
+const ahorro=a=>a.calif==="bueno"&&tiempoOk(a)?Math.max(0,minNormal(a)-(a.minRicardo||0)):0;
+let CRED=null;try{CRED=JSON.parse(localStorage.getItem("cc_cred")||"null")}catch(e){}
+async function api(fn,args,cred){const c=cred||CRED||{};
+  const r=await fetch(API,{method:"POST",body:JSON.stringify({u:c.u,p:c.p,fn,args:args||[]}),credentials:"omit",redirect:"follow"});
+  const d=await r.json();if(!d||d.error){if(d&&d.error==="AUTH"&&!cred)showLogin("Tu sesión ya no es válida. Entra de nuevo.");throw new Error(d&&d.error||"error")}return d;}
+let timer=null;
+function showLogin(t){document.title="Iniciar sesión";CRED=null;try{localStorage.removeItem("cc_cred")}catch(e){}clearInterval(timer);$("app").hidden=true;$("login").hidden=false;$("lmsg").textContent=t||"";$("lmsg").className="msg"+(t?" err":"");}
+function startApp(){document.title="Horas ahorradas";$("login").hidden=true;$("app").hidden=false;$("who").textContent="Usuario: "+CRED.u;loaded=false;load();clearInterval(timer);timer=setInterval(load,30000);}
+$("login").addEventListener("submit",async e=>{e.preventDefault();const c={u:$("lu").value.trim().toLowerCase(),p:$("lp").value};if(!c.u||!c.p)return;
+  $("lb").disabled=true;$("lmsg").className="msg";$("lmsg").textContent="Entrando…";
+  try{await api("login",[],c);CRED=c;try{localStorage.setItem("cc_cred",JSON.stringify(c))}catch(e){}$("lp").value="";startApp()}
+  catch(err){$("lmsg").className="msg err";$("lmsg").textContent=err.message==="AUTH"?"Usuario o contraseña incorrectos.":"No se pudo conectar. Revisa tu internet."}
+  $("lb").disabled=false});
+$("logout").addEventListener("click",()=>showLogin());
+function msg(t,err){const m=$("msg");m.className="msg"+(err?" err":"");m.textContent=t||""}
+function load(){if(busy||!CRED)return;api("aho_getData").then(d=>{if(!busy){D=d;loaded=true;render()}}).catch(()=>{if(!loaded)$("tab-resumen").innerHTML='<p class="note">No se pudo cargar. Revisa tu internet y recarga la página.</p>'})}
+function call(fn,...a){busy++;msg("Guardando…");render();
+  queue=queue.then(()=>api(fn,a)).then(d=>{busy--;if(!busy){D=d;render();msg("Guardado.")}})
+   .catch(err=>{busy--;msg(err&&err.message&&err.message!=="error"&&err.message!=="Failed to fetch"?err.message:"No se pudo guardar. Revisa tu internet e intenta de nuevo.",true);if(!busy)load()})}
+function keep(box,draw){const k={},fo=document.activeElement&&box.contains(document.activeElement)?document.activeElement.dataset.k:null;
+  box.querySelectorAll("[data-k]").forEach(el=>{if(el.value!==el.defaultValue)k[el.dataset.k]=el.value});draw();
+  box.querySelectorAll("[data-k]").forEach(el=>{if(k[el.dataset.k]!==undefined)el.value=k[el.dataset.k]});if(fo){const el=box.querySelector(`[data-k="${fo}"]`);if(el)el.focus()}}
+function render(){if(!loaded)return;["resumen","actividades","tiempos","aprender"].forEach(t=>$("tab-"+t).hidden=t!==tab);
+  keep($("tab-resumen"),drawResumen);keep($("tab-actividades"),drawActs);keep($("tab-tiempos"),drawTiempos);keep($("tab-aprender"),drawAprender)}
+document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(!b)return;tab=b.dataset.tab;
+  document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));render()});
+function stats(L){const cal=L.filter(a=>a.calif),bue=cal.filter(a=>a.calif==="bueno");
+  return {n:L.length,cal:cal.length,bue:bue.length,pend:L.length-cal.length,min:L.reduce((s,a)=>s+ahorro(a),0),pct:cal.length?Math.round(bue.length/cal.length*1000)/10:null}}
+const pctTxt=p=>p==null?"—":p.toLocaleString("es-SV")+" %";
+function drawResumen(){const A=D.actividades,hoyD=dia(Date.now()),mk=mesK(Date.now());
+  const H=stats(A.filter(a=>dia(a.fecha)===hoyD)),M=stats(A.filter(a=>mesK(a.fecha)===mk)),T=stats(A);
+  const dias=[];for(let i=29;i>=0;i--){const d=hoyD-i*864e5;dias.push([d,A.filter(a=>dia(a.fecha)===d).reduce((s,a)=>s+ahorro(a),0)])}
+  const mx=Math.max(60,...dias.map(x=>x[1]));
+  const ks=[...new Set(A.map(a=>mesK(a.fecha)))].sort((a,b)=>b-a);
+  const grupo=(key,vals)=>vals.map(v=>{const s=stats(A.filter(a=>mesK(a.fecha)===mk&&a[key]===v));return s.n?`<tr><td>${esc(v)}</td><td class="n">${s.n}</td><td class="n">${hrs(s.min)}</td><td class="n">${pctTxt(s.pct)}</td></tr>`:""}).join("");
+  const areas=[...new Set(A.map(a=>a.area).filter(Boolean))].sort();
+  $("tab-resumen").innerHTML=`<div style="display:flex;flex-direction:column;gap:16px">
+  <div class="kpis"><div class="kpi"><b>${hrs(H.min)}</b><span>ahorradas hoy (${H.n} actividades)</span></div>
+    <div class="kpi"><b>${hrs(M.min)}</b><span>ahorradas en ${MESES[new Date().getMonth()]}</span></div>
+    <div class="kpi ${M.pct==null?"":M.pct>=META?"ok":"bad"}"><b>${pctTxt(M.pct)}</b><span>productivo este mes (meta: más de ${META} %)</span></div>
+    <div class="kpi"><b>${M.pend}</b><span>sin calificar este mes</span></div></div>
+  ${M.pend?`<p class="note">Lo que no está calificado no suma. Califícalo en la pestaña Actividades.</p>`:""}
+  <section class="panel"><h2>Horas ahorradas por día (últimos 30 días)</h2>
+    <div class="bars">${dias.map(([d,m])=>`<div style="height:${Math.round(m/mx*100)}%" data-t="${fecha(d)}: ${hrs(m)}"></div>`).join("")}</div>
+    <div class="axis"><span>${fecha(dias[0][0])}</span><span>hoy</span></div></section>
+  <section class="panel"><h2>Mes a mes</h2><div class="tbl"><table><thead><tr><th>Mes</th><th class="n">Actividades</th><th class="n">Calificadas</th><th class="n">Horas ahorradas</th><th class="n">% productivo</th></tr></thead><tbody>
+    ${ks.map(k=>{const s=stats(A.filter(a=>mesK(a.fecha)===k));return `<tr><td>${MESES[k%12]} ${Math.floor(k/12)}</td><td class="n">${s.n}</td><td class="n">${s.cal}</td><td class="n">${hrs(s.min)}</td><td class="n"><span class="tag ${s.pct==null?"":s.pct>=META?"ok":"bad"}">${pctTxt(s.pct)}</span></td></tr>`}).join("")||'<tr><td colspan="5" class="note">Todavía no hay actividades.</td></tr>'}
+    <tr><td><b>Total</b></td><td class="n"><b>${T.n}</b></td><td class="n"><b>${T.cal}</b></td><td class="n"><b>${hrs(T.min)}</b></td><td class="n"><b>${pctTxt(T.pct)}</b></td></tr></tbody></table></div></section>
+  <section class="panel"><h2>Este mes por agente y por área</h2><div class="tbl"><table><thead><tr><th>Agente / área</th><th class="n">Actividades</th><th class="n">Horas</th><th class="n">% productivo</th></tr></thead><tbody>
+    ${grupo("agente",AGENTES)}${grupo("area",areas)||""}</tbody></table></div></section></div>`}
+function actCard(a){const t=tipoDe(a),ah=ahorro(a),ok=tiempoOk(a),id=a.id;
+  const estado=!a.calif?'<span class="tag warn">Sin calificar</span>':a.calif==="bueno"?(ok?`<span class="tag ok">Ahorró ${hrs(ah)}</span>`:'<span class="tag warn">Bueno, falta aprobar el tiempo</span>'):`<span class="tag bad">${CALT[a.calif]}: no suma</span>`;
+  const com=comOpen.has(id);
+  return `<article class="act"><div class="top"><h3>${esc(a.actividad)}</h3>${estado}</div>
+    <div class="meta">${fecha(a.fecha)} · ${esc(a.agente)} · ${esc(a.area)} · ${t?esc(t.tipo)+` (${t.minutos} min${t.estado==="aprobado"?"":", propuesto"})`:"sin tipo"}${a.minNormal!=null?` · tiempo corregido: ${a.minNormal} min`:""} · tiempo de Ricardo: ${a.minRicardo||0} min</div>
+    ${a.comentario?`<div class="meta"><b>Comentario:</b> ${esc(a.comentario)}</div>`:""}
+    ${D.admin?`<div class="cal" role="group" aria-label="Calificar">${CAL.map(([v,l,c])=>`<button type="button" class="${c}" data-cal="${v}" data-id="${id}" aria-pressed="${a.calif===v}">${l}</button>`).join("")}</div>
+    ${com?`<div class="row"><label class="fld" style="flex:1 1 100%">¿Por qué ${comOpen.get?"":""}no sirvió? (obligatorio)<textarea data-k="com_${id}">${esc(a.comentario)}</textarea></label><button class="primary" type="button" data-savecom="${id}" data-v="${esc(comOpen.has(id)?pendCal[id]:"")}">Guardar calificación</button><button type="button" data-nocom="${id}">Cancelar</button></div>`:""}
+    <details><summary class="note" style="cursor:pointer">Corregir tiempos</summary><div class="row" style="margin-top:8px">
+      <label class="fld">Minutos de Ricardo en esto<input type="number" min="0" step="1" data-k="mr_${id}" data-set="minRicardo" data-id="${id}" value="${a.minRicardo||0}"></label>
+      <label class="fld">Tiempo normal de esta actividad (vacío = el de la tabla)<input type="number" min="0" step="1" data-k="mn_${id}" data-set="minNormal" data-id="${id}" value="${a.minNormal??""}"></label>
+      ${confirmDel===id?`<span class="confirm">¿Borrar? <button class="danger" type="button" data-del="${id}">Sí</button><button type="button" data-nodel="1">No</button></span>`:`<button class="ghost danger" type="button" data-askdel="${id}">Borrar actividad</button>`}</div></details>`:""}
+  </article>`}
+const pendCal={};
+function drawActs(){const A=D.actividades.slice().sort((a,b)=>(b.fecha||0)-(a.fecha||0)||(b.creado||0)-(a.creado||0));
+  const F={pendientes:a=>!a.calif,bueno:a=>a.calif==="bueno",malas:a=>a.calif==="malo"||a.calif==="nada",todas:()=>true};const L=A.filter(F[filtro]);
+  const tipos=D.tiempos.filter(t=>t.estado!=="inactivo").sort((a,b)=>a.area.localeCompare(b.area)||a.tipo.localeCompare(b.tipo));
+  $("tab-actividades").innerHTML=`<div style="display:flex;flex-direction:column;gap:14px">
+  <section class="panel"><h2>Registrar actividad</h2><p class="note">Normalmente la registran JARVIS o Claude al terminar. El tiempo normal sale del tipo de tarea.</p>
+    <form class="row" id="addForm"><label class="fld" style="flex:2 1 260px">Qué se hizo<input type="text" name="actividad" data-k="na" required></label>
+      <label class="fld">Agente<select name="agente" data-k="ng">${AGENTES.map(g=>`<option>${g}</option>`).join("")}</select></label>
+      <label class="fld" style="flex:2 1 260px">Tipo de tarea<select name="tipo" data-k="nt" required><option value="">Elegir…</option>${tipos.map(t=>`<option value="${t.id}">${esc(t.area)} · ${esc(t.tipo)} (${t.minutos} min${t.estado==="aprobado"?"":", propuesto"})</option>`).join("")}</select></label>
+      <label class="fld">Minutos de Ricardo<input type="number" name="minRicardo" data-k="nr" min="0" step="1" value="0"></label>
+      <label class="fld">Fecha<input type="date" name="fecha" data-k="nf" value="${toInp(Date.now())}"></label>
+      <button class="primary" type="submit" style="flex:0 0 auto">Registrar</button></form></section>
+  <div class="filters" role="group" aria-label="Filtrar">${[["pendientes","Sin calificar"],["bueno","Buenas"],["malas","Malas / no sirvió"],["todas","Todas"]].map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${filtro===k}">${l} (${A.filter(F[k]).length})</button>`).join("")}</div>
+  ${L.map(actCard).join("")||'<p class="note">No hay actividades en este filtro.</p>'}</div>`}
+function drawTiempos(){const T=D.tiempos.slice().sort((a,b)=>a.area.localeCompare(b.area)||a.tipo.localeCompare(b.tipo));const prop=T.filter(t=>t.estado==="propuesto").length;
+  $("tab-tiempos").innerHTML=`<div style="display:flex;flex-direction:column;gap:14px"><section class="panel"><h2>Tabla de tiempos estándar</h2>
+  <p class="note">Minutos que tardaría una persona normal haciendo la tarea a mano. Nadie inventa tiempos por actividad: se elige el tipo y sale el tiempo. Solo los tiempos <b>aprobados</b> suman.${prop?` Hay ${prop} por aprobar.`:""}</p>
+  <div class="tbl"><table><thead><tr><th>Área</th><th>Tipo de tarea</th><th class="n">Minutos</th><th>Estado</th>${D.admin?"<th></th>":""}</tr></thead><tbody>
+  ${T.map(t=>`<tr><td>${D.admin?`<input type="text" data-k="ta_${t.id}" data-tset="area" data-id="${t.id}" value="${esc(t.area)}">`:esc(t.area)}</td>
+    <td>${D.admin?`<input type="text" data-k="tt_${t.id}" data-tset="tipo" data-id="${t.id}" value="${esc(t.tipo)}">`:esc(t.tipo)}</td>
+    <td class="n">${D.admin?`<input type="number" min="1" step="1" style="width:80px" data-k="tm_${t.id}" data-tset="minutos" data-id="${t.id}" value="${t.minutos}">`:t.minutos}</td>
+    <td><span class="tag ${t.estado==="aprobado"?"ok":t.estado==="inactivo"?"":"warn"}">${t.estado==="aprobado"?"Aprobado":t.estado==="inactivo"?"Inactivo":"Propuesto"}</span></td>
+    ${D.admin?`<td style="white-space:nowrap">${t.estado!=="aprobado"?`<button type="button" class="primary" data-test="aprobado" data-id="${t.id}">Aprobar</button>`:""}${t.estado!=="inactivo"?`<button type="button" class="ghost" data-test="inactivo" data-id="${t.id}">Desactivar</button>`:""}</td>`:""}</tr>`).join("")}</tbody></table></div>
+  ${D.admin&&prop?`<button type="button" id="aprobarTodo">Aprobar todos los propuestos</button>`:""}</section>
+  <section class="panel"><h2>${D.admin?"Agregar tipo de tarea":"Proponer tipo de tarea"}</h2><form class="row" id="tipoForm">
+    <label class="fld">Área<input type="text" name="area" data-k="xa" placeholder="Ej. Copart" required></label>
+    <label class="fld" style="flex:2 1 260px">Tipo de tarea<input type="text" name="tipo" data-k="xt" placeholder="Ej. Revisar un lote" required></label>
+    <label class="fld">Minutos de una persona normal<input type="number" name="minutos" data-k="xm" min="1" step="1" required></label>
+    <button class="primary" type="submit" style="flex:0 0 auto">${D.admin?"Agregar":"Proponer"}</button></form></section></div>`}
+function drawAprender(){const L=D.actividades.filter(a=>a.calif==="malo"||a.calif==="nada").sort((a,b)=>(b.califFecha||0)-(a.califFecha||0));
+  $("tab-aprender").innerHTML=`<section class="panel"><h2>Para mejorar</h2><p class="note">Actividades calificadas «Malo» o «No sirvió para nada», con el comentario de Ricardo. JARVIS y Claude leen esta lista para aprender.</p>
+  ${L.length?`<div class="tbl"><table><thead><tr><th>Fecha</th><th>Agente</th><th>Actividad</th><th>Calificación</th><th>Por qué</th></tr></thead><tbody>${L.map(a=>`<tr><td>${fecha(a.fecha)}</td><td>${esc(a.agente)}</td><td>${esc(a.actividad)}</td><td><span class="tag bad">${CALT[a.calif]}</span></td><td>${esc(a.comentario)}</td></tr>`).join("")}</tbody></table></div>`:'<p class="note">Nada por ahora.</p>'}</section>`}
+$("app").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.f){filtro=b.dataset.f;render();return}
+  if(b.dataset.cal){const id=b.dataset.id,v=b.dataset.cal,a=D.actividades.find(x=>x.id===id);if(!a||String(id).startsWith("tmp"))return;
+    if(a.calif===v){a.calif="";comOpen.delete(id);call("aho_set",id,{calif:""});return}
+    if(v==="bueno"){a.calif="bueno";comOpen.delete(id);call("aho_set",id,{calif:"bueno"});return}
+    pendCal[id]=v;comOpen.add(id);render();const t=document.querySelector(`[data-k="com_${id}"]`);if(t)t.focus();return}
+  if(b.dataset.savecom){const id=b.dataset.savecom,t=document.querySelector(`[data-k="com_${id}"]`),c=t?t.value.trim():"";if(!c){msg("Escribe por qué no sirvió.",true);return}
+    const a=D.actividades.find(x=>x.id===id);if(a){a.calif=pendCal[id];a.comentario=c}comOpen.delete(id);call("aho_set",id,{calif:pendCal[id],comentario:c});return}
+  if(b.dataset.nocom){comOpen.delete(b.dataset.nocom);render();return}
+  if(b.dataset.askdel){confirmDel=b.dataset.askdel;render();return}
+  if(b.dataset.nodel){confirmDel=null;render();return}
+  if(b.dataset.del){const id=b.dataset.del;confirmDel=null;D.actividades=D.actividades.filter(x=>x.id!==id);call("aho_del",id);return}
+  if(b.dataset.test){const t=D.tiempos.find(x=>x.id===b.dataset.id);if(t)t.estado=b.dataset.test;call("aho_tipo_set",b.dataset.id,{estado:b.dataset.test});return}
+  if(b.id==="aprobarTodo"){D.tiempos.filter(t=>t.estado==="propuesto").forEach(t=>{t.estado="aprobado";call("aho_tipo_set",t.id,{estado:"aprobado"})});return}});
+$("app").addEventListener("change",e=>{const el=e.target;
+  if(el.dataset.set){const a=D.actividades.find(x=>x.id===el.dataset.id);if(!a)return;const v=el.value===""?null:Number(el.value);if(v!=null&&v<0)return;a[el.dataset.set]=v;call("aho_set",a.id,{[el.dataset.set]:v});return}
+  if(el.dataset.tset){const t=D.tiempos.find(x=>x.id===el.dataset.id);if(!t)return;let v=el.value.trim();if(el.dataset.tset==="minutos"){v=Number(v);if(!(v>0))return}else if(!v)return;t[el.dataset.tset]=v;call("aho_tipo_set",t.id,{[el.dataset.tset]:v})}});
+$("app").addEventListener("submit",e=>{const f=e.target;e.preventDefault();
+  if(f.id==="addForm"){const o={actividad:f.actividad.value.trim(),agente:f.agente.value,tipo:f.tipo.value,minRicardo:Number(f.minRicardo.value)||0,fecha:fromInp(f.fecha.value)};if(!o.actividad||!o.tipo)return;
+    D.actividades.push({id:"tmp"+Date.now(),...o,area:(D.tiempos.find(t=>t.id===o.tipo)||{}).area||"",minNormal:null,calif:"",comentario:"",creado:Date.now()});f.actividad.value="";f.actividad.defaultValue="";call("aho_add",o)}
+  if(f.id==="tipoForm"){const o={area:f.area.value.trim(),tipo:f.tipo.value.trim(),minutos:Number(f.minutos.value)};if(!o.area||!o.tipo||!(o.minutos>0))return;
+    D.tiempos.push({id:"tmp"+Date.now(),...o,estado:D.admin?"aprobado":"propuesto"});f.reset();call("aho_tipo_add",o)}});
+const VER="20261206202146";
+async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
+  if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName)&&d.value)return;location.reload()}}catch(e){}}
+setInterval(checkVer,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkVer();load()}});checkVer();
+if(CRED)startApp();else showLogin();
+}
+</script>
+</body></html>
