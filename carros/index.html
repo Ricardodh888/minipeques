@@ -295,6 +295,9 @@ function infoBlock(car){const id=car.id,et=car.etapas||{},t=car.tramites||{},d=d
   const tramRows=`<div class="grid2"><label class="fld">Fecha de inicio (cita)<input type="date" data-act="tramCita" data-id="${id}" data-k="placas" ${kp("tc_placas")} value="${toInp(tp0.cita)}"></label>
     <label class="fld">Estado<select data-act="tramEst" data-id="${id}" data-k="placas">${TEST.map(([a,b])=>`<option value="${a}" ${(tp0.estado||"pendiente")===a?"selected":""}>${b}</option>`).join("")}</select></label></div>`;
   return `<section class="info" aria-label="Seguimiento del carro">
+    <h4>Datos del carro</h4>
+    <div class="grid2"><label class="fld">Nombre del carro<input type="text" data-act="ct" data-id="${id}" data-k="nombre" ${kp("nom")} value="${esc(car.nombre)}"></label>
+      <label class="fld">Placa o VIN<input type="text" data-act="ct" data-id="${id}" data-k="placa" ${kp("vin")} value="${esc(car.placa)}" placeholder="Escribe el VIN"></label></div>
     <h4>Compra y tiempo</h4>
     <div class="grid2"><label class="fld">Fecha de compra<input type="date" data-act="cf" data-id="${id}" data-k="compra" ${kp("compra")} value="${toInp(car.compra)}"></label>
       <div class="fld">${V?"Tiempo hasta venderse":"Tiempo sin vender"}<span class="num">${d==null?"—":meses(d)}</span><span class="sem ${s.c}" style="align-self:flex-start">${s.t}</span></div></div>
@@ -431,6 +434,7 @@ $("cars").addEventListener("change",e=>{const el=e.target;if(!el.dataset.act||St
   const car=CARS.find(c=>c.id===el.dataset.id),k=el.dataset.k;
   if(el.dataset.act==="ventToggle"){el.checked?ventOpen.add(el.dataset.id):ventOpen.delete(el.dataset.id);render();return}
   if(el.dataset.act==="encToggle"){el.checked?encOpen.add(el.dataset.id):encOpen.delete(el.dataset.id);render();return}
+  if(car&&el.dataset.act==="ct"){const v=el.value.trim();if(k==="nombre"&&!v){el.value=car.nombre;return}car[k]=v;call("setCar",car.id,{[k]:v})}
   if(car&&el.dataset.act==="cf"){const v=el.type==="date"?fromInp(el.value):(el.value===""?null:Number(el.value));car[k]=v;call("setCar",car.id,{[k]:v})}
   if(car&&el.dataset.act==="etapa"){const e=el.value,p={etapa:e};car.etapa=e;car.etapas={...car.etapas};if(!inicio(car,e)){car.etapas[e]=hoy();p.etapas={[e]:hoy()}}call("setCar",car.id,p)}
   if(car&&el.dataset.act==="etapaFecha"){const v=fromInp(el.value);car.etapas={...car.etapas,[k]:v};call("setCar",car.id,{etapas:{[k]:v}})}
@@ -440,7 +444,7 @@ $("cars").addEventListener("change",e=>{const el=e.target;if(!el.dataset.act||St
     call("setCar",car.id,patch)}
   if(el.dataset.act==="rev"){const car=CARS.find(c=>c.id===el.dataset.id);if(!car)return;const v=el.checked;car.rev={...car.rev,[el.dataset.k]:v};if(!v)car.listo=false;call("setRev",car.id,el.dataset.k,v)}});
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261129165312";
+const VER="20261205224731";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName)&&d.value)return;location.reload()}}catch(e){}}
 setInterval(checkVer,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer()});checkVer();
