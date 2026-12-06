@@ -177,7 +177,7 @@ const RESP_PARTES="Ricardo"; // responsable por defecto de las partes
 let ADMIN=false;const encOpen=new Set(),detOpen=new Set(),ventOpen=new Set();
 let GASTOS=[],FONDOS=[],GGEN=[],CONF={meta:2300,reserva:2000};
 let SOLO_VEND=false;try{SOLO_VEND=localStorage.getItem("cc_solovend")==="1"}catch(e){}
-const gastosDe=c=>GASTOS.filter(g=>g.carro===c.id);
+const gastosDe=c=>GASTOS.filter(g=>g.carro===c.id);const pendG=c=>gastosDe(c).filter(g=>g.estado==="pendiente");
 // Inversión: si el carro tiene gastos anotados, es la suma de esos gastos; si no, la inversión escrita a mano.
 const costoDe=c=>{const g=gastosDe(c);return g.length?Math.round(g.reduce((a,x)=>a+(x.monto||0),0)*100)/100:c.costo};
 const ganancia=(precio,c)=>{const co=costoDe(c);return ADMIN&&precio!=null&&co!=null?precio-co:null};
@@ -312,8 +312,9 @@ function render(){renderResumen();const box=$("cars");const keep={};const act=do
   if(focus){const el=box.querySelector(`form[data-id="${focus[0]}"][data-tipo="${focus[1]}"] [name="${focus[2]}"]`);if(el)el.focus()}}
 function gastosBlock(car,kp){const g=gastosDe(car).sort((a,b)=>(a.creado||0)-(b.creado||0)),id=car.id;
   const man=g.length&&car.costo!=null&&Math.abs(car.costo-costoDe(car))>=1?`<p class="note">Antes tenía escrita a mano una inversión de ${money(car.costo)}. Ahora manda la suma de los gastos.</p>`:"";
-  return `<details class="revdet" data-det="g_${id}" ${detOpen.has("g_"+id)?"open":""}><summary>Gastos del carro (${g.length}) · ${money(g.reduce((a,x)=>a+x.monto,0))}</summary>
-  <div class="tbl" style="margin-top:6px"><table><tbody>${g.map(x=>`<tr><td>${esc(x.concepto)}</td><td style="text-align:right">${money(x.monto)}</td><td class="del"><button class="ghost danger" data-act="gDel" data-id="${x.id}" aria-label="Borrar ${esc(x.concepto)}">✕</button></td></tr>`).join("")||'<tr><td class="empty">Sin gastos anotados. Mientras no tenga, se usa la inversión escrita a mano.</td></tr>'}</tbody></table></div>
+  return `<details class="revdet" data-det="g_${id}" ${detOpen.has("g_"+id)?"open":""}><summary>Gastos del carro (${g.length}) · ${money(g.reduce((a,x)=>a+x.monto,0))}${pendG(car).length?` <span class="sem amarillo" style="font-size:11px">${pendG(car).length} por confirmar</span>`:""}</summary>
+  ${pendG(car).length?`<div class="row" style="margin-top:6px"><span class="note" style="flex:1 1 200px">En amarillo: ${pendG(car).length} gasto${pendG(car).length===1?"":"s"} cargado${pendG(car).length===1?"":"s"} por JARVIS sin confirmar.</span><button class="primary" type="button" data-act="gConfAll" data-id="${id}" style="flex:0 0 auto">Confirmar todos</button></div>`:""}
+  <div class="tbl" style="margin-top:6px"><table><tbody>${g.map(x=>`<tr${x.estado==="pendiente"?' style="background:#fff6a8;color:#1c2321"':""}><td>${esc(x.concepto)}${x.estado==="pendiente"?' <span class="tag">por confirmar</span>':""}</td><td style="text-align:right">${money(x.monto)}</td><td class="del" style="white-space:nowrap">${x.estado==="pendiente"?`<button class="ghost" data-act="gConf" data-id="${x.id}" aria-label="Confirmar ${esc(x.concepto)}" title="Confirmar">✓</button>`:""}<button class="ghost danger" data-act="gDel" data-id="${x.id}" aria-label="Borrar ${esc(x.concepto)}">✕</button></td></tr>`).join("")||'<tr><td class="empty">Sin gastos anotados. Mientras no tenga, se usa la inversión escrita a mano.</td></tr>'}</tbody></table></div>
   <form class="row" data-form="gasto" data-id="${id}" style="margin-top:6px"><input type="text" name="concepto" ${kp("gc")} placeholder="Concepto (ej. flete, grúa, pintura)" aria-label="Concepto del gasto" required><input type="number" name="monto" ${kp("gm")} inputmode="decimal" min="0" step="any" placeholder="Monto $" aria-label="Monto" required style="flex:0 1 120px"><button class="primary" type="submit">Agregar gasto</button></form>${man}</details>`}
 function infoBlock(car){const id=car.id,et=car.etapas||{},t=car.tramites||{},d=diasCompra(car),s=sem(car),de=diasEtapa(car),ti=tramInfo(car),V=vendido(car);
   const ix=ETAPAS.findIndex(e=>e[0]===car.etapa);const gE=ganancia(car.precioEsperado,car),gR=ganancia(car.ventaPrecio,car);
@@ -437,7 +438,7 @@ $("carForm").addEventListener("submit",e=>{e.preventDefault();const nombre=$("ca
 document.querySelector(".filters").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;filter=b.dataset.f;
   document.querySelectorAll(".filters button").forEach(x=>x.setAttribute("aria-pressed",x===b));render()});
 $("cars").addEventListener("submit",e=>{const gf=e.target.closest('form[data-form="gasto"]');if(gf){e.preventDefault();const concepto=gf.concepto.value.trim(),monto=Number(gf.monto.value);if(!concepto||!(monto>0))return;
-    gf.concepto.value="";gf.monto.value="";gf.concepto.defaultValue="";gf.monto.defaultValue="";GASTOS.push({id:"tmp"+Date.now(),carro:gf.dataset.id,concepto,monto,creado:Date.now()});call("fin_add","Gastos",{carro:gf.dataset.id,concepto,monto,fecha:hoy()});return}
+    gf.concepto.value="";gf.monto.value="";gf.concepto.defaultValue="";gf.monto.defaultValue="";GASTOS.push({id:"tmp"+Date.now(),carro:gf.dataset.id,concepto,monto,creado:Date.now(),estado:"confirmado"});call("fin_add","Gastos",{carro:gf.dataset.id,concepto,monto,fecha:hoy(),confirmado:true});return}
   const c=e.target.closest('form[data-form="chk"]');if(c){e.preventDefault();const label=c.label.value.trim();if(!label)return;c.reset();addCheck(label);return}
   const f=e.target.closest('form[data-form="item"]');if(!f)return;e.preventDefault();
   const parte=f.parte.value.trim(),pendiente=f.pendiente.value.trim(),responsable=f.responsable?f.responsable.value:"";if(!parte)return;f.reset();const carro=f.dataset.id,tipo=f.dataset.tipo||"parte";
@@ -448,6 +449,8 @@ $("cars").addEventListener("click",e=>{const el=e.target.closest("[data-act]");i
   if(String(id).startsWith("tmp"))return;
   if(a==="delItem"){ITEMS=ITEMS.filter(i=>i.id!==id);call("delItem",id)}
   if(a==="gDel"){GASTOS=GASTOS.filter(g=>g.id!==id);call("fin_del","Gastos",id)}
+  if(a==="gConfAll"&&car){const ids=pendG(car).map(g=>g.id).filter(x=>!String(x).startsWith("tmp"));ids.forEach(x=>{const g=GASTOS.find(y=>y.id===x);if(g)g.estado="confirmado"});if(ids.length)call("fin_confirmar",ids)}
+  if(a==="gConf"){const g=GASTOS.find(x=>x.id===id);if(g)g.estado="confirmado";call("fin_confirmar",[id])}
   if(a==="ready"&&car){car.listo=true;car.listoFecha=Date.now();call("setListo",id,true)}
   if(a==="unready"&&car){car.listo=false;call("setListo",id,false)}
   if(a==="vender"&&car){const f=fromInp(document.querySelector(`[data-keep="${id}|vf"]`).value),pv=document.querySelector(`[data-keep="${id}|vp"]`).value;
@@ -529,7 +532,12 @@ function drawFin(box,open){const meta=Number(CONF.meta)||0;
     <td>${g.tipo==="mensual"?`<input type="date" data-fin="gset" data-id="${g.id}" data-k="fin" value="${toInp(g.fin)}">`:"—"}</td>
     <td class="n">${mny(meses.reduce((a,k)=>{const i=g.inicio?mesKey(g.inicio):null;if(i==null)return a;if(g.tipo==="unico")return a+(i===k?g.monto:0);const f=g.fin?mesKey(g.fin):Infinity;return a+(k>=i&&k<=f?g.monto:0)},0))}</td>
     <td class="del">${delBtn("GastosGen",g.id)}</td></tr>`;
+  const gPend=GASTOS.filter(g=>g.estado==="pendiente"),pendCars=[...new Set(gPend.map(g=>g.carro))].map(id=>CARS.find(c=>c.id===id)).filter(Boolean);
   box.innerHTML=`<div class="fin">
+  <section class="panel"><h2 style="font-size:24px">Excel</h2>
+    <p class="note">Hoja con el formato de tu Excel (resumen + una pestaña por carro). Se actualiza sola unos minutos después de cada cambio. Los gastos en amarillo los cargó JARVIS y faltan de confirmar.</p>
+    ${gPend.length?`<p class="note" style="color:var(--warn)"><b>${gPend.length} gasto${gPend.length===1?"":"s"} por confirmar</b> en: ${pendCars.map(c=>esc(c.nombre)).join(", ")}. Confírmalos en cada carro (Gastos del carro), o dile a JARVIS que les quite el color.</p>`:'<p class="note">No hay gastos por confirmar.</p>'}
+    <div class="row">${CONF.vistaUrl?`<a class="btn" href="${esc(CONF.vistaUrl)}" target="_blank" rel="noopener" style="flex:0 0 auto;display:inline-flex;align-items:center;padding:9px 14px;border:1px solid var(--line);border-radius:8px;font-weight:600;color:var(--ink);text-decoration:none">Abrir la hoja (formato Excel)</a>`:""}<button type="button" class="primary" id="xlsxBtn" style="flex:0 0 auto">Descargar Excel (respaldo)</button></div></section>
   <section class="panel"><div class="row" style="justify-content:space-between"><h2 style="font-size:24px">Utilidad por mes</h2>
     <label class="switch"><input type="checkbox" id="soloVend" ${SOLO_VEND?"checked":""}> Solo vendidos (real a la fecha)</label></div>
     <p class="note">${SOLO_VEND?"Solo carros en verde (vendidos o encargados): utilidad final.":"Real + proyectado: los vendidos o encargados con su utilidad final y los demás con la proyectada (precio esperado − gastos), que sube o baja con cada gasto nuevo."} La utilidad de cada carro cuenta en el mes en que se compró.</p>
@@ -579,6 +587,7 @@ $("tabFinanzas").addEventListener("submit",e=>{const f=e.target.closest("form[da
   if(f.dataset.ff==="gg"){const concepto=f.concepto.value.trim();if(!concepto)return;const o={concepto,monto,tipo:f.tipo.value,inicio:fromInp(f.inicio.value)||hoy()};f.concepto.value="";f.monto.value="";
     GGEN.push({id:"tmp"+Date.now(),...o,fin:null});finCall("fin_add","GastosGen",o)}});
 $("tabFinanzas").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.id==="xlsxBtn"){descargarXlsx(b);return}
   if(b.dataset.fask){finConfirm=b.dataset.fask;renderFin()}
   if(b.dataset.fno){finConfirm=null;renderFin()}
   if(b.dataset.fdel){const t=b.dataset.fdel,id=b.dataset.id;finConfirm=null;if(String(id).startsWith("tmp"))return;if(t==="Fondos")FONDOS=FONDOS.filter(x=>x.id!==id);else GGEN=GGEN.filter(x=>x.id!==id);finCall("fin_del",t,id)}});
@@ -623,8 +632,37 @@ function renderInd(){const box=$("tabIndicadores");if(!box||!loaded)return;
     <p class="note">El plazo de cada parte o tarea se cambia en el carro (columna «Plazo»). Si está vacío, se sugiere con lo que tardaron cosas parecidas ya cerradas; si no hay historial: partes ${PLAZO_DEF.parte} días, tareas ${PLAZO_DEF.tarea} días.</p></section>
   <section class="panel"><h2 style="font-size:24px">Evidencias de Luisa</h2><p class="note">JARVIS las anota al leer WhatsApp. Meta: nunca más de 24 horas sin evidencia.</p>
     ${EVID.length?`<ul style="margin:0;padding-left:20px">${EVID.slice().sort((a,b)=>b.fecha-a.fecha).slice(0,15).map(e=>`<li>${fh(e.fecha)}${e.nota?" — "+esc(e.nota):""}</li>`).join("")}</ul>`:'<p class="note">Todavía no hay evidencias anotadas.</p>'}</section></div>`}
+// ===================== DESCARGA EXCEL (respaldo con el formato de Ricardo) =====================
+function cargarExcelJS(){return window.ExcelJS?Promise.resolve():new Promise((ok,err)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";sc.onload=ok;sc.onerror=()=>err(new Error("No se pudo cargar"));document.head.appendChild(sc)})}
+async function descargarXlsx(btn){const t0=btn.textContent;btn.disabled=true;btn.textContent="Preparando…";
+  try{await cargarExcelJS();const wb=new ExcelJS.Workbook();const VERDE="FF92D050",AMAR="FFFFFF00";const F={name:"Calibri",size:11};
+    const fill=c=>({type:"pattern",pattern:"solid",fgColor:{argb:c}});const MES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+    const fx=t=>t?`${new Date(t).getDate()} de ${MES[new Date(t).getMonth()]}`:"";const cars=CARS.filter(c=>!String(c.id).startsWith("tmp")).slice().sort((a,b)=>(a.compra||9e15)-(b.compra||9e15));
+    const R=wb.addWorksheet("resumen");R.columns=[{width:6},{width:32},{width:12},{width:18},{width:18},{width:12},{width:12}];
+    R.addRow(["mes","carro","utilidad","fecha de compra","fecha de venta","estado","tipo"]).font={...F,bold:true};
+    const usados={};const nom=n=>{let b=String(n||"carro").replace(/[\[\]\*\?\/\\:]/g," ").trim().slice(0,28)||"carro",x=b,i=2;while(usados[x.toLowerCase()]||x.toLowerCase()==="resumen")x=b.slice(0,24)+" ("+(i++)+")";usados[x.toLowerCase()]=1;return x};
+    const hojas=cars.map(c=>({c,h:nom(c.nombre)}));
+    hojas.forEach(({c,h})=>{const v=vendidoOEnc(c),u=utilCarro(c);const r=R.addRow([c.compra?new Date(c.compra).getMonth()+1:"",{text:c.nombre,hyperlink:`#'${h}'!A1`},u??"",fx(c.compra),v?(c.ventaFecha?fx(c.ventaFecha):"por encargo"):"",v?(c.etapa==="vendido"?"vendido":"encargado"):"en proceso",v?"final":"proyectada"]);
+      r.font=F;r.getCell(3).numFmt="#,##0";if(v){r.getCell(2).fill=fill(VERDE);r.getCell(3).fill=fill(VERDE)}});
+    const n=R.rowCount;const meta=Number(CONF.meta)||0;const hoyK=mesKey(Date.now());const ks=cars.filter(c=>c.compra).map(c=>mesKey(c.compra)).concat(GGEN.filter(g=>g.inicio).map(g=>mesKey(g.inicio)));
+    let gg=0;for(let k=ks.length?Math.min(...ks):hoyK;k<=hoyK;k++)gg+=ggMes(k);
+    R.addRow([]);const t1=R.addRow(["","total utilidad",{formula:`SUM(C2:C${n})`}]),t2=R.addRow(["","gastos generales",gg]),t3=R.addRow(["","utilidad",{formula:`C${n+2}-C${n+3}`}]);
+    [t1,t2,t3].forEach(r=>{r.font={...F,bold:true};r.getCell(3).numFmt="#,##0"});
+    R.addRow([]);R.addRow(["","Verde = vendido o encargado (utilidad final). Amarillo en las hojas = gasto por confirmar. Respaldo del "+new Date().toLocaleString("es-SV")]).font={...F,italic:true};
+    hojas.forEach(({c,h})=>{const S=wb.addWorksheet(h);S.columns=[{width:3},{width:34},{width:12},{width:3},{width:20},{width:12}];
+      S.getCell("B1").value=c.nombre;S.getCell("B1").font={...F,bold:true};const g=gastosDe(c).slice().sort((a,b)=>(a.creado||0)-(b.creado||0));
+      const L=g.length?g:[{concepto:"inversión (escrita a mano)",monto:c.costo||0}];
+      L.forEach((x,i)=>{const r=S.getRow(i+2);r.getCell(2).value=x.concepto;r.getCell(3).value=x.monto;r.getCell(3).numFmt="#,##0.##";r.font=F;if(x.estado==="pendiente"){r.getCell(2).fill=fill(AMAR);r.getCell(3).fill=fill(AMAR)}});
+      const tr=L.length+2;S.getCell("B"+tr).value="total";S.getCell("C"+tr).value={formula:`SUM(C2:C${tr-1})`};S.getRow(tr).font={...F,bold:true};S.getCell("C"+tr).numFmt="#,##0";
+      const v=vendidoOEnc(c),p=v?precioFinal(c):c.precioEsperado;S.getCell("E2").value="venta";S.getCell("F2").value=p??"";S.getCell("E3").value="utilidad";S.getCell("F3").value={formula:`F2-C${tr}`};S.getCell("E4").value=v?"utilidad final":"utilidad proyectada";
+      ["E2","F2","E3","F3","E4"].forEach(k=>S.getCell(k).font=F);S.getCell("F2").numFmt=S.getCell("F3").numFmt="#,##0";if(v)["E2","F2","E3","F3"].forEach(k=>S.getCell(k).fill=fill(VERDE))});
+    const buf=await wb.xlsx.writeBuffer();const blob=new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+    const d=new Date(),nombre=`Carros ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}.xlsx`;
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);btn.textContent="Descargado";}
+  catch(e){btn.textContent="No se pudo descargar";}
+  setTimeout(()=>{btn.textContent=t0;btn.disabled=false},2500)}
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261206202146";
+const VER="20261206231324";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName)&&d.value)return;location.reload()}}catch(e){}}
 setInterval(checkVer,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer()});checkVer();
