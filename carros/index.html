@@ -89,6 +89,10 @@ input[type=date],input[type=number]{border:1px solid var(--line);border-radius:8
 .note{font-size:13px;color:var(--muted);margin:0}
 .urg .car{border-left-width:6px}.urg .car.rojo{border-left-color:#b3261e}.urg .car.naranja{border-left-color:#d9822b}.urg .car.amarillo{border-left-color:#d4b12a}.urg .car.verde{border-left-color:#1d7a3e}
 .urg .line{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0}
+.fin{display:flex;flex-direction:column;gap:16px}.fin .tbl td,.fin .tbl th{white-space:nowrap}.fin td.n,.fin th.n{text-align:right}.fin tr.tot td{font-weight:700;border-top:2px solid var(--line)}
+.neg{color:var(--danger)}.pos{color:var(--ok)}.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:999px;padding:1px 7px;background:var(--bg);color:var(--muted);border:1px solid var(--line)}.tag.final{background:var(--ok-bg);color:var(--ok);border-color:transparent}
+.fin .big{display:flex;gap:18px;flex-wrap:wrap}.fin .big div{display:flex;flex-direction:column;font-size:13px;color:var(--muted)}.fin .big b{font-family:var(--display);font-size:26px;color:var(--ink);line-height:1.1}
+.fin input[type=text],.fin input[type=number],.fin input[type=date],.fin select{min-height:38px;padding:5px 8px;font-size:15px}.switch{display:flex;gap:8px;align-items:center;font-size:15px;font-weight:600}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <form class="panel" id="login" hidden>
@@ -99,7 +103,8 @@ input[type=date],input[type=number]{border:1px solid var(--line);border-radius:8
 </form>
 <div class="wrap" id="app" hidden>
   <div class="who"><span id="who"></span><button class="ghost" type="button" id="logout">Cerrar sesión</button></div>
-  <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="carros" aria-selected="true">Carros</button><button type="button" role="tab" data-tab="urgencia" aria-selected="false">Prioridades</button><button type="button" role="tab" data-tab="resumen" aria-selected="false">Resumen de lo que falta</button><button type="button" role="tab" data-tab="vendidos" aria-selected="false">Vendidos</button></div>
+  <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="carros" aria-selected="true">Carros</button><button type="button" role="tab" data-tab="urgencia" aria-selected="false">Prioridades</button><button type="button" role="tab" data-tab="resumen" aria-selected="false">Resumen de lo que falta</button><button type="button" role="tab" data-tab="vendidos" aria-selected="false">Vendidos</button><button type="button" role="tab" data-tab="finanzas" aria-selected="false" id="finTabBtn" hidden>Finanzas</button></div>
+  <div id="tabFinanzas" hidden></div>
   <div id="tabVendidos" hidden><div class="summary" id="vendSum" style="margin-bottom:12px"></div><h2 style="font-size:22px;margin:4px 0 8px">Encargados <small class="note" style="font-family:var(--body);font-size:13px">ya vendidos, todavía en proceso</small></h2><div class="res" id="encList"></div><h2 style="font-size:22px;margin:18px 0 8px">Historial de ventas</h2><div class="res" id="vendList"></div></div>
   <div id="tabUrgencia" hidden><div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="sub" style="margin:0" id="urgInfo"></p><button type="button" id="urgCopy">Copiar para WhatsApp</button></div>
     <p class="note" style="margin-bottom:10px">Carros sin vender, del que lleva más tiempo desde la compra al que lleva menos. Meta: vender en 3 meses. 🟢 menos de 2.7 meses · 🟡 de 2.7 a 3 meses · 🟠 al cumplir 3 meses · 🔴 más de 3.2 meses.</p><div class="res urg" id="urg"></div><section class="panel" id="etapaRes" style="margin-top:16px"></section></div>
@@ -169,7 +174,12 @@ const etapaPasada=c=>{const t=tiempos(c)[c.etapa];return !!(t&&t.pasado)};
 const etapaTag=c=>{if(vendido(c))return esc(ETQ[c.etapa]);const de=diasEtapa(c),L=LIMITE[c.etapa];return `${esc(ETQ[c.etapa])}${de!=null?` <span class="sem ${de>L?"rojo":"gris"}" style="font-size:11px">${de} de ${L} d</span>`:""}`};
 const RESP_PARTES="Ricardo"; // responsable por defecto de las partes
 let ADMIN=false;const encOpen=new Set(),detOpen=new Set(),ventOpen=new Set();
-const ganancia=(precio,c)=>ADMIN&&precio!=null&&c.costo!=null?precio-c.costo:null;
+let GASTOS=[],FONDOS=[],GGEN=[],CONF={meta:2300,reserva:2000};
+let SOLO_VEND=false;try{SOLO_VEND=localStorage.getItem("cc_solovend")==="1"}catch(e){}
+const gastosDe=c=>GASTOS.filter(g=>g.carro===c.id);
+// Inversión: si el carro tiene gastos anotados, es la suma de esos gastos; si no, la inversión escrita a mano.
+const costoDe=c=>{const g=gastosDe(c);return g.length?Math.round(g.reduce((a,x)=>a+(x.monto||0),0)*100)/100:c.costo};
+const ganancia=(precio,c)=>{const co=costoDe(c);return ADMIN&&precio!=null&&co!=null?precio-co:null};
 function tramInfo(c){const t=c.tramites||{};const citas=TRAM.map(([k])=>t[k]&&t[k].cita).filter(Boolean);
   const placasListas=(t.placas||{}).estado==="listo";if(!citas.length||placasListas)return null;const p=Math.min(...citas);return {desde:p+10*DAY,hasta:p+15*DAY}}
 let CRED=null;try{CRED=JSON.parse(localStorage.getItem("cc_cred")||"null")}catch(e){}
@@ -187,7 +197,7 @@ $("login").addEventListener("submit",async e=>{e.preventDefault();const c={u:$("
 $("logout").addEventListener("click",()=>showLogin());
 function stats(car){const it=ITEMS.filter(i=>i.carro===car.id);const done=it.filter(i=>i.hecho).length;const rev=car.rev||{};
   return {it,done,total:it.length,faltan:it.length-done,revOk:CHECKS.every(([k])=>rev[k])};}
-function apply(d){CARS=d.carros.map(c=>{const e=ETAPA_VIEJA[c.etapa]||c.etapa,et={};Object.entries(c.etapas||{}).forEach(([k,v])=>{const n=ETAPA_VIEJA[k]||k;if(!et[n]||v<et[n])et[n]=v});return {...c,etapa:ETQ[e]?e:"transito",etapas:et}});ITEMS=d.items;CHECKS=d.checks.map(c=>[c.k,c.label]);RESP=d.responsables||[];ADMIN=d.admin===true;loaded=true;renderChecks();renderResp();render();}
+function apply(d){CARS=d.carros.map(c=>{const e=ETAPA_VIEJA[c.etapa]||c.etapa,et={};Object.entries(c.etapas||{}).forEach(([k,v])=>{const n=ETAPA_VIEJA[k]||k;if(!et[n]||v<et[n])et[n]=v});return {...c,etapa:ETQ[e]?e:"transito",etapas:et}});ITEMS=d.items;CHECKS=d.checks.map(c=>[c.k,c.label]);RESP=d.responsables||[];ADMIN=d.admin===true;GASTOS=d.gastos||[];FONDOS=d.fondos||[];GGEN=d.gastosGen||[];CONF=Object.assign({meta:2300,reserva:2000},d.config||{});$("finTabBtn").hidden=!ADMIN;loaded=true;renderFin();renderChecks();renderResp();render();}
 function msg(t,err){const m=$("carMsg");m.className="msg"+(err?" err":"");m.textContent=t||"";}
 function load(){if(busy||!CRED)return;api("getData").then(d=>{if(!busy)apply(d)}).catch(()=>{if(!loaded)$("cars").innerHTML='<p class="empty">No se pudieron cargar los carros. Revisa tu internet y recarga la página.</p>'});}
 function call(fn,...a){busy++;msg("Guardando…");render();renderChecks();renderResp();
@@ -274,7 +284,7 @@ function resumenTexto(){const tit=TIPO==="parte"?"*Partes por comprar*\n\n":WHO?
   if(L.length===1)L.push("Todo completo");return L.join("\n")}).join("\n\n")||(filtrando()?"No hay nada pendiente con este filtro.":"No hay carros en proceso."));}
 document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
-  const t=b.dataset.tab;$("tabResumen").hidden=t!=="resumen";$("tabUrgencia").hidden=t!=="urgencia";$("tabCarros").hidden=t!=="carros";$("tabVendidos").hidden=t!=="vendidos";renderResumen()});
+  const t=b.dataset.tab;$("tabResumen").hidden=t!=="resumen";$("tabUrgencia").hidden=t!=="urgencia";$("tabCarros").hidden=t!=="carros";$("tabVendidos").hidden=t!=="vendidos";$("tabFinanzas").hidden=t!=="finanzas";renderResumen();renderFin()});
 $("resCopy").addEventListener("click",async()=>{const b=$("resCopy");try{await navigator.clipboard.writeText(resumenTexto());b.textContent="¡Copiado!"}catch(e){b.textContent="No se pudo copiar"}setTimeout(()=>b.textContent="Copiar resumen",2000)});
 function render(){renderResumen();const box=$("cars");const keep={};const act=document.activeElement;let focus=null;
   box.querySelectorAll('form[data-form="item"]').forEach(f=>{keep[f.dataset.id+"|"+f.dataset.tipo]=[f.parte.value,f.pendiente.value,f.responsable?f.responsable.value:""];if(f.contains(act))focus=[f.dataset.id,f.dataset.tipo,act.name]});
@@ -284,6 +294,11 @@ function render(){renderResumen();const box=$("cars");const keep={};const act=do
   box.querySelectorAll("[data-keep]").forEach(el=>{const k=keepF[el.dataset.keep];if(k!==undefined)el.value=k});
   if(focusK){const el=box.querySelector(`[data-keep="${focusK}"]`);if(el)el.focus()}
   if(focus){const el=box.querySelector(`form[data-id="${focus[0]}"][data-tipo="${focus[1]}"] [name="${focus[2]}"]`);if(el)el.focus()}}
+function gastosBlock(car,kp){const g=gastosDe(car).sort((a,b)=>(a.creado||0)-(b.creado||0)),id=car.id;
+  const man=g.length&&car.costo!=null&&Math.abs(car.costo-costoDe(car))>=1?`<p class="note">Antes tenía escrita a mano una inversión de ${money(car.costo)}. Ahora manda la suma de los gastos.</p>`:"";
+  return `<details class="revdet" data-det="g_${id}" ${detOpen.has("g_"+id)?"open":""}><summary>Gastos del carro (${g.length}) · ${money(g.reduce((a,x)=>a+x.monto,0))}</summary>
+  <div class="tbl" style="margin-top:6px"><table><tbody>${g.map(x=>`<tr><td>${esc(x.concepto)}</td><td style="text-align:right">${money(x.monto)}</td><td class="del"><button class="ghost danger" data-act="gDel" data-id="${x.id}" aria-label="Borrar ${esc(x.concepto)}">✕</button></td></tr>`).join("")||'<tr><td class="empty">Sin gastos anotados. Mientras no tenga, se usa la inversión escrita a mano.</td></tr>'}</tbody></table></div>
+  <form class="row" data-form="gasto" data-id="${id}" style="margin-top:6px"><input type="text" name="concepto" ${kp("gc")} placeholder="Concepto (ej. flete, grúa, pintura)" aria-label="Concepto del gasto" required><input type="number" name="monto" ${kp("gm")} inputmode="decimal" min="0" step="any" placeholder="Monto $" aria-label="Monto" required style="flex:0 1 120px"><button class="primary" type="submit">Agregar gasto</button></form>${man}</details>`}
 function infoBlock(car){const id=car.id,et=car.etapas||{},t=car.tramites||{},d=diasCompra(car),s=sem(car),de=diasEtapa(car),ti=tramInfo(car),V=vendido(car);
   const ix=ETAPAS.findIndex(e=>e[0]===car.etapa);const gE=ganancia(car.precioEsperado,car),gR=ganancia(car.ventaPrecio,car);
   const kp=k=>`data-keep="${id}|${k}"`;
@@ -314,9 +329,10 @@ function infoBlock(car){const id=car.id,et=car.etapas||{},t=car.tramites||{},d=d
   </section>
   <section class="info" aria-label="Precio"><h4>${ADMIN?"Precio y ganancia":"Precio de venta"}</h4>
     <div class="grid2"><label class="fld">Precio de venta esperado ($)<input type="number" inputmode="decimal" min="0" step="any" data-act="cf" data-id="${id}" data-k="precioEsperado" ${kp("pe")} value="${car.precioEsperado??""}"></label>
-      ${ADMIN?`<label class="fld">Inversión total: compra + reparaciones ($)<input type="number" inputmode="decimal" min="0" step="any" data-act="cf" data-id="${id}" data-k="costo" ${kp("co")} value="${car.costo??""}"></label>`:""}
+      ${ADMIN?(gastosDe(car).length?`<div class="fld">Inversión total (suma de gastos)<span class="num">${money(costoDe(car))}</span></div>`:`<label class="fld">Inversión total: compra + reparaciones ($)<input type="number" inputmode="decimal" min="0" step="any" data-act="cf" data-id="${id}" data-k="costo" ${kp("co")} value="${car.costo??""}"></label>`):""}
       ${ADMIN?`<div class="fld">Ganancia estimada<span class="num">${gE==null?"—":money(gE)}</span></div>`:""}</div>
     ${ADMIN&&gE==null?`<p class="note">Pon el precio esperado y la inversión total para ver la ganancia estimada.</p>`:""}
+    ${ADMIN?gastosBlock(car,kp):""}
   </section>
   <section class="info" aria-label="Cierre de venta"><h4>Cierre de venta</h4>
     ${V?`<div class="grid2"><div class="fld">Fecha de venta<span class="num">${fecha(car.ventaFecha)}</span></div><div class="fld">Precio final<span class="num">${money(car.ventaPrecio)}</span></div>${ADMIN?`<div class="fld">Ganancia real<span class="num">${gR==null?"—":money(gR)}</span></div>`:""}</div>
@@ -404,7 +420,9 @@ $("carForm").addEventListener("submit",e=>{e.preventDefault();const nombre=$("ca
   CARS.push({id:"tmp"+Date.now(),nombre,placa,creado:Date.now(),listo:false,rev:{},compra,etapa:"transito",etapas:compra?{transito:compra}:{},tramites:{}});$("carName").value="";$("carPlate").value="";$("carBuy").value="";call("addCar",nombre,placa,compra)});
 document.querySelector(".filters").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;filter=b.dataset.f;
   document.querySelectorAll(".filters button").forEach(x=>x.setAttribute("aria-pressed",x===b));render()});
-$("cars").addEventListener("submit",e=>{const c=e.target.closest('form[data-form="chk"]');if(c){e.preventDefault();const label=c.label.value.trim();if(!label)return;c.reset();addCheck(label);return}
+$("cars").addEventListener("submit",e=>{const gf=e.target.closest('form[data-form="gasto"]');if(gf){e.preventDefault();const concepto=gf.concepto.value.trim(),monto=Number(gf.monto.value);if(!concepto||!(monto>0))return;
+    gf.concepto.value="";gf.monto.value="";gf.concepto.defaultValue="";gf.monto.defaultValue="";GASTOS.push({id:"tmp"+Date.now(),carro:gf.dataset.id,concepto,monto,creado:Date.now()});call("fin_add","Gastos",{carro:gf.dataset.id,concepto,monto,fecha:hoy()});return}
+  const c=e.target.closest('form[data-form="chk"]');if(c){e.preventDefault();const label=c.label.value.trim();if(!label)return;c.reset();addCheck(label);return}
   const f=e.target.closest('form[data-form="item"]');if(!f)return;e.preventDefault();
   const parte=f.parte.value.trim(),pendiente=f.pendiente.value.trim(),responsable=f.responsable?f.responsable.value:"";if(!parte)return;f.reset();const carro=f.dataset.id,tipo=f.dataset.tipo||"parte";
   ITEMS.push({id:"tmp"+Date.now(),carro,parte,pendiente,tipo,responsable,hecho:false,creado:Date.now()});const car=CARS.find(x=>x.id===carro);if(car)car.listo=false;
@@ -413,6 +431,7 @@ $("cars").addEventListener("click",e=>{const el=e.target.closest("[data-act]");i
   if(a==="open"){open.has(id)?open.delete(id):open.add(id);render();return}
   if(String(id).startsWith("tmp"))return;
   if(a==="delItem"){ITEMS=ITEMS.filter(i=>i.id!==id);call("delItem",id)}
+  if(a==="gDel"){GASTOS=GASTOS.filter(g=>g.id!==id);call("fin_del","Gastos",id)}
   if(a==="ready"&&car){car.listo=true;car.listoFecha=Date.now();call("setListo",id,true)}
   if(a==="unready"&&car){car.listo=false;call("setListo",id,false)}
   if(a==="vender"&&car){const f=fromInp(document.querySelector(`[data-keep="${id}|vf"]`).value),pv=document.querySelector(`[data-keep="${id}|vp"]`).value;
@@ -443,8 +462,111 @@ $("cars").addEventListener("change",e=>{const el=e.target;if(!el.dataset.act||St
     if(p.estado==="listo"&&car.etapa==="placas"){patch.etapa="venta";car.etapa="venta";if(!inicio(car,"venta")){patch.etapas={venta:hoy()};car.etapas={...car.etapas,venta:hoy()}}}
     call("setCar",car.id,patch)}
   if(el.dataset.act==="rev"){const car=CARS.find(c=>c.id===el.dataset.id);if(!car)return;const v=el.checked;car.rev={...car.rev,[el.dataset.k]:v};if(!v)car.listo=false;call("setRev",car.id,el.dataset.k,v)}});
+// ===================== FINANZAS (solo administrador) =====================
+const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const ESTADOS=[["tengo","Ya lo tengo"],["porvenir","Por venir seguro"],["porpagar","Por pagar (comprometido)"]];
+const RIESGOS=[["bajo","Bajo"],["medio","Medio"],["alto","Alto"]];
+// Verde = vendido o encargado. Su utilidad es final; la de los demás es proyectada y cambia con cada gasto o precio nuevo.
+const precioFinal=c=>c.ventaPrecio!=null?c.ventaPrecio:c.encargoPrecio!=null?c.encargoPrecio:c.precioEsperado;
+const utilCarro=c=>{const co=costoDe(c),p=vendidoOEnc(c)?precioFinal(c):c.precioEsperado;return p!=null&&co!=null?Math.round((p-co)*100)/100:null};
+const mesKey=t=>{const d=new Date(t);return d.getFullYear()*12+d.getMonth()};
+const mesTxt=k=>`${MESES[k%12]} ${Math.floor(k/12)}`;
+function ggMes(k){return GGEN.reduce((a,g)=>{if(!g.inicio)return a;const i=mesKey(g.inicio);
+  if(g.tipo==="unico")return a+(i===k?g.monto:0);const f=g.fin?mesKey(g.fin):Infinity;return a+(k>=i&&k<=f?g.monto:0)},0)}
+const mny=n=>n==null?"—":(n<0?"-":"")+"$"+Math.abs(Math.round(n)).toLocaleString("en-US");
+const sg=n=>n==null?"":n<0?"neg":"pos";
+let finConfirm=null;
+function finFondos(){const s=e=>FONDOS.filter(f=>f.estado===e);const sum=a=>a.reduce((x,f)=>x+(f.monto||0),0);
+  const tengo=sum(s("tengo")),venir=sum(s("porvenir")),venirAlto=sum(s("porvenir").filter(f=>f.riesgo==="alto")),pagar=sum(s("porpagar")),res=Number(CONF.reserva)||0;
+  return {tengo,venir,venirAlto,pagar,res,libre:tengo+venir-venirAlto-pagar-res,soloTengo:tengo-pagar-res}}
+function renderFin(){const box=$("tabFinanzas");if(!box||!loaded||!ADMIN)return;
+  const keep={};let fk=null;const act=document.activeElement;box.querySelectorAll("[data-fk]").forEach(el=>{if(el.value!==el.defaultValue)keep[el.dataset.fk]=el.value;if(el===act)fk=el.dataset.fk});
+  const open={};box.querySelectorAll("details[data-fd]").forEach(d=>open[d.dataset.fd]=d.open);
+  drawFin(box,open);
+  box.querySelectorAll("[data-fk]").forEach(el=>{if(keep[el.dataset.fk]!==undefined)el.value=keep[el.dataset.fk]});if(fk){const el=box.querySelector(`[data-fk="${fk}"]`);if(el)el.focus()}}
+function drawFin(box,open){const meta=Number(CONF.meta)||0;
+  const cars=CARS.filter(c=>!String(c.id).startsWith("tmp")&&(!SOLO_VEND||vendidoOEnc(c)));
+  const conF=cars.filter(c=>c.compra),sinF=cars.filter(c=>!c.compra);
+  const ks=conF.map(c=>mesKey(c.compra)).concat(GGEN.filter(g=>g.inicio).map(g=>mesKey(g.inicio)));const hoyK=mesKey(Date.now());
+  const k0=ks.length?Math.min(...ks):hoyK;const meses=[];for(let k=k0;k<=hoyK;k++)meses.push(k);
+  let T={n:0,v:0,fin:0,pro:0,meta:0,gg:0};
+  const filas=meses.map(k=>{const L=conF.filter(c=>mesKey(c.compra)===k);const v=L.filter(vendidoOEnc);
+    const fin=v.reduce((a,c)=>a+(utilCarro(c)||0),0),pro=L.filter(c=>!vendidoOEnc(c)).reduce((a,c)=>a+(utilCarro(c)||0),0),m=L.length*meta,gg=ggMes(k),u=fin+pro;
+    T.n+=L.length;T.v+=v.length;T.fin+=fin;T.pro+=pro;T.meta+=m;T.gg+=gg;
+    if(!L.length&&!gg)return "";
+    const det=L.sort((a,b)=>a.compra-b.compra).map(c=>{const u=utilCarro(c);return `<li>${esc(c.nombre)} — <b class="${sg(u)}">${mny(u)}</b> <span class="tag ${vendidoOEnc(c)?"final":""}">${vendidoOEnc(c)?"final":"proyectada"}</span>${u==null?' <span class="note" style="display:inline">(falta precio o inversión)</span>':""}</li>`}).join("");
+    return `<tr><td><details data-fd="m${k}" ${open["m"+k]?"open":""}><summary>${mesTxt(k)}</summary>${det?`<ul style="margin:6px 0 0;padding-left:18px;white-space:normal">${det}</ul>`:""}</details></td>
+      <td class="n">${SOLO_VEND?v.length:`${v.length}/${L.length}`}</td><td class="n">${mny(fin)}</td>${SOLO_VEND?"":`<td class="n">${mny(pro)}</td><td class="n"><b>${mny(u)}</b></td>`}
+      <td class="n">${mny(m)}</td><td class="n ${sg(u-m)}">${mny(u-m)}</td><td class="n">${gg?mny(-gg):"—"}</td><td class="n ${sg(u-gg)}"><b>${mny(u-gg)}</b></td></tr>`}).join("");
+  const U=T.fin+T.pro;const F=finFondos();
+  const pend=CARS.filter(c=>!vendido(c)&&(c.etapa==="transito"||c.etapa==="aduana")).sort((a,b)=>(a.etapa==="aduana"?0:1)-(b.etapa==="aduana"?0:1));
+  const fondoRow=f=>`<tr><td><select data-fin="fset" data-id="${f.id}" data-k="estado">${ESTADOS.map(([a,b])=>`<option value="${a}" ${f.estado===a?"selected":""}>${b}</option>`).join("")}</select></td>
+    <td><input type="number" inputmode="decimal" step="any" min="0" data-fin="fset" data-id="${f.id}" data-k="monto" value="${f.monto}" style="width:110px"></td>
+    <td><input type="text" data-fin="fset" data-id="${f.id}" data-k="comentario" value="${esc(f.comentario)}" style="min-width:180px"></td>
+    <td>${f.estado==="porpagar"?"—":`<select data-fin="fset" data-id="${f.id}" data-k="riesgo">${RIESGOS.map(([a,b])=>`<option value="${a}" ${f.riesgo===a?"selected":""}>${b}</option>`).join("")}</select>`}</td>
+    <td class="del">${delBtn("Fondos",f.id)}</td></tr>`;
+  const ggRow=g=>`<tr><td><input type="text" data-fin="gset" data-id="${g.id}" data-k="concepto" value="${esc(g.concepto)}" style="min-width:150px"></td>
+    <td><input type="number" inputmode="decimal" step="any" min="0" data-fin="gset" data-id="${g.id}" data-k="monto" value="${g.monto}" style="width:100px"></td>
+    <td><select data-fin="gset" data-id="${g.id}" data-k="tipo"><option value="mensual" ${g.tipo==="mensual"?"selected":""}>Mensual</option><option value="unico" ${g.tipo==="unico"?"selected":""}>Una sola vez</option></select></td>
+    <td><input type="date" data-fin="gset" data-id="${g.id}" data-k="inicio" value="${toInp(g.inicio)}"></td>
+    <td>${g.tipo==="mensual"?`<input type="date" data-fin="gset" data-id="${g.id}" data-k="fin" value="${toInp(g.fin)}">`:"—"}</td>
+    <td class="n">${mny(meses.reduce((a,k)=>{const i=g.inicio?mesKey(g.inicio):null;if(i==null)return a;if(g.tipo==="unico")return a+(i===k?g.monto:0);const f=g.fin?mesKey(g.fin):Infinity;return a+(k>=i&&k<=f?g.monto:0)},0))}</td>
+    <td class="del">${delBtn("GastosGen",g.id)}</td></tr>`;
+  box.innerHTML=`<div class="fin">
+  <section class="panel"><div class="row" style="justify-content:space-between"><h2 style="font-size:24px">Utilidad por mes</h2>
+    <label class="switch"><input type="checkbox" id="soloVend" ${SOLO_VEND?"checked":""}> Solo vendidos (real a la fecha)</label></div>
+    <p class="note">${SOLO_VEND?"Solo carros en verde (vendidos o encargados): utilidad final.":"Real + proyectado: los vendidos o encargados con su utilidad final y los demás con la proyectada (precio esperado − gastos), que sube o baja con cada gasto nuevo."} La utilidad de cada carro cuenta en el mes en que se compró.</p>
+    <div class="big"><div><b class="${sg(U-T.gg)}">${mny(U-T.gg)}</b>utilidad neta</div><div><b>${mny(T.fin)}</b>final (${T.v} vendidos)</div>${SOLO_VEND?"":`<div><b>${mny(T.pro)}</b>proyectada (${T.n-T.v} sin vender)</div>`}<div><b>${mny(T.meta)}</b>meta (${T.n} × ${mny(meta)})</div><div><b class="${sg(U-T.meta)}">${mny(U-T.meta)}</b>vs meta</div><div><b>${mny(-T.gg)}</b>gastos generales</div></div>
+    <div class="tbl"><table><thead><tr><th>Mes de compra</th><th class="n">${SOLO_VEND?"Vendidos":"Vend./carros"}</th><th class="n">Final</th>${SOLO_VEND?"":'<th class="n">Proyectada</th><th class="n">Total</th>'}<th class="n">Meta</th><th class="n">Vs meta</th><th class="n">Gastos gen.</th><th class="n">Neta</th></tr></thead>
+    <tbody>${filas||`<tr><td colspan="9" class="empty">Sin carros con fecha de compra.</td></tr>`}
+    <tr class="tot"><td>Total</td><td class="n">${SOLO_VEND?T.v:`${T.v}/${T.n}`}</td><td class="n">${mny(T.fin)}</td>${SOLO_VEND?"":`<td class="n">${mny(T.pro)}</td><td class="n">${mny(U)}</td>`}<td class="n">${mny(T.meta)}</td><td class="n ${sg(U-T.meta)}">${mny(U-T.meta)}</td><td class="n">${mny(-T.gg)}</td><td class="n ${sg(U-T.gg)}">${mny(U-T.gg)}</td></tr></tbody></table></div>
+    ${sinF.length?`<p class="note">Sin fecha de compra (no entran en la tabla): ${sinF.map(c=>esc(c.nombre)).join(", ")}.</p>`:""}
+    <div class="row"><label class="fld" style="flex:0 1 200px">Meta de utilidad por carro ($)<input type="number" inputmode="decimal" min="0" step="any" data-fin="conf" data-k="meta" data-fk="meta" value="${CONF.meta}"></label></div></section>
+
+  <section class="panel"><h2 style="font-size:24px">Fondos</h2>
+    <div class="big"><div><b class="${sg(F.libre)}">${mny(F.libre)}</b>capital libre para apostar</div><div><b>${mny(F.tengo)}</b>ya lo tengo</div><div><b>${mny(F.venir)}</b>por venir seguro${F.venirAlto?` (${mny(F.venirAlto)} con riesgo alto no cuenta)`:""}</div><div><b>${mny(-F.pagar)}</b>comprometido por pagar</div><div><b>${mny(-F.res)}</b>reserva personal</div></div>
+    <p class="note">Capital libre = ya lo tengo + por venir seguro (sin los de riesgo alto) − por pagar − reserva. Si todo lo que está por venir se atrasa: <b class="${sg(F.soloTengo)}">${mny(F.soloTengo)}</b>. ${F.libre>0?"Alcanza, pero igual se le pregunta a Ricardo si se apuesta a otro carro.":"No alcanza para apostar a otro carro."}</p>
+    ${pend.length?`<p class="note"><b>Carros comprometidos en tránsito o aduana</b> (primero los de aduana, para evitar multa y parqueo): ${pend.map(c=>`${esc(c.nombre)} (${esc(ETQ[c.etapa])})`).join(", ")}. Anota lo que falta pagarles (carro, fees, flete, impuesto) como "Por pagar".</p>`:""}
+    <div class="tbl"><table><thead><tr><th>Estado</th><th>Monto</th><th>Qué es</th><th>Riesgo de atraso</th><th></th></tr></thead><tbody>
+      ${FONDOS.map(fondoRow).join("")||'<tr><td colspan="5" class="empty">Todavía no hay fondos anotados.</td></tr>'}</tbody></table></div>
+    <form class="row" data-ff="fondo"><select name="estado" data-fk="fe">${ESTADOS.map(([a,b])=>`<option value="${a}">${b}</option>`).join("")}</select>
+      <input type="number" name="monto" data-fk="fm" inputmode="decimal" min="0" step="any" placeholder="Monto $" required style="flex:0 1 120px">
+      <input type="text" name="comentario" data-fk="fc" placeholder="Qué es (ej. pago del Rogue 22)">
+      <select name="riesgo" data-fk="fr" aria-label="Riesgo de atraso">${RIESGOS.map(([a,b])=>`<option value="${a}">Riesgo ${b.toLowerCase()}</option>`).join("")}</select>
+      <button class="primary" type="submit">Agregar</button></form>
+    <div class="row"><label class="fld" style="flex:0 1 200px">Reserva personal protegida ($)<input type="number" inputmode="decimal" min="0" step="any" data-fin="conf" data-k="reserva" data-fk="reserva" value="${CONF.reserva}"></label></div></section>
+
+  <section class="panel"><h2 style="font-size:24px">Gastos generales del negocio</h2>
+    <p class="note">Gastos que no son de un carro (contador, etc.). Los mensuales se cuentan solos cada mes desde la fecha de inicio hasta la de fin (si se deja vacía, siguen corriendo). Se restan al final de la utilidad.</p>
+    <div class="tbl"><table><thead><tr><th>Concepto</th><th>Monto</th><th>Tipo</th><th>Inicio</th><th>Fin</th><th class="n">Total a la fecha</th><th></th></tr></thead><tbody>
+      ${GGEN.map(ggRow).join("")||'<tr><td colspan="7" class="empty">Sin gastos generales.</td></tr>'}</tbody></table></div>
+    <form class="row" data-ff="gg"><input type="text" name="concepto" data-fk="gc" placeholder="Concepto (ej. Contador)" required>
+      <input type="number" name="monto" data-fk="gm" inputmode="decimal" min="0" step="any" placeholder="Monto $" required style="flex:0 1 110px">
+      <select name="tipo" data-fk="gt"><option value="mensual">Mensual</option><option value="unico">Una sola vez</option></select>
+      <label class="fld" style="flex:0 1 160px">Desde<input type="date" name="inicio" data-fk="gi" value="${toInp(hoy())}" required></label>
+      <button class="primary" type="submit">Agregar</button></form></section>
+  <p class="msg" id="finMsg" aria-live="polite"></p></div>`}
+function delBtn(t,id){return finConfirm===id?`<span class="confirm">¿Borrar? <button class="danger" data-fdel="${t}" data-id="${id}">Sí</button><button data-fno="1">No</button></span>`:`<button class="ghost danger" data-fask="${id}" aria-label="Borrar">✕</button>`}
+function finCall(...a){renderFin();call(...a)}
+$("tabFinanzas").addEventListener("change",e=>{const el=e.target;
+  if(el.id==="soloVend"){SOLO_VEND=el.checked;try{localStorage.setItem("cc_solovend",SOLO_VEND?"1":"0")}catch(x){}renderFin();return}
+  const a=el.dataset.fin,id=el.dataset.id,k=el.dataset.k;if(!a||String(id).startsWith("tmp"))return;
+  if(el.type==="date"&&el.value&&!/^20\d\d-/.test(el.value))return;
+  let v=el.type==="number"?(el.value===""?null:Number(el.value)):el.type==="date"?fromInp(el.value):el.value;
+  if(a==="conf"){if(v==null||v<0)return;CONF[k]=v;finCall("fin_config",k,v);return}
+  if(a==="fset"){const f=FONDOS.find(x=>x.id===id);if(!f)return;if(k==="monto"&&!(v>0))return;f[k]=v;finCall("fin_set","Fondos",id,{[k]:v});return}
+  if(a==="gset"){const g=GGEN.find(x=>x.id===id);if(!g)return;if(k==="monto"&&!(v>0))return;g[k]=v;finCall("fin_set","GastosGen",id,{[k]:v})}});
+$("tabFinanzas").addEventListener("submit",e=>{const f=e.target.closest("form[data-ff]");if(!f)return;e.preventDefault();const monto=Number(f.monto.value);if(!(monto>0))return;
+  if(f.dataset.ff==="fondo"){const o={estado:f.estado.value,monto,comentario:f.comentario.value.trim(),riesgo:f.riesgo.value,fecha:hoy()};f.monto.value="";f.comentario.value="";
+    FONDOS.push({id:"tmp"+Date.now(),...o});finCall("fin_add","Fondos",o)}
+  if(f.dataset.ff==="gg"){const concepto=f.concepto.value.trim();if(!concepto)return;const o={concepto,monto,tipo:f.tipo.value,inicio:fromInp(f.inicio.value)||hoy()};f.concepto.value="";f.monto.value="";
+    GGEN.push({id:"tmp"+Date.now(),...o,fin:null});finCall("fin_add","GastosGen",o)}});
+$("tabFinanzas").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.fask){finConfirm=b.dataset.fask;renderFin()}
+  if(b.dataset.fno){finConfirm=null;renderFin()}
+  if(b.dataset.fdel){const t=b.dataset.fdel,id=b.dataset.id;finConfirm=null;if(String(id).startsWith("tmp"))return;if(t==="Fondos")FONDOS=FONDOS.filter(x=>x.id!==id);else GGEN=GGEN.filter(x=>x.id!==id);finCall("fin_del",t,id)}});
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261205224731";
+const VER="20261206135200";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName)&&d.value)return;location.reload()}}catch(e){}}
 setInterval(checkVer,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer()});checkVer();
