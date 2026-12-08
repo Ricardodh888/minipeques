@@ -175,7 +175,7 @@ const etapaPasada=c=>{const t=tiempos(c)[c.etapa];return !!(t&&t.pasado)};
 const etapaTag=c=>{if(vendido(c))return esc(ETQ[c.etapa]);const de=diasEtapa(c),L=LIMITE[c.etapa];return `${esc(ETQ[c.etapa])}${de!=null?` <span class="sem ${de>L?"rojo":"gris"}" style="font-size:11px">${de} de ${L} d</span>`:""}`};
 const RESP_PARTES="Ricardo"; // responsable por defecto de las partes
 let ADMIN=false;const encOpen=new Set(),detOpen=new Set(),ventOpen=new Set();
-let GASTOS=[],FONDOS=[],GGEN=[],CONF={meta:2300,reserva:2000};
+let DOCS=[],GASTOS=[],FONDOS=[],GGEN=[],CONF={meta:2300,reserva:2000};
 let SOLO_VEND=false;try{SOLO_VEND=localStorage.getItem("cc_solovend")==="1"}catch(e){}
 const gastosDe=c=>GASTOS.filter(g=>g.carro===c.id);const pendG=c=>gastosDe(c).filter(g=>g.estado==="pendiente");
 // Inversión: si el carro tiene gastos anotados, es la suma de esos gastos; si no, la inversión escrita a mano.
@@ -198,7 +198,7 @@ $("login").addEventListener("submit",async e=>{e.preventDefault();const c={u:$("
 $("logout").addEventListener("click",()=>showLogin());
 function stats(car){const it=ITEMS.filter(i=>i.carro===car.id);const done=it.filter(i=>i.hecho).length;const rev=car.rev||{};
   return {it,done,total:it.length,faltan:it.length-done,revOk:CHECKS.every(([k])=>rev[k])};}
-function apply(d){CARS=d.carros.map(c=>{const e=ETAPA_VIEJA[c.etapa]||c.etapa,et={};Object.entries(c.etapas||{}).forEach(([k,v])=>{const n=ETAPA_VIEJA[k]||k;if(!et[n]||v<et[n])et[n]=v});return {...c,etapa:ETQ[e]?e:"transito",etapas:et}});ITEMS=d.items;CHECKS=d.checks.map(c=>[c.k,c.label]);RESP=d.responsables||[];ADMIN=d.admin===true;GASTOS=d.gastos||[];FONDOS=d.fondos||[];GGEN=d.gastosGen||[];CONF=Object.assign({meta:2300,reserva:2000},d.config||{});EVID=d.evidencia||[];$("finTabBtn").hidden=!ADMIN;loaded=true;renderFin();renderInd();renderChecks();renderResp();render();}
+function apply(d){CARS=d.carros.map(c=>{const e=ETAPA_VIEJA[c.etapa]||c.etapa,et={};Object.entries(c.etapas||{}).forEach(([k,v])=>{const n=ETAPA_VIEJA[k]||k;if(!et[n]||v<et[n])et[n]=v});return {...c,etapa:ETQ[e]?e:"transito",etapas:et}});ITEMS=d.items;CHECKS=d.checks.map(c=>[c.k,c.label]);RESP=d.responsables||[];ADMIN=d.admin===true;GASTOS=d.gastos||[];DOCS=d.documentos||[];FONDOS=d.fondos||[];GGEN=d.gastosGen||[];CONF=Object.assign({meta:2300,reserva:2000},d.config||{});EVID=d.evidencia||[];$("finTabBtn").hidden=!ADMIN;loaded=true;renderFin();renderInd();renderChecks();renderResp();render();}
 function msg(t,err){const m=$("carMsg");m.className="msg"+(err?" err":"");m.textContent=t||"";}
 function load(){if(busy||!CRED)return;api("getData").then(d=>{if(!busy)apply(d)}).catch(()=>{if(!loaded)$("cars").innerHTML='<p class="empty">No se pudieron cargar los carros. Revisa tu internet y recarga la página.</p>'});}
 function call(fn,...a){busy++;msg("Guardando…");render();renderChecks();renderResp();
@@ -302,7 +302,8 @@ document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.cl
   document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
   const t=b.dataset.tab;$("tabResumen").hidden=t!=="resumen";$("tabUrgencia").hidden=t!=="urgencia";$("tabCarros").hidden=t!=="carros";$("tabVendidos").hidden=t!=="vendidos";$("tabFinanzas").hidden=t!=="finanzas";$("tabIndicadores").hidden=t!=="indicadores";renderResumen();renderFin();renderInd()});
 $("resCopy").addEventListener("click",async()=>{const b=$("resCopy");try{await navigator.clipboard.writeText(resumenTexto());b.textContent="¡Copiado!"}catch(e){b.textContent="No se pudo copiar"}setTimeout(()=>b.textContent="Copiar resumen",2000)});
-function render(){renderResumen();const box=$("cars");const keep={};const act=document.activeElement;let focus=null;
+function docDirty(){return [...document.querySelectorAll('form[data-form="doc"]')].some(f=>{const q=n=>f.querySelector(`[name="${n}"]`);return (q("archivo")&&q("archivo").files.length)||(q("tipo")&&q("tipo").value!=="poliza")||(q("fecha")&&q("fecha").value)})}
+function render(){renderResumen();if(docDirty()&&!render.force)return;render.force=false;const box=$("cars");const keep={};const act=document.activeElement;let focus=null;
   box.querySelectorAll('form[data-form="item"]').forEach(f=>{keep[f.dataset.id+"|"+f.dataset.tipo]=[f.parte.value,f.pendiente.value,f.responsable?f.responsable.value:""];if(f.contains(act))focus=[f.dataset.id,f.dataset.tipo,act.name]});
   const keepF={};let focusK=null;box.querySelectorAll("[data-keep]").forEach(el=>{if(el.value!==el.defaultValue)keepF[el.dataset.keep]=el.value;if(el===act)focusK=el.dataset.keep});
   draw(box);
@@ -316,6 +317,35 @@ function gastosBlock(car,kp){const g=gastosDe(car).sort((a,b)=>(a.creado||0)-(b.
   ${pendG(car).length?`<div class="row" style="margin-top:6px"><span class="note" style="flex:1 1 200px">En amarillo: ${pendG(car).length} gasto${pendG(car).length===1?"":"s"} cargado${pendG(car).length===1?"":"s"} por JARVIS sin confirmar.</span><button class="primary" type="button" data-act="gConfAll" data-id="${id}" style="flex:0 0 auto">Confirmar todos</button></div>`:""}
   <div class="tbl" style="margin-top:6px"><table><tbody>${g.map(x=>`<tr${x.estado==="pendiente"?' style="background:#fff6a8;color:#1c2321"':""}><td>${esc(x.concepto)}${x.estado==="pendiente"?' <span class="tag">por confirmar</span>':""}</td><td style="text-align:right">${money(x.monto)}</td><td class="del" style="white-space:nowrap">${x.estado==="pendiente"?`<button class="ghost" data-act="gConf" data-id="${x.id}" aria-label="Confirmar ${esc(x.concepto)}" title="Confirmar">✓</button>`:""}<button class="ghost danger" data-act="gDel" data-id="${x.id}" aria-label="Borrar ${esc(x.concepto)}">✕</button></td></tr>`).join("")||'<tr><td class="empty">Sin gastos anotados. Mientras no tenga, se usa la inversión escrita a mano.</td></tr>'}</tbody></table></div>
   <form class="row" data-form="gasto" data-id="${id}" style="margin-top:6px"><input type="text" name="concepto" ${kp("gc")} placeholder="Concepto (ej. flete, grúa, pintura)" aria-label="Concepto del gasto" required><input type="number" name="monto" ${kp("gm")} inputmode="decimal" min="0" step="any" placeholder="Monto $" aria-label="Monto" required style="flex:0 1 120px"><button class="primary" type="submit">Agregar gasto</button></form>${man}</details>`}
+// ---- Documentos del carro (póliza, factura, DUCA…). Solo el administrador; los archivos quedan privados en Drive ----
+const DOC_T=[["poliza","Póliza"],["factura","Factura"],["duca","DUCA"],["pago","Comprobante de pago"],["otro","Otro"]];const DOC_L=Object.fromEntries(DOC_T);
+const docsDe=c=>DOCS.filter(d=>d.carro===c.id).sort((a,b)=>(b.creado||0)-(a.creado||0));
+const kb=n=>n==null?"":n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";
+let docSubiendo=null;
+function docsBlock(car){const id=car.id,all=docsDe(car),act=all.filter(d=>d.estado!=="reemplazado"),old=all.filter(d=>d.estado==="reemplazado");
+  const row=d=>`<tr${d.estado==="reemplazado"?' style="opacity:.6"':""}><td><b>${esc(DOC_L[d.tipo]||d.tipo)}</b>${d.estado==="reemplazado"?' <span class="tag">reemplazado</span>':""}<br><span class="note" style="display:inline">${esc(d.nombre)} · ${kb(d.tam)} · subido ${d.creado?new Date(d.creado).toLocaleDateString("es-SV"):""}${d.fecha?` · fecha del doc. ${new Date(d.fecha).toLocaleDateString("es-SV")}`:""}</span></td>
+    <td class="del" style="white-space:nowrap"><button class="ghost" type="button" data-act="docVer" data-id="${d.id}">Ver</button>${d.estado!=="reemplazado"?`<button class="ghost danger" type="button" data-act="docDel" data-id="${d.id}" aria-label="Borrar ${esc(d.nombre)}">✕</button>`:""}</td></tr>`;
+  return `<details class="revdet" data-det="d_${id}" ${detOpen.has("d_"+id)?"open":""}><summary>Documentos (${act.length})${act.some(d=>d.tipo==="poliza")?"":' <span class="note" style="display:inline">· sin póliza</span>'}</summary>
+  <div class="tbl" style="margin-top:6px"><table><tbody>${act.map(row).join("")||'<tr><td class="empty">Sin documentos. Sube la póliza, la factura o la DUCA de este carro.</td></tr>'}</tbody></table></div>
+  ${old.length?`<details style="margin-top:6px"><summary class="note">Historial: ${old.length} reemplazado${old.length===1?"":"s"}</summary><div class="tbl"><table><tbody>${old.map(row).join("")}</tbody></table></div></details>`:""}
+  <form class="row" data-form="doc" data-id="${id}" style="margin-top:6px;flex-wrap:wrap"><select name="tipo" aria-label="Tipo de documento" style="flex:0 1 170px">${DOC_T.map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select>
+  <input type="file" name="archivo" accept="application/pdf,image/jpeg,image/png" aria-label="Archivo PDF o foto" required style="flex:1 1 200px">
+  <input type="date" name="fecha" aria-label="Fecha del documento (opcional)" title="Fecha del documento (opcional)" style="flex:0 1 150px">
+  <button class="primary" type="submit" ${docSubiendo===id?"disabled":""}>${docSubiendo===id?"Subiendo…":"Subir"}</button></form>
+  <p class="note">PDF, JPG o PNG, máximo 10 MB. Se guardan en una carpeta privada; solo se ven aquí. Si subes otra póliza o factura, la anterior queda en el historial.${car.placa?` VIN/placa de este carro: <b>${esc(car.placa)}</b> — revisa que coincida con el documento.`:""}</p></details>`}
+function leerB64(file){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]||"");r.onerror=()=>no(r.error);r.readAsDataURL(file)})}
+async function subirDoc(form){const q=n=>form.querySelector(`[name="${n}"]`);const file=q("archivo").files[0];if(!file)return;const carro=form.dataset.id,tipo=q("tipo").value;
+  const mime=file.type||(/\.pdf$/i.test(file.name)?"application/pdf":"");
+  if(!["application/pdf","image/jpeg","image/png"].includes(mime)){msg("Solo se aceptan PDF, JPG o PNG.",true);return}
+  if(file.size>10*1024*1024){msg("El archivo pasa de 10 MB. Comprímelo o súbelo en partes.",true);return}
+  if(tipo==="poliza"||tipo==="factura"){const ya=DOCS.find(d=>d.carro===carro&&d.tipo===tipo&&d.estado==="activo");if(ya&&!confirm(`Este carro ya tiene ${DOC_L[tipo].toLowerCase()} (${ya.nombre}). La anterior quedará en el historial como reemplazada. ¿Continuar?`))return}
+  const fecha=fromInp(q("fecha").value);form.reset();docSubiendo=carro;busy++;msg("Subiendo documento…");render();
+  try{const b64=await leerB64(file);const d=await api("doc_add",[carro,tipo,file.name,mime,b64,fecha]);busy--;docSubiendo=null;apply(d);msg("Documento guardado.")}
+  catch(err){busy--;docSubiendo=null;render();msg("No se pudo subir: "+(err.message||"revisa tu internet"),true)}}
+async function verDoc(id){const w=window.open("","_blank");if(w)w.document.write('<p style="font:16px sans-serif;padding:20px">Abriendo documento…</p>');
+  try{const d=await api("doc_get",[id]);const bin=atob(d.b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    const url=URL.createObjectURL(new Blob([u8],{type:d.mime}));if(w)w.location.href=url;else{const a=document.createElement("a");a.href=url;a.download=d.nombre;a.click()}setTimeout(()=>URL.revokeObjectURL(url),120000)}
+  catch(err){if(w)w.close();msg("No se pudo abrir el documento: "+(err.message||"error"),true)}}
 function infoBlock(car){const id=car.id,et=car.etapas||{},t=car.tramites||{},d=diasCompra(car),s=sem(car),de=diasEtapa(car),ti=tramInfo(car),V=vendido(car);
   const ix=ETAPAS.findIndex(e=>e[0]===car.etapa);const gE=ganancia(car.precioEsperado,car),gR=ganancia(car.ventaPrecio,car);
   const kp=k=>`data-keep="${id}|${k}"`;
@@ -349,7 +379,7 @@ function infoBlock(car){const id=car.id,et=car.etapas||{},t=car.tramites||{},d=d
       ${ADMIN?(gastosDe(car).length?`<div class="fld">Inversión total (suma de gastos)<span class="num">${money(costoDe(car))}</span></div>`:`<label class="fld">Inversión total: compra + reparaciones ($)<input type="number" inputmode="decimal" min="0" step="any" data-act="cf" data-id="${id}" data-k="costo" ${kp("co")} value="${car.costo??""}"></label>`):""}
       ${ADMIN?`<div class="fld">Ganancia estimada<span class="num">${gE==null?"—":money(gE)}</span></div>`:""}</div>
     ${ADMIN&&gE==null?`<p class="note">Pon el precio esperado y la inversión total para ver la ganancia estimada.</p>`:""}
-    ${ADMIN?gastosBlock(car,kp):""}
+    ${ADMIN?gastosBlock(car,kp)+docsBlock(car):""}
   </section>
   <section class="info" aria-label="Cierre de venta"><h4>Cierre de venta</h4>
     ${V?`<div class="grid2"><div class="fld">Fecha de venta<span class="num">${fecha(car.ventaFecha)}</span></div><div class="fld">Precio final<span class="num">${money(car.ventaPrecio)}</span></div>${ADMIN?`<div class="fld">Ganancia real<span class="num">${gR==null?"—":money(gR)}</span></div>`:""}</div>
@@ -437,7 +467,7 @@ $("carForm").addEventListener("submit",e=>{e.preventDefault();const nombre=$("ca
   CARS.push({id:"tmp"+Date.now(),nombre,placa,creado:Date.now(),listo:false,rev:{},compra,etapa:"transito",etapas:compra?{transito:compra}:{},tramites:{}});$("carName").value="";$("carPlate").value="";$("carBuy").value="";call("addCar",nombre,placa,compra)});
 document.querySelector(".filters").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;filter=b.dataset.f;
   document.querySelectorAll(".filters button").forEach(x=>x.setAttribute("aria-pressed",x===b));render()});
-$("cars").addEventListener("submit",e=>{const gf=e.target.closest('form[data-form="gasto"]');if(gf){e.preventDefault();const concepto=gf.concepto.value.trim(),monto=Number(gf.monto.value);if(!concepto||!(monto>0))return;
+$("cars").addEventListener("submit",e=>{const df=e.target.closest('form[data-form="doc"]');if(df){e.preventDefault();subirDoc(df);return}const gf=e.target.closest('form[data-form="gasto"]');if(gf){e.preventDefault();const concepto=gf.concepto.value.trim(),monto=Number(gf.monto.value);if(!concepto||!(monto>0))return;
     gf.concepto.value="";gf.monto.value="";gf.concepto.defaultValue="";gf.monto.defaultValue="";GASTOS.push({id:"tmp"+Date.now(),carro:gf.dataset.id,concepto,monto,creado:Date.now(),estado:"confirmado"});call("fin_add","Gastos",{carro:gf.dataset.id,concepto,monto,fecha:hoy(),confirmado:true});return}
   const c=e.target.closest('form[data-form="chk"]');if(c){e.preventDefault();const label=c.label.value.trim();if(!label)return;c.reset();addCheck(label);return}
   const f=e.target.closest('form[data-form="item"]');if(!f)return;e.preventDefault();
@@ -448,6 +478,8 @@ $("cars").addEventListener("click",e=>{const el=e.target.closest("[data-act]");i
   if(a==="open"){open.has(id)?open.delete(id):open.add(id);render();return}
   if(String(id).startsWith("tmp"))return;
   if(a==="delItem"){ITEMS=ITEMS.filter(i=>i.id!==id);call("delItem",id)}
+  if(a==="docVer"){verDoc(id);return}
+  if(a==="docDel"){const d=DOCS.find(x=>x.id===id);if(d&&confirm(`¿Borrar "${d.nombre}"? Queda registrado como borrado (no se pierde el archivo).`)){DOCS=DOCS.filter(x=>x.id!==id);call("doc_del",id)}return}
   if(a==="gDel"){GASTOS=GASTOS.filter(g=>g.id!==id);call("fin_del","Gastos",id)}
   if(a==="gConfAll"&&car){const ids=pendG(car).map(g=>g.id).filter(x=>!String(x).startsWith("tmp"));ids.forEach(x=>{const g=GASTOS.find(y=>y.id===x);if(g)g.estado="confirmado"});if(ids.length)call("fin_confirmar",ids)}
   if(a==="gConf"){const g=GASTOS.find(x=>x.id===id);if(g)g.estado="confirmado";call("fin_confirmar",[id])}
@@ -663,7 +695,7 @@ async function descargarXlsx(btn){const t0=btn.textContent;btn.disabled=true;btn
   catch(e){btn.textContent="No se pudo descargar";}
   setTimeout(()=>{btn.textContent=t0;btn.disabled=false},2500)}
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261206231833";
+const VER="20261208000245";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName)&&d.value)return;location.reload()}}catch(e){}}
 setInterval(checkVer,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer()});checkVer();
