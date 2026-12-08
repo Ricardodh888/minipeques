@@ -318,15 +318,15 @@ function gastosBlock(car,kp){const g=gastosDe(car).sort((a,b)=>(a.creado||0)-(b.
   <div class="tbl" style="margin-top:6px"><table><tbody>${g.map(x=>`<tr${x.estado==="pendiente"?' style="background:#fff6a8;color:#1c2321"':""}><td>${esc(x.concepto)}${x.estado==="pendiente"?' <span class="tag">por confirmar</span>':""}</td><td style="text-align:right">${money(x.monto)}</td><td class="del" style="white-space:nowrap">${x.estado==="pendiente"?`<button class="ghost" data-act="gConf" data-id="${x.id}" aria-label="Confirmar ${esc(x.concepto)}" title="Confirmar">✓</button>`:""}<button class="ghost danger" data-act="gDel" data-id="${x.id}" aria-label="Borrar ${esc(x.concepto)}">✕</button></td></tr>`).join("")||'<tr><td class="empty">Sin gastos anotados. Mientras no tenga, se usa la inversión escrita a mano.</td></tr>'}</tbody></table></div>
   <form class="row" data-form="gasto" data-id="${id}" style="margin-top:6px"><input type="text" name="concepto" ${kp("gc")} placeholder="Concepto (ej. flete, grúa, pintura)" aria-label="Concepto del gasto" required><input type="number" name="monto" ${kp("gm")} inputmode="decimal" min="0" step="any" placeholder="Monto $" aria-label="Monto" required style="flex:0 1 120px"><button class="primary" type="submit">Agregar gasto</button></form>${man}</details>`}
 // ---- Documentos del carro (póliza, factura, DUCA…). Solo el administrador; los archivos quedan privados en Drive ----
-const DOC_T=[["poliza","Póliza"],["factura","Factura"],["duca","DUCA"],["pago","Comprobante de pago"],["otro","Otro"]];const DOC_L=Object.fromEntries(DOC_T);
+const DOC_T=[["poliza","Póliza (DUCA)"],["factura","Factura"],["pago","Comprobante de pago"],["otro","Otro"]];const DOC_L=Object.assign({duca:"Póliza (DUCA)"},Object.fromEntries(DOC_T));
 const docsDe=c=>DOCS.filter(d=>d.carro===c.id).sort((a,b)=>(b.creado||0)-(a.creado||0));
 const kb=n=>n==null?"":n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";
 let docSubiendo=null;
 function docsBlock(car){const id=car.id,all=docsDe(car),act=all.filter(d=>d.estado!=="reemplazado"),old=all.filter(d=>d.estado==="reemplazado");
   const row=d=>`<tr${d.estado==="reemplazado"?' style="opacity:.6"':""}><td><b>${esc(DOC_L[d.tipo]||d.tipo)}</b>${d.estado==="reemplazado"?' <span class="tag">reemplazado</span>':""}<br><span class="note" style="display:inline">${esc(d.nombre)} · ${kb(d.tam)} · subido ${d.creado?new Date(d.creado).toLocaleDateString("es-SV"):""}${d.fecha?` · fecha del doc. ${new Date(d.fecha).toLocaleDateString("es-SV")}`:""}</span></td>
     <td class="del" style="white-space:nowrap"><button class="ghost" type="button" data-act="docVer" data-id="${d.id}">Ver</button>${d.estado!=="reemplazado"?`<button class="ghost danger" type="button" data-act="docDel" data-id="${d.id}" aria-label="Borrar ${esc(d.nombre)}">✕</button>`:""}</td></tr>`;
-  return `<details class="revdet" data-det="d_${id}" ${detOpen.has("d_"+id)?"open":""}><summary>Documentos (${act.length})${act.some(d=>d.tipo==="poliza")?"":' <span class="note" style="display:inline">· sin póliza</span>'}</summary>
-  <div class="tbl" style="margin-top:6px"><table><tbody>${act.map(row).join("")||'<tr><td class="empty">Sin documentos. Sube la póliza, la factura o la DUCA de este carro.</td></tr>'}</tbody></table></div>
+  return `<details class="revdet" data-det="d_${id}" ${detOpen.has("d_"+id)?"open":""}><summary>Documentos (${act.length})${act.some(d=>d.tipo==="poliza"||d.tipo==="duca")?"":' <span class="note" style="display:inline">· sin póliza</span>'}</summary>
+  <div class="tbl" style="margin-top:6px"><table><tbody>${act.map(row).join("")||'<tr><td class="empty">Sin documentos. Sube la póliza (DUCA) o la factura de este carro.</td></tr>'}</tbody></table></div>
   ${old.length?`<details style="margin-top:6px"><summary class="note">Historial: ${old.length} reemplazado${old.length===1?"":"s"}</summary><div class="tbl"><table><tbody>${old.map(row).join("")}</tbody></table></div></details>`:""}
   <form class="row" data-form="doc" data-id="${id}" style="margin-top:6px;flex-wrap:wrap"><select name="tipo" aria-label="Tipo de documento" style="flex:0 1 170px">${DOC_T.map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select>
   <input type="file" name="archivo" accept="application/pdf,image/jpeg,image/png" aria-label="Archivo PDF o foto" required style="flex:1 1 200px">
@@ -695,7 +695,7 @@ async function descargarXlsx(btn){const t0=btn.textContent;btn.disabled=true;btn
   catch(e){btn.textContent="No se pudo descargar";}
   setTimeout(()=>{btn.textContent=t0;btn.disabled=false},2500)}
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261208000245";
+const VER="20261208002452";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName)&&d.value)return;location.reload()}}catch(e){}}
 setInterval(checkVer,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer()});checkVer();
