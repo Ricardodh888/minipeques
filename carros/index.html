@@ -60,8 +60,9 @@ details.panel summary small{font-family:var(--body);font-size:13px;color:var(--m
 .chklist li{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0;font-size:15px}
 .summary{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
 #login{max-width:380px;margin:12vh auto 0}#login h1{margin-bottom:6px}.who{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
-.tabs{display:flex;border-bottom:2px solid var(--line);gap:4px}.tabs button{border:0;border-radius:8px 8px 0 0;background:none;color:var(--muted);font-family:var(--display);font-size:19px;padding:8px 16px;margin-bottom:-2px;border-bottom:3px solid transparent}
+.tabs{display:flex;border-bottom:2px solid var(--line);gap:4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tabs::-webkit-scrollbar{display:none}.tabs button{flex:0 0 auto;white-space:nowrap;line-height:1.2;border:0;border-radius:8px 8px 0 0;background:none;color:var(--muted);font-family:var(--display);font-size:19px;padding:8px 16px;margin-bottom:-2px;border-bottom:3px solid transparent}
 .tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+@media (max-width:640px){.tabs button{font-size:16px;padding:8px 10px}}
 .res{display:flex;flex-direction:column;gap:12px}.res .car{padding:12px 14px}.res h3{font-size:22px;line-height:1.1}.res .meta{color:var(--muted);font-size:13px;margin:2px 0 8px}
 .res h5{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:10px 0 4px;font-weight:600}.res ul{margin:0;padding-left:20px}.res li{padding:2px 0;overflow-wrap:anywhere}
 .urgdet summary{cursor:pointer;font-size:14px;color:var(--muted);font-weight:600;padding:2px 0}.urgdet[open] summary{margin-bottom:6px}
@@ -695,7 +696,7 @@ async function descargarXlsx(btn){const t0=btn.textContent;btn.disabled=true;btn
   catch(e){btn.textContent="No se pudo descargar";}
   setTimeout(()=>{btn.textContent=t0;btn.disabled=false},2500)}
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261208002452";
+const VER="20261209185016";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName)&&d.value)return;location.reload()}}catch(e){}}
 setInterval(checkVer,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer()});checkVer();
