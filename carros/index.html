@@ -94,6 +94,16 @@ input[type=date],input[type=number]{border:1px solid var(--line);border-radius:8
 .neg{color:var(--danger)}.pos{color:var(--ok)}.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:999px;padding:1px 7px;background:var(--bg);color:var(--muted);border:1px solid var(--line)}.tag.final{background:var(--ok-bg);color:var(--ok);border-color:transparent}
 .fin .big{display:flex;gap:18px;flex-wrap:wrap}.fin .big div{display:flex;flex-direction:column;font-size:13px;color:var(--muted)}.fin .big b{font-family:var(--display);font-size:26px;color:var(--ink);line-height:1.1}
 .fin input[type=text],.fin input[type=number],.fin input[type=date],.fin select{min-height:38px;padding:5px 8px;font-size:15px}.switch{display:flex;gap:8px;align-items:center;font-size:15px;font-weight:600}
+.dt th,.dt td{white-space:nowrap;vertical-align:middle}.dt td.c,.dt th.c{text-align:center}.dt th{font-size:13px}
+.dt .vin{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}.dt .lnk{border:0;background:none;padding:4px 2px;min-height:36px;font-weight:600;color:var(--accent);text-align:left;text-decoration:underline;white-space:normal}
+.dt .dk{min-height:36px;padding:4px 10px;font-size:13px;border-radius:999px;font-weight:600}.dt .dk.si{background:var(--ok-bg);color:var(--ok);border-color:transparent}.dt .dk.no{background:#fbe1df;color:#b3261e;border-color:transparent}
+.dt .ok-r td{background:color-mix(in srgb,var(--ok-bg) 45%,transparent)}
+@media (prefers-color-scheme:dark){.dt .dk.no{background:#3a1715;color:#f2867e}}
+dialog{border:0;border-radius:14px;padding:0;max-width:min(560px,94vw);width:100%;background:var(--card);color:var(--ink)}dialog::backdrop{background:rgba(0,0,0,.55)}
+.dlg{padding:22px;display:flex;flex-direction:column;gap:14px}.dlg-kick{margin:0;font-size:12px;font-weight:700;color:var(--danger);text-transform:uppercase;letter-spacing:.05em}
+.drop{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 16px;border:2px dashed var(--accent);border-radius:12px;background:var(--bg);text-align:center;cursor:pointer}.drop.over{background:var(--ok-bg)}.drop-t{font-weight:600;overflow-wrap:anywhere}
+.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.vinchk{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:10px;background:var(--warn-bg);color:var(--ink);font-size:14px}.vinchk b{font-family:ui-monospace,Menlo,Consolas,monospace}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <form class="panel" id="login" hidden>
@@ -104,9 +114,10 @@ input[type=date],input[type=number]{border:1px solid var(--line);border-radius:8
 </form>
 <div class="wrap" id="app" hidden>
   <div class="who"><span id="who"></span><button class="ghost" type="button" id="logout">Cerrar sesión</button></div>
-  <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="carros" aria-selected="true">Carros</button><button type="button" role="tab" data-tab="urgencia" aria-selected="false">Prioridades</button><button type="button" role="tab" data-tab="resumen" aria-selected="false">Resumen de lo que falta</button><button type="button" role="tab" data-tab="vendidos" aria-selected="false">Vendidos</button><button type="button" role="tab" data-tab="indicadores" aria-selected="false">Indicadores</button><button type="button" role="tab" data-tab="finanzas" aria-selected="false" id="finTabBtn" hidden>Finanzas</button></div>
+  <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="carros" aria-selected="true">Carros</button><button type="button" role="tab" data-tab="urgencia" aria-selected="false">Prioridades</button><button type="button" role="tab" data-tab="resumen" aria-selected="false">Resumen de lo que falta</button><button type="button" role="tab" data-tab="finanzas" aria-selected="false" id="finTabBtn" hidden>Finanzas</button><button type="button" role="tab" data-tab="documentos" aria-selected="false" id="docTabBtn" hidden>Documentos</button><button type="button" role="tab" data-tab="vendidos" aria-selected="false">Vendidos</button><button type="button" role="tab" data-tab="indicadores" aria-selected="false">Indicadores</button></div>
   <div id="tabIndicadores" hidden></div>
   <div id="tabFinanzas" hidden></div>
+  <div id="tabDocumentos" hidden></div>
   <div id="tabVendidos" hidden><div class="summary" id="vendSum" style="margin-bottom:12px"></div><h2 style="font-size:22px;margin:4px 0 8px">Encargados <small class="note" style="font-family:var(--body);font-size:13px">ya vendidos, todavía en proceso</small></h2><div class="res" id="encList"></div><h2 style="font-size:22px;margin:18px 0 8px">Historial de ventas</h2><div class="res" id="vendList"></div></div>
   <div id="tabUrgencia" hidden><div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="sub" style="margin:0" id="urgInfo"></p><button type="button" id="urgCopy">Copiar para WhatsApp</button></div>
     <p class="note" style="margin-bottom:10px">Carros sin vender, del que lleva más tiempo desde la compra al que lleva menos. Meta: vender en 3 meses. 🟢 menos de 2.7 meses · 🟡 de 2.7 a 3 meses · 🟠 al cumplir 3 meses · 🔴 más de 3.2 meses.</p><div class="res urg" id="urg"></div><section class="panel" id="etapaRes" style="margin-top:16px"></section></div>
@@ -129,6 +140,15 @@ input[type=date],input[type=number]{border:1px solid var(--line);border-radius:8
     <form class="row" id="respForm"><input type="text" id="respIn" placeholder="Nuevo responsable (ej. Carlos)" aria-label="Nuevo responsable" required><button class="primary" type="submit">Agregar</button></form></details>
   </div>
 </div>
+<dialog id="docDlg" aria-labelledby="dlgT"><form method="dialog" id="dlgForm" class="dlg">
+  <div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><p class="dlg-kick" id="dlgKick"></p><h2 id="dlgT" style="font-size:26px">Subir documento</h2><p class="sub" id="dlgCar"></p></div><button type="button" class="ghost" id="dlgX" aria-label="Cerrar" style="flex:0 0 auto">✕</button></div>
+  <label class="fld">Tipo de documento<select id="dlgTipo"></select></label>
+  <label class="drop" id="dlgDrop"><span class="drop-t" id="dlgFileT">Arrastra el archivo aquí o toca para elegirlo</span><span class="note">PDF, JPG o PNG · máximo 10 MB · en el teléfono también puedes tomar la foto</span><input type="file" id="dlgFile" accept="application/pdf,image/jpeg,image/png" class="vh"></label>
+  <label class="vinchk"><input type="checkbox" id="dlgVin"><span id="dlgVinT"></span></label>
+  <p class="msg" id="dlgMsg" aria-live="polite"></p>
+  <div class="row" style="justify-content:flex-end"><button type="button" id="dlgCancel">Cancelar</button><button type="submit" class="primary" id="dlgSave" disabled>Guardar documento</button></div>
+  <p class="note">Si ya había uno del mismo tipo, el anterior queda como «reemplazado».</p>
+</form></dialog>
 <script>
 {
 const API="https://script.google.com/macros/s/AKfycbyrO8PthBtbonz8G-YZhub0cYhVd-ut06MyvTCvd1_4b1mS8s67f83tCuFl9CoOjRug/exec";
@@ -199,7 +219,7 @@ $("login").addEventListener("submit",async e=>{e.preventDefault();const c={u:$("
 $("logout").addEventListener("click",()=>showLogin());
 function stats(car){const it=ITEMS.filter(i=>i.carro===car.id);const done=it.filter(i=>i.hecho).length;const rev=car.rev||{};
   return {it,done,total:it.length,faltan:it.length-done,revOk:CHECKS.every(([k])=>rev[k])};}
-function apply(d){CARS=d.carros.map(c=>{const e=ETAPA_VIEJA[c.etapa]||c.etapa,et={};Object.entries(c.etapas||{}).forEach(([k,v])=>{const n=ETAPA_VIEJA[k]||k;if(!et[n]||v<et[n])et[n]=v});return {...c,etapa:ETQ[e]?e:"transito",etapas:et}});ITEMS=d.items;CHECKS=d.checks.map(c=>[c.k,c.label]);RESP=d.responsables||[];ADMIN=d.admin===true;GASTOS=d.gastos||[];DOCS=d.documentos||[];FONDOS=d.fondos||[];GGEN=d.gastosGen||[];CONF=Object.assign({meta:2300,reserva:2000},d.config||{});EVID=d.evidencia||[];$("finTabBtn").hidden=!ADMIN;loaded=true;renderFin();renderInd();renderChecks();renderResp();render();}
+function apply(d){CARS=d.carros.map(c=>{const e=ETAPA_VIEJA[c.etapa]||c.etapa,et={};Object.entries(c.etapas||{}).forEach(([k,v])=>{const n=ETAPA_VIEJA[k]||k;if(!et[n]||v<et[n])et[n]=v});return {...c,etapa:ETQ[e]?e:"transito",etapas:et}});ITEMS=d.items;CHECKS=d.checks.map(c=>[c.k,c.label]);RESP=d.responsables||[];ADMIN=d.admin===true;GASTOS=d.gastos||[];DOCS=d.documentos||[];FONDOS=d.fondos||[];GGEN=d.gastosGen||[];CONF=Object.assign({meta:2300,reserva:2000},d.config||{});EVID=d.evidencia||[];$("finTabBtn").hidden=!ADMIN;$("docTabBtn").hidden=!ADMIN;if(!ADMIN&&!$("tabDocumentos").hidden)document.querySelector('.tabs [data-tab="carros"]').click();loaded=true;renderFin();renderDocTab();renderInd();renderChecks();renderResp();render();}
 function msg(t,err){const m=$("carMsg");m.className="msg"+(err?" err":"");m.textContent=t||"";}
 function load(){if(busy||!CRED)return;api("getData").then(d=>{if(!busy)apply(d)}).catch(()=>{if(!loaded)$("cars").innerHTML='<p class="empty">No se pudieron cargar los carros. Revisa tu internet y recarga la página.</p>'});}
 function call(fn,...a){busy++;msg("Guardando…");render();renderChecks();renderResp();
@@ -301,7 +321,7 @@ function resumenTexto(){const tit=TIPO==="parte"?"*Partes por comprar*\n\n":WHO?
   if(L.length===1)L.push("Todo completo");return L.join("\n")}).join("\n\n")||(filtrando()?"No hay nada pendiente con este filtro.":"No hay carros en proceso."));}
 document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
-  const t=b.dataset.tab;$("tabResumen").hidden=t!=="resumen";$("tabUrgencia").hidden=t!=="urgencia";$("tabCarros").hidden=t!=="carros";$("tabVendidos").hidden=t!=="vendidos";$("tabFinanzas").hidden=t!=="finanzas";$("tabIndicadores").hidden=t!=="indicadores";renderResumen();renderFin();renderInd()});
+  const t=b.dataset.tab;$("tabResumen").hidden=t!=="resumen";$("tabUrgencia").hidden=t!=="urgencia";$("tabCarros").hidden=t!=="carros";$("tabVendidos").hidden=t!=="vendidos";$("tabFinanzas").hidden=t!=="finanzas";$("tabDocumentos").hidden=t!=="documentos";$("tabIndicadores").hidden=t!=="indicadores";renderResumen();renderFin();renderInd();renderDocTab()});
 $("resCopy").addEventListener("click",async()=>{const b=$("resCopy");try{await navigator.clipboard.writeText(resumenTexto());b.textContent="¡Copiado!"}catch(e){b.textContent="No se pudo copiar"}setTimeout(()=>b.textContent="Copiar resumen",2000)});
 function docDirty(){return [...document.querySelectorAll('form[data-form="doc"]')].some(f=>{const q=n=>f.querySelector(`[name="${n}"]`);return (q("archivo")&&q("archivo").files.length)||(q("tipo")&&q("tipo").value!=="poliza")||(q("fecha")&&q("fecha").value)})}
 function render(){renderResumen();if(docDirty()&&!render.force)return;render.force=false;const box=$("cars");const keep={};const act=document.activeElement;let focus=null;
@@ -347,6 +367,61 @@ async function verDoc(id){const w=window.open("","_blank");if(w)w.document.write
   try{const d=await api("doc_get",[id]);const bin=atob(d.b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
     const url=URL.createObjectURL(new Blob([u8],{type:d.mime}));if(w)w.location.href=url;else{const a=document.createElement("a");a.href=url;a.download=d.nombre;a.click()}setTimeout(()=>URL.revokeObjectURL(url),120000)}
   catch(err){if(w)w.close();msg("No se pudo abrir el documento: "+(err.message||"error"),true)}}
+// ---- Pestaña «Documentos»: todos los carros y qué documento falta. Solo administrador ----
+const SUBASTAS=["Copart","IAAI"];
+const DOC4=[["poliza","Póliza (DUCA)"],["factura","Factura"],["pago","Compraventa"],["otro","Comprobante de pago"]];
+const docAct=(c,t)=>DOCS.filter(d=>d.carro===c.id&&d.estado!=="reemplazado"&&d.estado!=="borrado"&&(d.tipo===t||(t==="poliza"&&d.tipo==="duca"))).sort((a,b)=>(b.creado||0)-(a.creado||0))[0]||null;
+const docN=c=>DOC4.filter(([t])=>docAct(c,t)).length;
+let DFIL="todos";try{DFIL=localStorage.getItem("cc_dfil")||"todos"}catch(e){}
+function renderDocTab(){const box=$("tabDocumentos");if(!box||!loaded||!ADMIN||box.hidden)return;
+  const all=[...CARS].sort((a,b)=>(vendidoOEnc(a)-vendidoOEnc(b))||((b.compra||b.creado||0)-(a.compra||a.creado||0)));
+  const F={todos:["Todos",()=>true],sin:["Sin vender",c=>!vendidoOEnc(c)],vend:["Vendidos",vendidoOEnc],copart:["Copart",c=>c.subasta==="Copart"],iaai:["IAAI",c=>c.subasta==="IAAI"],inc:["Solo incompletos",c=>docN(c)<4]};
+  if(!F[DFIL])DFIL="todos";const list=all.filter(F[DFIL][1]);const comp=all.filter(c=>docN(c)===4).length;
+  const falta=t=>all.filter(c=>!docAct(c,t)).length;
+  const cell=(c,t,l)=>{const d=docAct(c,t);return d?`<td class="c"><button type="button" class="dk si" data-dact="ver" data-id="${d.id}" aria-label="Ver ${esc(l)} de ${esc(c.nombre)}" title="${esc(d.nombre)}">✓ Ver</button></td>`
+    :`<td class="c"><button type="button" class="dk no" data-dact="subir" data-id="${c.id}" data-t="${t}" aria-label="Subir ${esc(l)} de ${esc(c.nombre)}">✗ Subir</button></td>`};
+  const sc=n=>`<span class="sem ${n===4?"verde":n?"naranja":"rojo"}">${n} de 4</span>`;
+  box.innerHTML=`<div style="display:flex;flex-direction:column;gap:14px">
+  <header><h1>Documentos</h1><p class="sub">Todos los carros, vendidos y sin vender. Toca <b>Subir</b> en lo que falta para cargarlo aquí mismo, o <b>Ver</b> para abrir el que ya está. Toca el nombre para abrir la ficha del carro.</p></header>
+  <div class="summary"><span><b>${comp} de ${all.length}</b>carros completos</span>${DOC4.map(([t,l])=>`<span><b>${falta(t)}</b>${esc(l)} faltan</span>`).join("")}</div>
+  <div class="filters" role="group" aria-label="Filtrar documentos">${Object.entries(F).map(([k,[l,f]])=>`<button type="button" data-dfil="${k}" aria-pressed="${DFIL===k}">${l}${k==="inc"?"":` (${all.filter(f).length})`}</button>`).join("")}</div>
+  ${list.length?`<div class="tbl"><table class="dt"><thead><tr><th>Carro</th><th>Estado</th><th>Subasta</th><th>Lote</th><th>VIN</th>${DOC4.map(([,l])=>`<th class="c">${esc(l)}</th>`).join("")}<th class="c">Completo</th></tr></thead><tbody>
+  ${list.map(c=>{const n=docN(c);return `<tr${n===4?' class="ok-r"':""}><td><button type="button" class="lnk" data-dact="ficha" data-id="${c.id}">${esc(c.nombre)}</button></td>
+    <td>${vendidoOEnc(c)?`<span class="sem vendido">${vendido(c)?"Vendido":"Encargado"}</span>`:'<span class="sem gris">Sin vender</span>'}</td>
+    <td>${esc(c.subasta)||'<span class="note">—</span>'}</td><td>${esc(c.lote)||'<span class="note">—</span>'}</td><td class="vin">${esc(c.placa)||'<span class="note">sin VIN</span>'}</td>
+    ${DOC4.map(([t,l])=>cell(c,t,l)).join("")}<td class="c">${sc(n)}</td></tr>`}).join("")}</tbody></table></div>`:'<p class="empty">No hay carros en este filtro.</p>'}
+  <p class="note">✓ verde: hay un documento vigente de ese tipo. ✗ roja: falta. La subasta y el lote se escriben en la ficha de cada carro (Datos del carro).</p></div>`}
+let dlgCar=null;
+function abrirSubir(carId,tipo){const c=CARS.find(x=>x.id===carId);if(!c)return;dlgCar=c;
+  $("dlgTipo").innerHTML=DOC_T.map(([k,l])=>`<option value="${k}" ${k===tipo?"selected":""}>${l}</option>`).join("");
+  $("dlgCar").innerHTML=`${esc(c.nombre)}${c.placa?` · <span class="vin" style="font-family:ui-monospace,Menlo,Consolas,monospace">${esc(c.placa)}</span>`:""}`;
+  $("dlgVinT").innerHTML=c.placa?`Revisé que el VIN del documento es <b>${esc(c.placa)}</b>.`:"Este carro no tiene VIN escrito. Revisé que el documento es de este carro.";
+  $("dlgFile").value="";$("dlgVin").checked=false;$("dlgMsg").textContent="";$("dlgMsg").className="msg";dlgTitulo();dlgOk();
+  const dl=$("docDlg");if(dl.showModal)dl.showModal();else dl.setAttribute("open","")}
+function dlgTitulo(){const t=$("dlgTipo").value,l=DOC_L[t]||t;$("dlgT").textContent="Subir "+l.toLowerCase();$("dlgKick").textContent=dlgCar&&docAct(dlgCar,t)?"Ya tiene · se reemplaza":"Falta · "+l}
+function dlgOk(){const f=$("dlgFile").files[0];$("dlgFileT").textContent=f?`${f.name} · ${kb(f.size)}`:"Arrastra el archivo aquí o toca para elegirlo";$("dlgSave").disabled=!(f&&$("dlgVin").checked)||docSubiendo!=null}
+function cerrarDlg(){const dl=$("docDlg");if(dl.close)dl.close();else dl.removeAttribute("open");dlgCar=null}
+$("dlgTipo").addEventListener("change",dlgTitulo);$("dlgFile").addEventListener("change",dlgOk);$("dlgVin").addEventListener("change",dlgOk);
+$("dlgX").addEventListener("click",cerrarDlg);$("dlgCancel").addEventListener("click",cerrarDlg);
+const drop=$("dlgDrop");["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>{const f=e.dataTransfer&&e.dataTransfer.files;if(f&&f.length){const dt=new DataTransfer();dt.items.add(f[0]);$("dlgFile").files=dt.files;dlgOk()}});
+$("dlgForm").addEventListener("submit",async e=>{e.preventDefault();const c=dlgCar,file=$("dlgFile").files[0],tipo=$("dlgTipo").value;if(!c||!file||!$("dlgVin").checked)return;
+  const m=$("dlgMsg"),err=t=>{m.className="msg err";m.textContent=t};
+  const mime=file.type||(/\.pdf$/i.test(file.name)?"application/pdf":/\.png$/i.test(file.name)?"image/png":/\.jpe?g$/i.test(file.name)?"image/jpeg":"");
+  if(!["application/pdf","image/jpeg","image/png"].includes(mime))return err("Solo se aceptan PDF, JPG o PNG.");
+  if(file.size>10*1024*1024)return err("El archivo pasa de 10 MB. Comprímelo o tómale otra foto.");
+  docSubiendo=c.id;busy++;dlgOk();$("dlgSave").textContent="Subiendo…";m.className="msg";m.textContent="Subiendo documento…";
+  try{const b64=await leerB64(file);const d=await api("doc_add",[c.id,tipo,file.name,mime,b64,null]);busy--;docSubiendo=null;cerrarDlg();apply(d);msg("Documento guardado.")}
+  catch(x){busy--;docSubiendo=null;err("No se pudo subir: "+(x.message||"revisa tu internet"))}
+  $("dlgSave").textContent="Guardar documento";dlgOk()});
+$("tabDocumentos").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.dfil){DFIL=b.dataset.dfil;try{localStorage.setItem("cc_dfil",DFIL)}catch(x){}renderDocTab();return}
+  const a=b.dataset.dact,id=b.dataset.id;if(a==="ver")verDoc(id);if(a==="subir")abrirSubir(id,b.dataset.t);
+  if(a==="ficha"){const c=CARS.find(x=>x.id===id);if(!c)return;document.querySelector('.tabs [data-tab="carros"]').click();
+    const fb=document.querySelector(`.filters [data-f="${vendidoOEnc(c)?"vendidos":"todos"}"]`);if(fb)fb.click();
+    open.add(id);detOpen.add("d_"+id);render.force=true;render();
+    const el=document.querySelector(`[data-det="d_${id}"]`);if(el)el.scrollIntoView({block:"center"})}});
 function infoBlock(car){const id=car.id,et=car.etapas||{},t=car.tramites||{},d=diasCompra(car),s=sem(car),de=diasEtapa(car),ti=tramInfo(car),V=vendido(car);
   const ix=ETAPAS.findIndex(e=>e[0]===car.etapa);const gE=ganancia(car.precioEsperado,car),gR=ganancia(car.ventaPrecio,car);
   const kp=k=>`data-keep="${id}|${k}"`;
@@ -360,7 +435,9 @@ function infoBlock(car){const id=car.id,et=car.etapas||{},t=car.tramites||{},d=d
   return `<section class="info" aria-label="Seguimiento del carro">
     <h4>Datos del carro</h4>
     <div class="grid2"><label class="fld">Nombre del carro<input type="text" data-act="ct" data-id="${id}" data-k="nombre" ${kp("nom")} value="${esc(car.nombre)}"></label>
-      <label class="fld">Placa o VIN<input type="text" data-act="ct" data-id="${id}" data-k="placa" ${kp("vin")} value="${esc(car.placa)}" placeholder="Escribe el VIN"></label></div>
+      <label class="fld">Placa o VIN<input type="text" data-act="ct" data-id="${id}" data-k="placa" ${kp("vin")} value="${esc(car.placa)}" placeholder="Escribe el VIN"></label>
+      <label class="fld">Subasta<select data-act="ct" data-id="${id}" data-k="subasta"><option value="">—</option>${SUBASTAS.map(x=>`<option value="${x}" ${car.subasta===x?"selected":""}>${x}</option>`).join("")}</select></label>
+      <label class="fld">Lote<input type="text" data-act="ct" data-id="${id}" data-k="lote" ${kp("lote")} value="${esc(car.lote)}" placeholder="Número de lote" inputmode="numeric"></label></div>
     <h4>Compra y tiempo</h4>
     <div class="grid2"><label class="fld">Fecha de compra<input type="date" data-act="cf" data-id="${id}" data-k="compra" ${kp("compra")} value="${toInp(car.compra)}"></label>
       <div class="fld">${V?"Tiempo hasta venderse":"Tiempo sin vender"}<span class="num">${d==null?"—":meses(d)}</span><span class="sem ${s.c}" style="align-self:flex-start">${s.t}</span></div></div>
@@ -696,7 +773,7 @@ async function descargarXlsx(btn){const t0=btn.textContent;btn.disabled=true;btn
   catch(e){btn.textContent="No se pudo descargar";}
   setTimeout(()=>{btn.textContent=t0;btn.disabled=false},2500)}
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261209185016";
+const VER="20261210203443";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName)&&d.value)return;location.reload()}}catch(e){}}
 setInterval(checkVer,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer()});checkVer();
