@@ -14,7 +14,8 @@
    "edad": "4T",
    "orden_edad": 48,
    "genero": "Niño",
-   "fecha": "2026-10-23"
+   "fecha": "2026-10-23",
+   "estado": "apartada"
   },
   {
    "id": "18e14dd3d268",
@@ -934,7 +935,8 @@
    "edad": "3-6M",
    "orden_edad": 3,
    "genero": "Niño",
-   "fecha": "2026-10-23"
+   "fecha": "2026-10-23",
+   "estado": "apartada"
   },
   {
    "id": "4de71653f854",
@@ -1004,7 +1006,8 @@
    "edad": "NB",
    "orden_edad": 0,
    "genero": "Niña",
-   "fecha": "2026-10-26"
+   "fecha": "2026-10-26",
+   "estado": "apartada"
   },
   {
    "id": "e3e4a6bbf4b5",
@@ -1214,7 +1217,8 @@
    "edad": "NB",
    "orden_edad": 0,
    "genero": "Niña",
-   "fecha": "2026-10-26"
+   "fecha": "2026-10-26",
+   "estado": "apartada"
   },
   {
    "id": "85b496df175b",
@@ -1404,7 +1408,8 @@
    "edad": "6M",
    "orden_edad": 6,
    "genero": "Niño",
-   "fecha": "2026-10-26"
+   "fecha": "2026-10-26",
+   "estado": "apartada"
   },
   {
    "id": "f88d07811128",
@@ -3434,7 +3439,8 @@
    "edad": "M 8/10",
    "orden_edad": 108,
    "genero": "Niña",
-   "fecha": "2026-10-27"
+   "fecha": "2026-10-27",
+   "estado": "apartada"
   },
   {
    "id": "17fb5ec7c619",
