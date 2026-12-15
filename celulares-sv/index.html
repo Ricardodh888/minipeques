@@ -59,7 +59,7 @@ label{font-size:13px;color:var(--mute);display:block}
 .note{font-size:13px;color:var(--mute)}
 body.ro .adm{display:none!important}.dt{white-space:nowrap}
 .imei{display:flex;gap:6px}.imei input{flex:1}
-#login{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:9;padding:16px}#login[hidden]{display:none}
+#login{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:9;padding:16px}#login[hidden]{display:none}body.noph #addP,body.noph [data-sell],body.noph [data-edit],body.noph [data-es],body.noph [data-undo]{display:none!important}
 #msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--rose);color:#1a0f1f;padding:10px 16px;border-radius:10px;font-weight:600;display:none}
 .k .x{position:absolute;top:8px;right:8px;min-height:30px;padding:4px 8px;font-size:12px;background:transparent;color:var(--mute)}.k{position:relative}.wide{grid-column:1/-1}
 .fin td:first-child{color:var(--mute)}.fin tr.t td{font-weight:600;color:var(--ink);border-top:2px solid var(--dusk)}
@@ -500,7 +500,7 @@ const toPub=t=>{const o={};PUB.forEach(k=>{if(t[k]!==''&&t[k]!=null)o[k]=t[k]});
 const toFin=t=>{const o={id:String(t.id)};FINK.forEach(k=>{if(t[k]!==''&&t[k]!=null)o[k]=t[k]});if(t.venta_fecha){o.venta={};VK.forEach(k=>{const v=t['venta_'+k];if(v!==''&&v!=null)o.venta[k]=v});o.venta.fecha=String(o.venta.fecha)}return o};
 const snap=a=>({docs:a.map(x=>({id:String(x.id),data:()=>x}))});
 function emit(){for(const l of LS){try{const k=l.k;if(k==='phones')l.cb(snap(S.telefonos.map(toPub)));else if(S.rol!=='admin'){l.err&&l.err(new Error('denied'))}else if(k==='fin')l.cb(snap(S.telefonos.map(toFin)));else if(k==='gastos'||k==='caja')l.cb(snap(S[k]||[]));else if(k.startsWith('cfg/')){const v=(S.cfg||{})[k.slice(4)];l.cb({exists:v!=null,data:()=>v})}}catch(e){console.error(e)}}}
-async function refresh(){S=await call('getData');emit()}
+async function refresh(){S=await call('getData');document.body.classList.toggle('noph',S.rol==='analista');emit()}
 const later=()=>{clearTimeout(rT);rT=setTimeout(()=>refresh().catch(()=>{}),400)};
 const TAB={gastos:'Gastos',caja:'Caja'};
 const DB={collection:k=>({onSnapshot:(cb,err)=>{LS.push({k,cb,err});if(S)emit()}}),
