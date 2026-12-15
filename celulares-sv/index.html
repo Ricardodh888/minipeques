@@ -61,7 +61,7 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 .imei{display:flex;gap:6px}.imei input{flex:1}
 #login{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:9;padding:16px}#login[hidden]{display:none}body.noph #addP,body.noph [data-sell],body.noph [data-edit],body.noph [data-es],body.noph [data-undo]{display:none!important}
 #msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--rose);color:#1a0f1f;padding:10px 16px;border-radius:10px;font-weight:600;display:none}
-.k .x{position:absolute;top:8px;right:8px;min-height:30px;padding:4px 8px;font-size:12px;background:transparent;color:var(--mute)}.k{position:relative}.wide{grid-column:1/-1}
+.k .x{position:absolute;top:8px;right:8px;min-height:30px;padding:4px 8px;font-size:12px;background:transparent;color:var(--mute)}.k{position:relative}.wide{grid-column:1/-1}.det{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px 16px;font-size:14px}tr.detr td{background:var(--panel)}
 .fin td:first-child{color:var(--mute)}.fin tr.t td{font-weight:600;color:var(--ink);border-top:2px solid var(--dusk)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}.row{grid-template-columns:4em minmax(0,1fr) 5.5em}}
 </style>
@@ -102,9 +102,9 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 <button class="p adm" id="addP">+ Agregar teléfono</button>
 <button class="adm" id="csvI">Copiar CSV</button>
 </div>
-<details id="colsBox" style="margin:0 0 10px"><summary style="cursor:pointer;min-height:44px;padding:10px 0;color:var(--mute)">Mostrar u ocultar columnas</summary><div id="cols" style="display:flex;flex-wrap:wrap;gap:8px 16px"></div></details>
+<details id="colsBox" style="margin:0 0 10px" hidden><summary style="cursor:pointer;min-height:44px;padding:10px 0;color:var(--mute)">Mostrar u ocultar columnas</summary><div id="cols" style="display:flex;flex-wrap:wrap;gap:8px 16px"></div></details>
 <div id="invSum" class="note"></div>
-<div class="scroll"><table class="stack" id="inv"></table></div>
+<div class="scroll"><table id="inv"></table></div>
 </section>
 
 <section id="v-ventas">
@@ -231,7 +231,7 @@ const mlab=m=>{const[y,mo]=m.split('-');return MES[mo-1]+' '+y};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const toast=t=>{const m=$('#msg');m.textContent=t;m.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display='none',2200)};
 
-let CJ={inicial:0,fecha:''},MV=[],FH=[],showFI=false,HC=[],HID=[],showH=false,P=[],G=[],PH=[],FI={},db=null,RO=false,loaded={p:false,g:false};
+let OPEN=new Set(),CJ={inicial:0,fecha:''},MV=[],FH=[],showFI=false,HC=[],HID=[],showH=false,P=[],G=[],PH=[],FI={},db=null,RO=false,loaded={p:false,g:false};
 const PUB=['marca','modelo','cap','color','cond','bat','imei','precio','estado','ingreso'];
 const fd=s=>{if(!s)return'';const[y,m,d]=s.split('-');return d+'/'+m+'/'+y.slice(2)};
 const merge=()=>{P=PH.map(p=>({...(FI[p.id]||{}),...p}))};
@@ -299,7 +299,7 @@ function rResumen(m){if(RO)return;
 }
 
 function rInv(){_rInv();applyCols()}
-function applyCols(){const t=$('#inv');if(!t.tHead)return;const hd=[...t.rows[0].cells].map(c=>c.textContent);
+function applyCols(){return;const t=$('#inv');if(!t.tHead)return;const hd=[...t.rows[0].cells].map(c=>c.textContent);
   $('#cols').innerHTML=hd.filter(Boolean).map(h=>`<label style="display:flex;gap:6px;align-items:center;color:var(--ink);font-size:15px"><input type="checkbox" style="width:20px;min-height:20px" data-col="${esc(h)}" ${HC.includes(h)?'':'checked'}>${esc(h)}</label>`).join('');
   for(const row of t.rows)[...row.cells].forEach((c,i)=>c.hidden=HC.includes(hd[i]))}
 function _rInv(){
@@ -308,9 +308,10 @@ function _rInv(){
   if(q)L=L.filter(p=>[p.id,p.marca,p.modelo,p.cap,p.color,p.imei,p.prov,p.notas].join(' ').toLowerCase().includes(q));
   L.sort((a,b)=>(b.ingreso||'').localeCompare(a.ingreso||'')||(parseInt(b.id)||0)-(parseInt(a.id)||0));
   const c=L.reduce((a,p)=>a+cost(p),0),v=L.reduce((a,p)=>a+num(p.precio),0),Lp=L.filter(p=>num(p.precio)),cp=Lp.reduce((a,p)=>a+cost(p),0),vp=Lp.reduce((a,p)=>a+num(p.precio),0),ns=L.filter(p=>p.estado!=='vendido'&&!num(p.precio)).length;
-  if(RO){$('#invSum').textContent=`${L.length} equipos · precio de venta ${$$(v)}`;$('#inv').innerHTML=L.length?`<thead><tr><th>Ítem</th><th>Teléfono</th><th>Capacidad</th><th class="n">Batería</th><th>Color / Cond.</th><th>IMEI</th><th>Ingreso</th><th class="n">Precio</th><th>Estado</th></tr></thead><tbody>${L.map(p=>`<tr><td class="dt">${esc(p.id)}</td><td><b>${esc([p.marca,p.modelo].filter(Boolean).join(' '))}</b></td><td class="dt">${esc(p.cap)}</td><td class="n">${p.bat?esc(p.bat)+'%':''}</td><td>${esc([p.color,p.cond].filter(Boolean).join(' · '))}</td><td>${esc(p.imei)}</td><td class="dt">${esc(fd(p.ingreso))}</td><td class="n">${num(p.precio)?esc($$(num(p.precio))):'—'}</td><td><span class="tag ${esc(p.estado.slice(0,4))}">${esc(p.estado==='cambio'?'en cambio':p.estado)}</span></td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="empty">Sin resultados.</td></tr></tbody>';return}
-  $('#invSum').textContent=`${L.length} equipos · costo ${$$(c)} · precio de venta ${$$(v)} · ganancia esperada ${$$(vp-cp)}${ns?` · ${ns} sin precio de venta`:''}`;
-  $('#inv').innerHTML=L.length?`<thead><tr><th>Ítem</th><th>Teléfono</th><th>Capacidad</th><th class="n">Batería</th><th>Color / Cond.</th><th>IMEI</th><th>Ingreso</th><th class="n">Costo total</th><th class="n">Precio</th><th class="n">Ganancia</th><th>Estado</th><th></th></tr></thead><tbody>${L.map(p=>{const nv=p.estado==='vendido'&&!p.venta,sp=p.estado!=='vendido'&&!num(p.precio);const g=(p.estado==='vendido'?util(p):num(p.precio)-cost(p));return`<tr><td class="dt">${esc(p.id)}</td><td><b>${esc([p.marca,p.modelo].filter(Boolean).join(' '))}</b></td><td class="dt">${esc(p.cap)}</td><td class="n">${p.bat?esc(p.bat)+'%':''}</td><td>${esc([p.color,p.cond].filter(Boolean).join(' · '))}</td><td>${esc(p.imei)}</td><td class="dt">${esc(fd(p.ingreso))}</td><td class="n">${esc($$(cost(p)))}</td><td class="n">${nv||sp?'—':esc($$(p.estado==='vendido'?num(p.venta?.precio):num(p.precio)))}</td><td class="n ${g<0?'neg':'pos'}">${nv?'—':sp?'<span class="note">sin precio</span>':esc($$(g))}</td><td><span class="tag ${p.estado.slice(0,4)}">${esc(p.estado==='cambio'?'en cambio':p.estado)}</span></td><td style="white-space:nowrap">${p.estado!=='vendido'&&p.estado!=='cambio'?`<button class="s p" data-sell="${esc(p.id)}">Vender</button> `:''}<button class="s" data-edit="${esc(p.id)}">Editar</button></td></tr>`}).join('')}</tbody>`:'<tbody><tr><td class="empty">Sin resultados.</td></tr></tbody>';
+  $('#invSum').textContent=RO?`${L.length} equipos · precio de venta ${$$(v)}`:`${L.length} equipos · costo ${$$(c)} · precio de venta ${$$(v)} · ganancia esperada ${$$(vp-cp)}${ns?` · ${ns} sin precio de venta`:''}`;
+  const kv=(k,v)=>v===''||v==null?'':`<div><span class="note">${k}</span><br>${esc(v)}</div>`;
+  const det=p=>{const nv=p.estado==='vendido'&&!p.venta,g=p.estado==='vendido'?util(p):num(p.precio)-cost(p);return `<div class="det">${kv('Color',p.color)}${kv('Condición',p.cond)}${kv('Batería',p.bat?p.bat+'%':'')}${kv('IMEI',p.imei)}${kv('Ingreso',fd(p.ingreso))}${kv('Estado',p.estado==='cambio'?'en cambio / garantía':p.estado)}${RO?'':kv('Proveedor',p.prov)+kv('Precio proveedor',num(p.costo)?$$(num(p.costo)):'')+kv('Envío / impuesto',num(p.extra)?$$(num(p.extra)):'')+kv(p.estado==='vendido'?'Utilidad':'Ganancia esperada',nv||(!num(p.precio)&&p.estado!=='vendido')?'':$$(g))}${p.venta?kv('Vendido',fd(p.venta.fecha)+' · '+$$(num(p.venta.precio))+(p.venta.pago?' · '+p.venta.pago:''))+kv('Comentario de pago',vnote(p)):''}${RO?'':kv('Notas',p.notas)}</div>${RO?'':`<div style="margin-top:8px"><button class="s" data-edit="${esc(p.id)}">Editar</button></div>`}`};
+  $('#inv').innerHTML=L.length?`<thead><tr><th>Ítem</th><th>Teléfono</th>${RO?'':'<th class="n">Costo</th>'}<th class="n">Precio</th><th></th></tr></thead><tbody>${L.map(p=>{const nv=p.estado==='vendido'&&!p.venta,sp=p.estado!=='vendido'&&!num(p.precio),op=OPEN.has(p.id);const pr=nv?'—':sp?'<span class="note">sin precio</span>':esc($0(p.estado==='vendido'?num(p.venta?.precio):num(p.precio)));return`<tr><td class="dt">${esc(p.id)}</td><td><b>${esc(name(p))}</b>${p.estado!=='disponible'?` <span class="tag ${esc(p.estado.slice(0,4))}">${esc(p.estado==='cambio'?'en cambio':p.estado)}</span>`:''}</td>${RO?'':`<td class="n">${esc($0(cost(p)))}</td>`}<td class="n">${pr}</td><td class="n" style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">${!RO&&p.estado!=='vendido'&&p.estado!=='cambio'?`<button class="s p" data-sell="${esc(p.id)}">Vender</button> `:''}<button class="s" data-tog="${esc(p.id)}">${op?'Ocultar':'Mostrar'}</button></td></tr>${op?`<tr class="detr"><td colspan="${RO?4:5}">${det(p)}</td></tr>`:''}`}).join('')}</tbody>`:'<tbody><tr><td class="empty">Sin resultados.</td></tr></tbody>';
 }
 
 const PER=k=>{const sel=$('#'+k+'m').value,cur=today().slice(0,7);if(sel==='all')return()=>true;if(sel==='year')return d=>d.startsWith(cur.slice(0,4));if(sel==='range'){const a=$('#'+k+'d').value,b=$('#'+k+'h').value,lo=a<b?a:b,hi=a<b?b:a;return d=>d.slice(0,7)>=lo&&d.slice(0,7)<=hi}return d=>d.startsWith(sel)};
@@ -439,6 +440,7 @@ try{HC=JSON.parse(localStorage.getItem('cols')||'[]')}catch(x){}
 document.body.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.sell)openS(P.find(p=>p.id===b.dataset.sell));
   if(b.dataset.hide!=null){const k=b.dataset.hide;HID=HID.includes(k)?HID.filter(x=>x!==k):[...HID,k];rCompras();if(db&&!RO)try{await db.doc('cfg/ranking').set({ocultos:HID})}catch(e){}}
+  if(b.dataset.tog){const k=b.dataset.tog;OPEN.has(k)?OPEN.delete(k):OPEN.add(k);rInv();return}
   if(b.dataset.mv)openM(MV.find(x=>x.id===b.dataset.mv));
   if(b.dataset.ih){const k=b.dataset.ih;FH=FH.includes(k)?FH.filter(x=>x!==k):[...FH,k];rFin();if(db&&!RO)try{await db.doc('cfg/finanzas').set({ocultos:FH})}catch(e){}}
   if(b.id==='showFI'){showFI=!showFI;rFin()}
