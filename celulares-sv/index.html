@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th{text-align:left;color:var(--mute);font-weight:500;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
 td.n,th.n{text-align:right;white-space:nowrap}
-.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--line);white-space:nowrap}
+.tag.pend{background:#f5c542;color:#2a1a00}.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--line);white-space:nowrap}
 .tag.disp{background:#2f4a3c;color:var(--ok)}.tag.apar{background:#4a3a2a;color:#ffd08f}.tag.vend{background:#3a2742;color:var(--mute)}.tag.camb{background:#4a2a33;color:var(--bad)}
 .empty{color:var(--mute);padding:20px;background:var(--panel);border-radius:14px}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(560px,94vw)}
@@ -59,7 +59,7 @@ label{font-size:13px;color:var(--mute);display:block}
 .note{font-size:13px;color:var(--mute)}
 body.ro .adm{display:none!important}.dt{white-space:nowrap}
 .imei{display:flex;gap:6px}.imei input{flex:1}
-#login{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:9;padding:16px}#login[hidden]{display:none}body.noph #addP,body.noph [data-sell],body.noph [data-edit],body.noph [data-es],body.noph [data-undo]{display:none!important}
+#login{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:9;padding:16px}#login[hidden]{display:none}body.noph #addP,body.noph [data-sell],body.noph [data-edit],body.noph [data-es],body.noph [data-undo],body.noph [data-cob],body.ro [data-cob]{display:none!important}
 #msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--rose);color:#1a0f1f;padding:10px 16px;border-radius:10px;font-weight:600;display:none}
 .k .x{position:absolute;top:8px;right:8px;min-height:30px;padding:4px 8px;font-size:12px;background:transparent;color:var(--mute)}.k{position:relative}.wide{grid-column:1/-1}.det{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px 16px;font-size:14px}tr.detr td{background:var(--panel)}.stack tr.detr td{padding-inline-start:8px}.stack tr.detr td::before{display:none}
 .fin td:first-child{color:var(--mute)}.fin tr.t td{font-weight:600;color:var(--ink);border-top:2px solid var(--dusk)}
@@ -109,6 +109,7 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 
 <section id="v-ventas">
 <div class="tools"><select id="vm"></select><select id="vd"></select><select id="vh"></select><button id="csvV">Copiar CSV</button></div>
+<div id="vpend"></div>
 <div class="kpis" id="vk"></div>
 <h2>Detalle de ventas</h2>
 <div class="scroll"><table class="stack" id="vt"></table></div>
@@ -121,13 +122,14 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 </section>
 
 <section id="v-compras">
-<p class="sub">Basado en tus ventas de los últimos 90 días: cuánto se vende cada modelo, cuánto deja y cuánto tarda en salir. Pon tu presupuesto y te armo la lista.</p>
-<div class="tools"><label style="flex:1 1 200px">Presupuesto para comprar (US$)<input id="bud" type="number" min="0" step="50" value="2000"></label><label style="flex:1 1 200px">Ganancia mínima por equipo (% del precio de venta)<input id="mgn" type="number" min="0" max="90" step="1" value="20"></label></div>
+<p class="sub">Lista para llevar al proveedor. Sale de lo que vendiste en los últimos 90 días y alcanza para unas 6 semanas, descontando lo que ya tienes.</p>
 <div id="plan"></div>
-<h2>Ranking de modelos</h2>
+<div class="tools" style="margin-top:12px"><label style="flex:1 1 200px">Ganancia mínima por equipo (US$)<input id="mgn" type="number" min="0" step="5" value="50"></label><label style="flex:1 1 200px">Tope de presupuesto (US$, vacío = sin tope)<input id="bud" type="number" min="0" step="50" placeholder="Sin tope"></label></div>
+<details style="margin-top:14px"><summary style="cursor:pointer;min-height:44px;padding:10px 0;color:var(--mute)">Ver detalle de todos los modelos</summary>
 <div class="tools"><button id="showH" class="s"></button></div>
 <div class="scroll"><table class="stack" id="rk"></table></div>
-<p class="note">Precio proveedor y envío/impuesto son los de la última compra de cada modelo; "se vende a" es el promedio de venta de los últimos 90 días. Ordenado de los que más se venden a los que no conviene comprar. Rotación = unidades vendidas en 90 días. Puntaje = rotación × utilidad promedio ÷ días promedio en venderse. Sugerido = lo que vendes en ~6 semanas menos lo que ya tienes. <b>Precio máximo a pagar</b> = precio al que se vende (promedio 90 días) − envío/impuesto − tu ganancia mínima. Si el proveedor pide más, ya no deja la ganancia que pusiste.</p>
+<p class="note">Vendidos 90d = unidades vendidas en los últimos 90 días. Sugerido = lo que vendes en ~6 semanas menos lo que tienes disponible. Los modelos con una sola venta no entran a la lista de compra.</p>
+</details>
 </section>
 
 <section id="v-finanzas">
@@ -186,9 +188,22 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 <label>Forma de pago<select name="pago"><option>Efectivo</option><option>Transferencia</option><option>Efectivo + transferencia</option><option>Tarjeta</option><option>Crédito</option></select></label>
 <label>Comisión / descuento US$<input name="com" type="number" step="0.01" min="0" value="0"></label>
 </div>
+<label style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-direction:row"><input type="checkbox" name="cobrado" checked style="width:22px;height:22px;flex:0 0 auto"> Ya recibí el dinero</label><p class="note" style="margin:2px 0 0">Desmárcalo si te paga el delivery después: la venta queda en «Por cobrar» hasta que confirmes el pago.</p>
 <label style="margin-top:10px">Comentario (cómo pagó, abonos, etc.)<textarea name="nota" rows="2"></textarea></label>
 <p class="note" id="sUtil"></p>
 <div class="acts"><button value="x" formnovalidate>Cancelar</button><button class="p" value="ok">Guardar venta</button></div>
+</form></dialog>
+
+<dialog id="dC"><form id="fC" method="dialog">
+<h2 style="margin-top:0">Recibí el pago</h2>
+<p id="cInfo" class="note"></p>
+<div class="grid">
+<label>Monto recibido US$<input name="monto" type="number" step="0.01" min="0" required></label>
+<label>Fecha en que llegó<input name="fecha" type="date" required></label>
+</div>
+<label style="margin-top:10px">Código de transferencia, quién pagó o nota<input name="ref" placeholder="Ej. transferencia 48213, delivery Juan"></label>
+<p class="note" id="cDif"></p>
+<div class="acts"><button value="x" formnovalidate>Cancelar</button><button class="p" value="ok">Confirmar pago</button></div>
 </form></dialog>
 
 <dialog id="dG"><form id="fG" method="dialog">
@@ -321,8 +336,10 @@ function rVentas(){
   L.sort((a,b)=>b.venta.fecha.localeCompare(a.venta.fecha));
   const v=L.reduce((a,p)=>a+num(p.venta.precio),0),u=L.reduce((a,p)=>a+util(p),0);
   const dd=L.length?Math.round(L.reduce((a,p)=>a+days(p.ingreso,p.venta.fecha),0)/L.length):0;
+  const PE=sold().filter(p=>p.venta.cobro==='pendiente').sort((a,b)=>a.venta.fecha.localeCompare(b.venta.fecha)),pt=PE.reduce((a,p)=>a+num(p.venta.precio)-num(p.venta.com),0);
+  $('#vpend').innerHTML=PE.length?`<div style="border:2px solid #f5c542;border-radius:14px;padding:12px 14px;margin:0 0 14px"><h2 style="margin:0 0 6px">Por cobrar: ${esc($$(pt))} <span class="note" style="display:inline;font-size:14px">· ${PE.length} venta${PE.length===1?'':'s'}</span></h2><div class="scroll"><table class="stack"><thead><tr><th>Vendido</th><th>Teléfono</th><th>Cliente</th><th class="n">Monto</th><th class="n">Esperando</th><th></th></tr></thead><tbody>${PE.map(p=>{const d=days(p.venta.fecha,today());return`<tr><td class="dt">${esc(fd(p.venta.fecha))}</td><td><b>${esc(name(p))}</b></td><td>${esc(p.venta.cliente||'—')}</td><td class="n">${esc($$(num(p.venta.precio)-num(p.venta.com)))}</td><td class="n ${d>2?'neg':''}">${d} día${d===1?'':'s'}</td><td class="n"><button class="s p" data-cob="${esc(p.id)}">Recibí el pago</button></td></tr>`}).join('')}</tbody></table></div></div>`:'';
   $('#vk').innerHTML=[['Equipos vendidos',L.length,''],['Ingresos',$0(v),''],['Utilidad bruta',$0(u),v?`${Math.round(u/v*100)}% de margen`:''],['Días promedio en vender',dd,'desde que entró al inventario']].map(k=>`<div class="k"><span>${k[0]}</span><strong>${esc(k[1])}</strong><small>${esc(k[2])}</small></div>`).join('');
-  $('#vt').innerHTML=L.length?`<thead><tr><th>Fecha</th><th>Ítem</th><th>Teléfono</th><th class="n">Vendido a</th><th class="n">Utilidad</th><th></th></tr></thead><tbody>${L.map(p=>{const op=VOPEN.has(p.id);return`<tr><td class="dt">${esc(fd(p.venta.fecha))}</td><td>${esc(p.id)}</td><td><b>${esc(name(p))}</b></td><td class="n">${esc($$(num(p.venta.precio)))}</td><td class="n ${util(p)<0?'neg':'pos'}">${esc($$(util(p)))}</td><td class="n"><button class="s" data-vtog="${esc(p.id)}" aria-expanded="${op}">${op?'Ocultar':'Ver más'}</button></td></tr>${op?`<tr class="detr"><td colspan="6" data-l=""><div class="det"><div><span class="note">Cliente</span><br>${esc(p.venta.cliente)||'—'}</div><div><span class="note">Pago</span><br>${esc(p.venta.pago)||'—'}</div><div><span class="note">Costo</span><br>${esc($$(cost(p)+num(p.venta.com)))}</div><div><span class="note">Días en venderse</span><br>${days(p.ingreso,p.venta.fecha)}</div><div style="grid-column:1/-1"><span class="note">Comentario</span><br>${esc(vnote(p))||'—'}</div><div style="grid-column:1/-1"><button class="s" data-es="${esc(p.id)}">Editar</button> <button class="s" data-undo="${esc(p.id)}">Anular</button></div></div></td></tr>`:''}`}).join('')}</tbody>`:'<tbody><tr><td class="empty">No hay ventas en este período. Registra una desde Inventario → Vender.</td></tr></tbody>';
+  $('#vt').innerHTML=L.length?`<thead><tr><th>Fecha</th><th>Ítem</th><th>Teléfono</th><th class="n">Vendido a</th><th class="n">Utilidad</th><th></th></tr></thead><tbody>${L.map(p=>{const op=VOPEN.has(p.id);return`<tr><td class="dt">${esc(fd(p.venta.fecha))}</td><td>${esc(p.id)}</td><td><b>${esc(name(p))}</b>${p.venta.cobro==='pendiente'?' <span class="tag pend">Por cobrar</span>':''}</td><td class="n">${esc($$(num(p.venta.precio)))}</td><td class="n ${util(p)<0?'neg':'pos'}">${esc($$(util(p)))}</td><td class="n"><button class="s" data-vtog="${esc(p.id)}" aria-expanded="${op}">${op?'Ocultar':'Ver más'}</button></td></tr>${op?`<tr class="detr"><td colspan="6" data-l=""><div class="det"><div><span class="note">Cliente</span><br>${esc(p.venta.cliente)||'—'}</div><div><span class="note">Pago</span><br>${esc(p.venta.pago)||'—'}</div><div><span class="note">Costo</span><br>${esc($$(cost(p)+num(p.venta.com)))}</div><div><span class="note">Días en venderse</span><br>${days(p.ingreso,p.venta.fecha)}</div><div style="grid-column:1/-1"><span class="note">Comentario</span><br>${esc(vnote(p))||'—'}</div>${p.venta.cobro==='si'&&p.venta.cobro_fecha?`<div style="grid-column:1/-1"><span class="note">Pago recibido</span><br>${esc(fd(p.venta.cobro_fecha))} · ${esc($$(num(p.venta.cobro_monto)))}${p.venta.cobro_ref?' · '+esc(p.venta.cobro_ref):''}</div>`:''}<div style="grid-column:1/-1">${p.venta.cobro==='pendiente'?`<button class="s p" data-cob="${esc(p.id)}">Recibí el pago</button> `:''}<button class="s" data-es="${esc(p.id)}">Editar</button> <button class="s" data-undo="${esc(p.id)}">Anular</button></div></div></td></tr>`:''}`}).join('')}</tbody>`:'<tbody><tr><td class="empty">No hay ventas en este período. Registra una desde Inventario → Vender.</td></tr></tbody>';
 }
 
 function rGastos(){
@@ -335,19 +352,31 @@ function rGastos(){
 
 function rCompras(){
   const t=today();const cut=new Date(pd(t)-90*864e5);
-  const grp={};const key=p=>[p.marca,p.modelo,p.cap].filter(Boolean).join(' ').trim()||'Sin nombre';
-  P.forEach(p=>{const k=key(p);const g=grp[k]||(grp[k]={k,v:0,u:0,d:0,stock:0,c:0,cn:0,pr:0,pn:0});
-    g.c+=cost(p);g.cn++;if(p.ingreso&&(!g.li||p.ingreso>g.li)){g.li=p.ingreso;g.lb=num(p.costo);g.le=num(p.extra)}if(num(p.precio)){g.pr+=num(p.precio);g.pn++}
-    if(p.estado!=='vendido')g.stock++;
-    else if(p.venta&&pd(p.venta.fecha)>=cut){g.v++;g.u+=util(p);g.d+=days(p.ingreso,p.venta.fecha);g.sp=(g.sp||0)+num(p.venta.precio)}});
-  const R=Object.values(grp).map(g=>{const up=g.v?g.u/g.v:0,dp=g.v?g.d/g.v:0;const sug=Math.max(0,Math.round(g.v/90*42)-g.stock);return{...g,up,dp,lb:g.lb||g.c/g.cn,le:g.le||0,cp:g.li?(g.lb+g.le):g.c/g.cn,sv:g.v?g.sp/g.v:0,score:g.v?g.v*up/Math.max(dp,7):0,sug}}).sort((a,b)=>b.v-a.v||b.score-a.score||b.stock-a.stock);
-  const buy=R.filter(r=>r.score>0&&r.up>0).sort((a,b)=>b.score-a.score);
-  let bud=num($('#bud').value);const plan=[];
-  for(const r of buy){let q=0;while(q<Math.max(r.sug,1)&&bud>=r.cp){q++;bud-=r.cp}if(q)plan.push([r,q])}
-  const mg=Math.min(90,Math.max(0,num($('#mgn').value)))/100;try{localStorage.setItem('csv_mgn',String(mg*100))}catch(e){}
-  const maxP=r=>Math.max(0,r.sv*(1-mg)-r.le);
-  const used=plan.reduce((a,[r,q])=>a+r.cp*q,0),gan=plan.reduce((a,[r,q])=>a+r.up*q,0);
-  $('#plan').innerHTML=!sold().length?'<div class="empty">Cuando registres ventas, aquí verás qué modelos conviene comprar y cuántos.</div>':plan.length?`<div class="kpis"><div class="k"><span>Inversión sugerida</span><strong>${esc($0(used))}</strong><small>${plan.reduce((a,x)=>a+x[1],0)} equipos</small></div><div class="k"><span>Utilidad esperada</span><strong class="rose">${esc($0(gan))}</strong><small>con la utilidad promedio de cada modelo</small></div></div><h2>Qué comprar</h2><div class="scroll"><table class="stack"><thead><tr><th>Modelo</th><th class="n">Cantidad a comprar</th><th class="n">Precio máximo a pagar c/u</th><th class="n">Último precio pagado</th><th class="n">Total máximo</th></tr></thead><tbody>${plan.map(([r,q])=>{const mx=maxP(r),ok=r.lb<=mx;return`<tr><td><b>${esc(r.k)}</b></td><td class="n"><b>${q}</b></td><td class="n ${ok?'pos':'neg'}"><b>${esc($$(mx))}</b>${ok?'':'<br><small>hoy pagas más: negocia</small>'}</td><td class="n">${esc($$(r.lb))}</td><td class="n">${esc($$(mx*q))}</td></tr>`}).join('')}<tr><td><b>Total</b></td><td class="n"><b>${plan.reduce((a,x)=>a+x[1],0)}</b></td><td></td><td></td><td class="n"><b>${esc($$(plan.reduce((a,[r,q])=>a+maxP(r)*q,0)))}</b></td></tr></tbody></table></div>`:'<div class="empty">Con este presupuesto no alcanza para ningún modelo rentable, o ya tienes suficiente stock.</div>';
+  const nz=x=>String(x||'').replace(/\s+/g,' ').trim();
+  const grp={};const key=p=>nz(nz(p.marca)+' '+nz(p.modelo))||'Sin nombre';const cutE=new Date(pd(t)-120*864e5);
+  P.forEach(p=>{const k=key(p);const g=grp[k]||(grp[k]={k,v:0,u:0,d:0,stock:0,c:0,cn:0,sp:0,cols:{},caps:{}});
+    g.c+=cost(p);g.cn++;if(p.ingreso&&pd(p.ingreso)>=cutE){g.es=(g.es||0)+num(p.extra);g.en=(g.en||0)+1}if(p.ingreso&&(!g.li||p.ingreso>g.li)){g.li=p.ingreso;g.lb=num(p.costo);g.le=num(p.extra)}
+    if(p.estado==='disponible')g.stock++;
+    else if(p.estado==='vendido'&&p.venta&&p.venta.fecha&&pd(p.venta.fecha)>=cut){g.v++;g.u+=util(p);g.d+=days(p.ingreso,p.venta.fecha);g.sp+=num(p.venta.precio);
+      const co=nz(p.color);if(co){const c=co[0].toUpperCase()+co.slice(1).toLowerCase();g.cols[c]=(g.cols[c]||0)+1}const cp=nz(p.cap);if(cp)g.caps[cp]=(g.caps[cp]||0)+1}});
+  const R=Object.values(grp).map(g=>{const up=g.v?g.u/g.v:0,dp=g.v?g.d/g.v:0;const sug=Math.max(0,Math.round(g.v/90*42)-g.stock);return{...g,up,dp,lb:g.lb||g.c/g.cn,le:g.le||0,env:g.en?g.es/g.en:(g.le||0),cp:g.li?(g.lb+g.le):g.c/g.cn,sv:g.v?g.sp/g.v:0,score:g.v?g.v*up/Math.max(dp,7):0,sug}}).sort((a,b)=>b.v-a.v||b.score-a.score||b.stock-a.stock);
+  const mg=Math.max(0,num($('#mgn').value));try{localStorage.setItem('csv_mgn_usd',String(mg))}catch(e){}
+  const maxP=r=>Math.max(0,Math.floor((r.sv-mg-r.env)/5)*5);
+  const reparte=(cols,q)=>{const E=Object.entries(cols).sort((a,b)=>b[1]-a[1]);const tot=E.reduce((a,x)=>a+x[1],0);if(!tot)return'Cualquiera';
+    const A=E.map(([c,n])=>{const x=n/tot*q;return[c,Math.floor(x),x-Math.floor(x)]});let f=q-A.reduce((a,x)=>a+x[1],0);
+    A.slice().sort((a,b)=>b[2]-a[2]).forEach(x=>{if(f>0){x[1]++;f--}});return A.filter(x=>x[1]>0).map(x=>`${x[0]} ${x[1]}`).join(' · ')};
+  const capDe=r=>{const E=Object.entries(r.caps).sort((a,b)=>b[1]-a[1]);return E.length?E[0][0]:''};
+  const buy=R.filter(r=>r.v>=2&&r.up>0&&r.sug>0&&!HID.includes(r.k)).sort((a,b)=>b.v-a.v||b.score-a.score);
+  const bv=$('#bud').value;let bud=bv===''?Infinity:num(bv);const plan=[];
+  for(const r of buy){const mx=maxP(r)||r.cp;let q=0;while(q<r.sug&&bud>=mx){q++;bud-=mx}if(q)plan.push([r,q])}
+  const totQ=plan.reduce((a,x)=>a+x[1],0),totM=plan.reduce((a,[r,q])=>a+maxP(r)*q,0);
+  $('#plan').innerHTML=!sold().length?'<div class="empty">Cuando registres ventas, aquí verás qué modelos comprar y cuántos.</div>':plan.length?
+  `<p style="font-size:17px;margin:4px 0 10px">Comprar <b>${totQ} equipos</b> · pagar como máximo <b class="rose">${esc($0(totM))}</b> en total</p>
+  <div class="scroll"><table class="stack buyt"><thead><tr><th>Modelo</th><th class="n">Cantidad</th><th>Colores</th><th class="n">Precio máximo c/u</th></tr></thead><tbody>
+  ${plan.map(([r,q])=>{const mx=maxP(r),cap=capDe(r);return`<tr><td><b>${esc(r.k)}</b>${cap?` <span class="note" style="display:inline">${esc(cap)}</span>`:''}</td><td class="n"><b style="font-size:18px">${q}</b></td><td>${esc(reparte(r.cols,q))}</td><td class="n"><b class="rose" style="font-size:18px">${esc($0(mx))}</b><br><small class="note">última vez: ${esc($0(r.lb))}</small></td></tr>`}).join('')}
+  </tbody></table></div>
+  <p class="note">Precio máximo = lo que pagas al proveedor por cada uno. Si te piden más, ya no te quedan los ${esc($0(mg))} de ganancia por equipo. Ya descuenta el envío/impuesto promedio de tus compras recientes. Los colores se reparten según los que más vendiste.</p>`
+  :'<div class="empty">Por ahora no hace falta comprar: tienes suficiente de los modelos que más se venden.</div>';
   const nh=R.filter(r=>HID.includes(r.k)).length;$('#showH').textContent=showH?'Esconder ocultos':`Mostrar ocultos (${nh})`;$('#showH').hidden=!nh&&!showH;const RV=R.filter(r=>showH||!HID.includes(r.k));
   $('#rk').innerHTML=RV.length?`<thead><tr><th>Modelo</th><th class="n">Vendidos 90d</th><th class="n">Utilidad prom.</th><th class="n">Días prom.</th><th class="n">En stock</th><th class="n">Sugerido</th><th>Señal</th><th></th></tr></thead><tbody>${RV.map(r=>{const s=!r.v?(r.stock?'Sin ventas recientes':'—'):r.up<=0?'Pierde dinero':r.dp>45?'Lento':r.sug>0?'Comprar':'Stock suficiente';return`<tr><td>${esc(r.k)}</td><td class="n">${r.v}</td><td class="n ${r.up<0?'neg':''}">${r.v?esc($$(r.up)):'—'}</td><td class="n">${r.v?Math.round(r.dp):'—'}</td><td class="n">${r.stock}</td><td class="n">${r.sug||''}</td><td>${esc(s)}</td><td><button class="s" data-hide="${esc(r.k)}">${HID.includes(r.k)?'Mostrar':'Ocultar'}</button></td></tr>`}).join('')}</tbody>`:'';
 }
@@ -426,11 +455,18 @@ $('#dP').addEventListener('close',async()=>{if($('#dP').returnValue!=='ok')retur
   await save('phones',o);toast('Guardado')});
 $('#delP').onclick=async()=>{if(!editId)return;if($('#delP').dataset.c!=='1'){$('#delP').dataset.c='1';$('#delP').textContent='¿Seguro? Toca otra vez';return}$('#delP').dataset.c='';$('#delP').textContent='Eliminar';$('#dP').close();await del('phones',editId);toast('Eliminado')};
 
-function openS(p){sellId=p.id;fS.reset();fS.fecha.value=today();fS.precio.value=num(p.precio)||'';if(p.venta){fS.fecha.value=p.venta.fecha;fS.precio.value=p.venta.precio;fS.cliente.value=p.venta.cliente||'';fS.pago.value=p.venta.pago||'Efectivo';fS.com.value=p.venta.com||0;fS.nota.value=vnote(p)}$('#sInfo').textContent=`${name(p)} · ${[p.color,p.cond].filter(Boolean).join(' · ')} · costo ${$$(cost(p))}`;upS();$('#dS').showModal()}
+function openS(p){sellId=p.id;fS.reset();fS.fecha.value=today();fS.precio.value=num(p.precio)||'';if(p.venta){fS.fecha.value=p.venta.fecha;fS.precio.value=p.venta.precio;fS.cliente.value=p.venta.cliente||'';fS.pago.value=p.venta.pago||'Efectivo';fS.com.value=p.venta.com||0;fS.nota.value=vnote(p);fS.cobrado.checked=p.venta.cobro!=='pendiente'}$('#sInfo').textContent=`${name(p)} · ${[p.color,p.cond].filter(Boolean).join(' · ')} · costo ${$$(cost(p))}`;upS();$('#dS').showModal()}
 function upS(){const p=P.find(x=>x.id===sellId);if(!p)return;const u=num(fS.precio.value)-num(fS.com.value)-cost(p);$('#sUtil').innerHTML=`Utilidad de esta venta: <b class="${u<0?'neg':'pos'}">${esc($$(u))}</b>`}
 fS.addEventListener('input',upS);
 $('#dS').addEventListener('close',async()=>{if($('#dS').returnValue!=='ok')return;const p=P.find(x=>x.id===sellId);if(!p)return;const f=Object.fromEntries(new FormData(fS));
-  await save('phones',{...p,estado:'vendido',venta:{fecha:f.fecha,precio:num(f.precio),cliente:f.cliente,pago:f.pago,com:num(f.com),nota:f.nota}});toast('Venta registrada')});
+  const pv=p.venta||{},cob=!!f.cobrado;const cb=cob?(pv.cobro==='si'?{cobro:'si',cobro_fecha:pv.cobro_fecha,cobro_monto:pv.cobro_monto,cobro_ref:pv.cobro_ref}:{cobro:'si',cobro_fecha:f.fecha,cobro_monto:num(f.precio),cobro_ref:pv.cobro_ref||''}):{cobro:'pendiente',cobro_fecha:'',cobro_monto:'',cobro_ref:''};
+  await save('phones',{...p,estado:'vendido',venta:{fecha:f.fecha,precio:num(f.precio),cliente:f.cliente,pago:f.pago,com:num(f.com),nota:f.nota,...cb}});toast(cob?'Venta registrada':'Venta registrada · queda por cobrar')});
+let cobId=null;const fC=$('#fC');
+function openC(p){if(!p||!p.venta)return;cobId=p.id;fC.reset();fC.monto.value=num(p.venta.precio)-num(p.venta.com);fC.fecha.value=today();$('#cInfo').textContent=`${name(p)} · vendido ${fd(p.venta.fecha)}${p.venta.cliente?' a '+p.venta.cliente:''} · ${$$(num(p.venta.precio))}`;upC();$('#dC').showModal()}
+function upC(){const p=P.find(x=>x.id===cobId);if(!p)return;const d=num(fC.monto.value)-(num(p.venta.precio)-num(p.venta.com));$('#cDif').innerHTML=Math.abs(d)>=0.01?`Ojo: recibes <b class="neg">${esc($$(d))}</b> distinto de lo que se vendió.`:''}
+fC.addEventListener('input',upC);
+$('#dC').addEventListener('close',async()=>{if($('#dC').returnValue!=='ok')return;const p=P.find(x=>x.id===cobId);if(!p)return;const f=Object.fromEntries(new FormData(fC));
+  await save('phones',{...p,venta:{...p.venta,cobro:'si',cobro_fecha:f.fecha,cobro_monto:num(f.monto),cobro_ref:f.ref}});toast('Pago confirmado')});
 
 function openG(g){gId=g?.id||null;fG.reset();const d=g||{fecha:today()};for(const el of fG.elements)if(el.name&&d[el.name]!=null)el.value=d[el.name];$('#delG').style.display=g?'':'none';$('#dG').showModal()}
 $('#addG').onclick=()=>openG();
@@ -442,6 +478,7 @@ try{HC=JSON.parse(localStorage.getItem('cols')||'[]')}catch(x){}
 document.body.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.sell)openS(P.find(p=>p.id===b.dataset.sell));
   if(b.dataset.hide!=null){const k=b.dataset.hide;HID=HID.includes(k)?HID.filter(x=>x!==k):[...HID,k];rCompras();if(db&&!RO)try{await db.doc('cfg/ranking').set({ocultos:HID})}catch(e){}}
+  if(b.dataset.cob){openC(P.find(p=>p.id===b.dataset.cob));return}
   if(b.dataset.vtog){const k=b.dataset.vtog;VOPEN.has(k)?VOPEN.delete(k):VOPEN.add(k);rVentas();return}
   if(b.dataset.tog){const k=b.dataset.tog;OPEN.has(k)?OPEN.delete(k):OPEN.add(k);rInv();return}
   if(b.dataset.mv)openM(MV.find(x=>x.id===b.dataset.mv));
@@ -455,7 +492,7 @@ document.body.addEventListener('click',async e=>{const b=e.target.closest('butto
 
 ['rp','r1','r2'].forEach(i=>$('#'+i).addEventListener('change',()=>rResumen(today().slice(0,7))));
 ['#q','#fe'].forEach(s=>$(s).addEventListener('input',rInv));
-['vm','vd','vh','gm','gd','gh'].forEach(i=>$('#'+i).addEventListener('change',()=>{const k=i[0];const rg=$('#'+k+'m').value==='range';$('#'+k+'d').hidden=$('#'+k+'h').hidden=!rg;k==='v'?rVentas():rGastos()}));$('#fy').addEventListener('change',rFin);$('#bud').addEventListener('input',rCompras);try{const m=localStorage.getItem('csv_mgn');if(m!=null)$('#mgn').value=m}catch(e){}$('#mgn').addEventListener('input',rCompras);
+['vm','vd','vh','gm','gd','gh'].forEach(i=>$('#'+i).addEventListener('change',()=>{const k=i[0];const rg=$('#'+k+'m').value==='range';$('#'+k+'d').hidden=$('#'+k+'h').hidden=!rg;k==='v'?rVentas():rGastos()}));$('#fy').addEventListener('change',rFin);$('#bud').addEventListener('input',rCompras);try{const m=localStorage.getItem('csv_mgn_usd');if(m!=null)$('#mgn').value=m}catch(e){}$('#mgn').addEventListener('input',rCompras);
 
 /* ---------- CSV copy ---------- */
 const csv=rows=>rows.map(r=>r.map(v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\n');
@@ -500,7 +537,7 @@ const creds=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(
 const setCreds=c=>{try{c?localStorage.setItem(KEY,JSON.stringify(c)):localStorage.removeItem(KEY)}catch(e){}};
 function showLogin(m){$('#login').hidden=false;$('#le').textContent=m||''}
 async function call(fn,args){const c=creds()||{};const r=await fetch(API,{method:'POST',body:JSON.stringify({u:c.u,p:c.p,fn,args:args||[]}),credentials:'omit',redirect:'follow'});const d=await r.json();if(!d.ok&&d.err==='auth'){setCreds(null);showLogin('Entra con tu usuario.');throw new Error('auth')}if(!d.ok)throw new Error(d.err||'Error');return d.r}
-let S=null,LS=[],rT=null;const FINK=['costo','extra','prov','notas'],VK=['fecha','precio','cliente','pago','com','nota'];
+let S=null,LS=[],rT=null;const FINK=['costo','extra','prov','notas'],VK=['fecha','precio','cliente','pago','com','nota','cobro','cobro_fecha','cobro_monto','cobro_ref'];
 const toPub=t=>{const o={};PUB.forEach(k=>{if(t[k]!==''&&t[k]!=null)o[k]=t[k]});o.id=String(t.id);return o};
 const toFin=t=>{const o={id:String(t.id)};FINK.forEach(k=>{if(t[k]!==''&&t[k]!=null)o[k]=t[k]});if(t.venta_fecha){o.venta={};VK.forEach(k=>{const v=t['venta_'+k];if(v!==''&&v!=null)o.venta[k]=v});o.venta.fecha=String(o.venta.fecha)}return o};
 const snap=a=>({docs:a.map(x=>({id:String(x.id),data:()=>x}))});
