@@ -61,7 +61,7 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 .imei{display:flex;gap:6px}.imei input{flex:1}
 #login{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:9;padding:16px}#login[hidden]{display:none}body.noph #addP,body.noph [data-sell],body.noph [data-edit],body.noph [data-es],body.noph [data-undo]{display:none!important}
 #msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--rose);color:#1a0f1f;padding:10px 16px;border-radius:10px;font-weight:600;display:none}
-.k .x{position:absolute;top:8px;right:8px;min-height:30px;padding:4px 8px;font-size:12px;background:transparent;color:var(--mute)}.k{position:relative}.wide{grid-column:1/-1}.det{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px 16px;font-size:14px}tr.detr td{background:var(--panel)}
+.k .x{position:absolute;top:8px;right:8px;min-height:30px;padding:4px 8px;font-size:12px;background:transparent;color:var(--mute)}.k{position:relative}.wide{grid-column:1/-1}.det{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px 16px;font-size:14px}tr.detr td{background:var(--panel)}.stack tr.detr td{padding-inline-start:8px}.stack tr.detr td::before{display:none}
 .fin td:first-child{color:var(--mute)}.fin tr.t td{font-weight:600;color:var(--ink);border-top:2px solid var(--dusk)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}.row{grid-template-columns:4em minmax(0,1fr) 5.5em}}
 </style>
@@ -231,7 +231,7 @@ const mlab=m=>{const[y,mo]=m.split('-');return MES[mo-1]+' '+y};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const toast=t=>{const m=$('#msg');m.textContent=t;m.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display='none',2200)};
 
-let OPEN=new Set(),CJ={inicial:0,fecha:''},MV=[],FH=[],showFI=false,HC=[],HID=[],showH=false,P=[],G=[],PH=[],FI={},db=null,RO=false,loaded={p:false,g:false};
+let OPEN=new Set(),VOPEN=new Set(),CJ={inicial:0,fecha:''},MV=[],FH=[],showFI=false,HC=[],HID=[],showH=false,P=[],G=[],PH=[],FI={},db=null,RO=false,loaded={p:false,g:false};
 const PUB=['marca','modelo','cap','color','cond','bat','imei','precio','estado','ingreso'];
 const fd=s=>{if(!s)return'';const[y,m,d]=s.split('-');return d+'/'+m+'/'+y.slice(2)};
 const merge=()=>{P=PH.map(p=>({...(FI[p.id]||{}),...p}))};
@@ -322,7 +322,7 @@ function rVentas(){
   const v=L.reduce((a,p)=>a+num(p.venta.precio),0),u=L.reduce((a,p)=>a+util(p),0);
   const dd=L.length?Math.round(L.reduce((a,p)=>a+days(p.ingreso,p.venta.fecha),0)/L.length):0;
   $('#vk').innerHTML=[['Equipos vendidos',L.length,''],['Ingresos',$0(v),''],['Utilidad bruta',$0(u),v?`${Math.round(u/v*100)}% de margen`:''],['Días promedio en vender',dd,'desde que entró al inventario']].map(k=>`<div class="k"><span>${k[0]}</span><strong>${esc(k[1])}</strong><small>${esc(k[2])}</small></div>`).join('');
-  $('#vt').innerHTML=L.length?`<thead><tr><th>Fecha</th><th>Ítem</th><th>Equipo</th><th>Cliente</th><th>Pago</th><th>Comentario</th><th class="n">Precio</th><th class="n">Costo</th><th class="n">Utilidad</th><th class="n">Días</th><th></th></tr></thead><tbody>${L.map(p=>`<tr><td class="dt">${esc(fd(p.venta.fecha))}</td><td>${esc(p.id)}</td><td>${esc(name(p))}</td><td>${esc(p.venta.cliente)}</td><td>${esc(p.venta.pago)}</td><td>${esc(vnote(p))}</td><td class="n">${esc($$(num(p.venta.precio)))}</td><td class="n">${esc($$(cost(p)+num(p.venta.com)))}</td><td class="n ${util(p)<0?'neg':'pos'}">${esc($$(util(p)))}</td><td class="n">${days(p.ingreso,p.venta.fecha)}</td><td style="white-space:nowrap"><button class="s" data-es="${esc(p.id)}">Editar</button> <button class="s" data-undo="${esc(p.id)}">Anular</button></td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="empty">No hay ventas en este período. Registra una desde Inventario → Vender.</td></tr></tbody>';
+  $('#vt').innerHTML=L.length?`<thead><tr><th>Fecha</th><th>Ítem</th><th>Teléfono</th><th class="n">Vendido a</th><th class="n">Utilidad</th><th></th></tr></thead><tbody>${L.map(p=>{const op=VOPEN.has(p.id);return`<tr><td class="dt">${esc(fd(p.venta.fecha))}</td><td>${esc(p.id)}</td><td><b>${esc(name(p))}</b></td><td class="n">${esc($$(num(p.venta.precio)))}</td><td class="n ${util(p)<0?'neg':'pos'}">${esc($$(util(p)))}</td><td class="n"><button class="s" data-vtog="${esc(p.id)}" aria-expanded="${op}">${op?'Ocultar':'Ver más'}</button></td></tr>${op?`<tr class="detr"><td colspan="6" data-l=""><div class="det"><div><span class="note">Cliente</span><br>${esc(p.venta.cliente)||'—'}</div><div><span class="note">Pago</span><br>${esc(p.venta.pago)||'—'}</div><div><span class="note">Costo</span><br>${esc($$(cost(p)+num(p.venta.com)))}</div><div><span class="note">Días en venderse</span><br>${days(p.ingreso,p.venta.fecha)}</div><div style="grid-column:1/-1"><span class="note">Comentario</span><br>${esc(vnote(p))||'—'}</div><div style="grid-column:1/-1"><button class="s" data-es="${esc(p.id)}">Editar</button> <button class="s" data-undo="${esc(p.id)}">Anular</button></div></div></td></tr>`:''}`}).join('')}</tbody>`:'<tbody><tr><td class="empty">No hay ventas en este período. Registra una desde Inventario → Vender.</td></tr></tbody>';
 }
 
 function rGastos(){
@@ -442,6 +442,7 @@ try{HC=JSON.parse(localStorage.getItem('cols')||'[]')}catch(x){}
 document.body.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.sell)openS(P.find(p=>p.id===b.dataset.sell));
   if(b.dataset.hide!=null){const k=b.dataset.hide;HID=HID.includes(k)?HID.filter(x=>x!==k):[...HID,k];rCompras();if(db&&!RO)try{await db.doc('cfg/ranking').set({ocultos:HID})}catch(e){}}
+  if(b.dataset.vtog){const k=b.dataset.vtog;VOPEN.has(k)?VOPEN.delete(k):VOPEN.add(k);rVentas();return}
   if(b.dataset.tog){const k=b.dataset.tog;OPEN.has(k)?OPEN.delete(k):OPEN.add(k);rInv();return}
   if(b.dataset.mv)openM(MV.find(x=>x.id===b.dataset.mv));
   if(b.dataset.ih){const k=b.dataset.ih;FH=FH.includes(k)?FH.filter(x=>x!==k):[...FH,k];rFin();if(db&&!RO)try{await db.doc('cfg/finanzas').set({ocultos:FH})}catch(e){}}
