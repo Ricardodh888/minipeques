@@ -362,7 +362,7 @@ const FORMS=["venta","compra","empaque","conteo","gasto"];
 function fillSel(sel,list,vacio){const v=sel.value;sel.innerHTML=opts(list,v,vacio);if(v&&[...sel.options].some(o=>o.value===v))sel.value=v;}
 function renderForms(){const act=activos();
   ["f_venta","f_compra","f_conteo","f_empaque","f_gasto"].forEach(id=>{const f=$(id);if(!f.fecha.value)f.fecha.value=toInp()});
-  fillSel($("f_venta").producto,act);fillSel($("f_conteo").producto,act);fillSel($("f_compra").producto,act);
+  fillSel($("f_venta").producto,act);fillSel($("f_conteo").producto,act);fillSel($("f_compra").producto,act);[...$("f_compra").producto.options].forEach(o=>o.textContent=o.textContent.replace(/\s*12\s*(oz|onzas?)\.?\s*$/i,""));
   const fe=$("f_empaque");const lv=fe.compra.value;const L=lotes().filter(c=>dispLote(c)>1e-9||c.id===lv);
   fe.compra.innerHTML=L.length?L.map(c=>{const p=prod(c.producto);return `<option value="${c.id}">${fecha(c.fecha)} · ${esc(pNom(c.producto))} · quedan ${qty(dispLote(c))} de ${qty(c.cantidad)} ${uni(p)}${c.nota?" · "+esc(c.nota):""}</option>`}).join(""):`<option value="">No hay ingresos con café disponible</option>`;
   if(lv&&[...fe.compra.options].some(o=>o.value===lv))fe.compra.value=lv;
