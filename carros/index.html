@@ -105,7 +105,7 @@ dialog{border:0;border-radius:14px;padding:0;max-width:min(560px,94vw);width:100
 .vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .vinchk{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:10px;background:var(--warn-bg);color:var(--ink);font-size:14px}.vinchk b{font-family:ui-monospace,Menlo,Consolas,monospace}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-#tabSivendo td.n,#tabSivendo th.n{white-space:nowrap;font-variant-numeric:tabular-nums}#tabSivendo .big b{white-space:nowrap}
+#tabSivendo td.n,#tabSivendo th.n{white-space:nowrap;font-variant-numeric:tabular-nums}#tabSivendo .big b{white-space:nowrap}#tabSivendo td:first-child{word-break:normal;hyphens:none}#tabSivendo td.tp{white-space:nowrap}
 </style></head><body>
 <form class="panel" id="login" hidden>
   <input type="text" id="lu" placeholder="Usuario" aria-label="Usuario" autocomplete="username" autocapitalize="none" required>
@@ -639,7 +639,13 @@ const pagoCompra=c=>{const L=gastosDe(c).filter(g=>g.estado!=="borrado"&&((/^\s*
 // Gastos reales (no estimados, no la compra) pagados desde que empezó el efectivo diario: salen del efectivo y suben lo pagado del carro.
 const esCompra=g=>/^\s*(carro|veh[ií]culo|auto)\b|subasta|copart|iaai|\blote\b|puja/i.test(g.concepto||"")&&!/flete|gr[uú]a|impuest/i.test(g.concepto||"");
 const pagoDesde=c=>{const f=Number(CONF.efFecha)||0;if(!f)return 0;return gastosDe(c).filter(g=>!esCompra(g)&&!/\bpagad[oa]\b/i.test(g.concepto||"")&&!gEstim(g)&&g.estado!=="borrado"&&g.fecha>=f).reduce((a,g)=>a+(g.monto||0),0)};
+// Al redibujar (cada 15 s llegan datos nuevos) se conserva lo que se está escribiendo y el campo con el cursor.
 function renderSV(){const box=$("tabSivendo");if(!box||!loaded||!ADMIN||box.hidden)return;
+  const keep={},act=document.activeElement;let fk=null,sel=null;
+  box.querySelectorAll("form[data-svf] [name],form[data-sve] [name]").forEach(el=>{const k=(el.form.dataset.svf?"f:":"e:")+el.name;if(el.value!==el.defaultValue)keep[k]=el.value;if(el===act){fk=k;try{sel=[el.selectionStart,el.selectionEnd]}catch(x){}}});
+  drawSV(box);
+  box.querySelectorAll("form[data-svf] [name],form[data-sve] [name]").forEach(el=>{const k=(el.form.dataset.svf?"f:":"e:")+el.name;if(keep[k]!==undefined)el.value=keep[k];if(k===fk){el.focus();if(sel)try{el.setSelectionRange(sel[0],sel[1])}catch(x){}}})}
+function drawSV(box){
   const F=finFondos(),ord=c=>ETAPAS.findIndex(e=>e[0]===c.etapa);
   const real=CARS.filter(c=>!String(c.id).startsWith("tmp"));
   const sin=real.filter(c=>!vendidoOEnc(c)).sort((a,b)=>ord(b)-ord(a)||(a.compra||0)-(b.compra||0)),enc=real.filter(encargado);
@@ -691,7 +697,7 @@ function renderSV(){const box=$("tabSivendo");if(!box||!loaded||!ADMIN||box.hidd
       <input name="comentario" placeholder="Qué es (ej. Juan me debe del Corolla, efectivo en caja)" style="flex:1 1 220px" aria-label="Qué es">
       <button type="submit" class="p">Agregar</button></form>
     <div class="tbl" style="margin-top:8px"><table><thead><tr><th>Tipo</th><th class="n">Monto</th><th>Qué es</th><th></th></tr></thead><tbody>
-      ${FONDOS.length?FONDOS.map(f=>`<tr><td>${f.estado==="tengo"?"Efectivo":f.estado==="porvenir"?"Me deben":"Lo debo"}</td><td class="n ${f.estado==="porpagar"?"neg":""}">${mny(f.estado==="porpagar"?-f.monto:f.monto)}</td><td>${esc(f.comentario||"")}</td><td class="del" style="white-space:nowrap">${svDel===f.id?`<button type="button" class="ghost danger" data-svdel="${f.id}">Sí, borrar</button><button type="button" class="ghost" data-svno="1">No</button>`:`<button type="button" class="ghost danger" data-svask="${f.id}" aria-label="Borrar ${esc(f.comentario||"este monto")}">✕</button>`}</td></tr>`).join(""):'<tr><td colspan="4" class="empty">Todavía no hay nada anotado.</td></tr>'}</tbody></table></div>
+      ${FONDOS.length?FONDOS.map(f=>`<tr><td class="tp">${f.estado==="tengo"?"Efectivo":f.estado==="porvenir"?"Me deben":"Lo debo"}</td><td class="n ${f.estado==="porpagar"?"neg":""}">${mny(f.estado==="porpagar"?-f.monto:f.monto)}</td><td>${esc(f.comentario||"")}</td><td class="del" style="white-space:nowrap">${svDel===f.id?`<button type="button" class="ghost danger" data-svdel="${f.id}">Sí, borrar</button><button type="button" class="ghost" data-svno="1">No</button>`:`<button type="button" class="ghost danger" data-svask="${f.id}" aria-label="Borrar ${esc(f.comentario||"este monto")}">✕</button>`}</td></tr>`).join(""):'<tr><td colspan="4" class="empty">Todavía no hay nada anotado.</td></tr>'}</tbody></table></div>
     <p class="note">Es la misma lista de Finanzas → Fondos: ahí se edita, se marca el riesgo o se borra.</p></section>
   <section class="panel"><h2 style="font-size:22px">¿Va creciendo?</h2>${patHtml(todo)}</section>
   <section class="panel"><h2 style="font-size:22px">Carros sin vender</h2>
