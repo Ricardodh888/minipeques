@@ -665,7 +665,7 @@ function svCalc(){
   const esDeCamino=f=>/flete|impuest|aduana|gr[uú]a/i.test(f.comentario||"")||camCars.some(c=>menciona(f.comentario,c));
   const debo=FONDOS.filter(f=>f.estado==="porpagar"),apart=debo.filter(esDeCamino),otras=debo.filter(f=>!esDeCamino(f));
   const apartV=apart.reduce((a,f)=>a+(f.monto||0),0),otrasV=otras.reduce((a,f)=>a+(f.monto||0),0);
-  const total=efectivo+valorHoy,todo=efectivo+valorHoy+encV+F.venir-otrasV,faltaCam=sum(sin.filter(camino),c=>Math.max(0,(costoDe(c)||0)-cuenta(c))),todoSi=todo-valorHoy+venta-faltaCam;
+  const total=efectivo+valorHoy,todo=efectivo+valorHoy+encV+F.venir-F.venirAlto-otrasV,faltaCam=sum(sin.filter(camino),c=>Math.max(0,(costoDe(c)||0)-cuenta(c))),todoSi=todo-valorHoy+venta-faltaCam;
   return {F,real,sin,enc,sum,camino,cuenta,valorHoy,nCam,venta,inv,invP,encDeuda,encV,faltan,ef0,efF,M,efectivo,camCars,esDeCamino,debo,apart,otras,apartV,otrasV,total,todo,todoSi,faltaCam}}
 function drawSV(box){
   const {F,real,sin,enc,sum,camino,cuenta,valorHoy,nCam,venta,inv,invP,encDeuda,encV,faltan,ef0,efF,M,efectivo,camCars,esDeCamino,debo,apart,otras,apartV,otrasV,total,todo,todoSi,faltaCam}=svCalc();
@@ -683,7 +683,7 @@ function drawSV(box){
       <tr><td>Efectivo disponible</td><td class="n">${mny(efectivo)}</td></tr>
       <tr><td>+ Carros sin vender: los que ya llegaron a su precio esperado; los que vienen en camino (tránsito o aduana) a lo que ya pagaste</td><td class="n">${mny(valorHoy)}</td></tr>
       <tr><td>+ Carros encargados sin saldo anotado en «Me deben» (${enc.filter(c=>!encDeuda(c)).length})${enc.length?`<br><span class="note" style="display:inline">${enc.map(c=>encDeuda(c)?`${esc(c.nombre)}: cuenta su saldo en «Me deben»`:`${esc(c.nombre)} ${mny(c.encargoPrecio>0?c.encargoPrecio:c.precioEsperado)}${c.encargoPrecio>0?"":" (sin precio de encargo: precio esperado)"}`).join(" · ")}</span>`:""}</td><td class="n">${mny(encV)}</td></tr>
-      <tr><td>+ Me deben / dinero por venir${F.venirAlto?` <span class="note" style="display:inline">· ${mny(F.venirAlto)} con riesgo alto</span>`:""}</td><td class="n">${mny(F.venir)}</td></tr>
+      <tr><td>+ Me deben / dinero por venir${F.venirAlto?` <span class="note" style="display:inline">(sin ${mny(F.venirAlto)} de riesgo alto, que no cuentan en el total conservador)</span>`:""}</td><td class="n">${mny(F.venir-F.venirAlto)}</td></tr>
       <tr><td>− Lo que debo (deudas que no son de carros en camino)</td><td class="n neg">${mny(-otrasV)}</td></tr>
       ${apartV?`<tr><td colspan="2" class="note" style="padding-top:10px">Apartado para sacar los carros en camino (flete, impuesto, aduana): <b>${mny(apartV)}</b> · efectivo libre: <b class="${sg(efectivo-apartV)}">${mny(efectivo-apartV)}</b>. No resta del total: cuando lo pagues sale del efectivo y entra al valor del carro.</td></tr>`:""}<tr class="tot"><td><b>Total hoy (conservador)</b></td><td class="n"><b class="${sg(todo)}" style="font-size:1.15em">${mny(todo)}</b></td></tr>${nCam?`<tr><td>Si ${nCam===1?"el carro en camino también se vende":`los ${nCam} carros en camino también se venden`} a su precio esperado <span class="note" style="display:inline">(ya restado lo que falta pagarles: ${mny(faltaCam)} de flete, impuestos y demás costos anotados; es lo de hoy + su ganancia esperada)</span></td><td class="n">${mny(todoSi)}</td></tr>`:""}
     </tbody></table></div>
@@ -896,7 +896,7 @@ async function descargarXlsx(btn){const t0=btn.textContent;btn.disabled=true;btn
   catch(e){btn.textContent="No se pudo descargar";}
   setTimeout(()=>{btn.textContent=t0;btn.disabled=false},2500)}
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261218232000";
+const VER="20261218232500";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName))return;
     // No recargar si hay algo escrito sin guardar en cualquier campo (por ejemplo, el monto mientras se llena «Qué es»).
