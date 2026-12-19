@@ -621,23 +621,27 @@ function finFondos(){const s=e=>FONDOS.filter(f=>f.estado===e);const sum=a=>a.re
 // «Si vendo todo» (18 dic 2026): cuánto dinero habría si se venden todos los carros, más el efectivo de Fondos.
 function svMov(efF){const r={ventas:0,ing:0,gast:0,gg:0,nGast:0,vend:[]};if(!efF)return r;
   CARS.forEach(c=>{if(vendido(c)&&c.ventaFecha&&c.ventaFecha>=efF&&c.ventaPrecio>0){r.ventas+=c.ventaPrecio;r.vend.push(c)}});
-  GASTOS.forEach(g=>{if(g.estado==="borrado")return;if(g.fecha&&g.fecha>=efF&&g.monto>0){r.gast+=g.monto;r.nGast++}});
+  GASTOS.forEach(g=>{if(g.estado==="borrado"||gEstim(g))return;if(g.fecha&&g.fecha>=efF&&g.monto>0){r.gast+=g.monto;r.nGast++}});
   FONDOS.forEach(f=>{if(f.estado==="tengo"&&f.fecha&&f.fecha>=efF)r.ing+=f.monto||0});
   const k0=mesKey(efF),hk=mesKey(Date.now());GGEN.forEach(g=>{if(!g.inicio)return;if(g.tipo==="unico"){if(g.inicio>=efF&&g.inicio<=Date.now())r.gg+=g.monto||0;return}
     const fin=g.fin?mesKey(g.fin):Infinity,ini=mesKey(g.inicio);for(let k=k0+1;k<=hk;k++)if(k>=ini&&k<=fin)r.gg+=g.monto||0});
   return r}
 let svDel=null;
+// Gasto estimado (no pagado todavía): estado «pendiente» o concepto con «estimado», «teórico» o «presupuesto».
+const gEstim=g=>g.estado==="pendiente"||/estimad|te[oó]ric|presupuest/i.test(g.concepto||"");
+// Lo pagado de la compra en subasta: líneas del vehículo (carro, vehículo + fees, lote, puja, Copart/IAAI).
+const pagoCompra=c=>{const L=gastosDe(c).filter(g=>/^\s*(carro|veh[ií]culo|auto)\b|subasta|copart|iaai|\blote\b|puja/i.test(g.concepto||"")&&!/flete|gr[uú]a|impuest/i.test(g.concepto||""));return L.length?Math.round(L.reduce((a,g)=>a+(g.monto||0),0)*100)/100:null};
 function renderSV(){const box=$("tabSivendo");if(!box||!loaded||!ADMIN||box.hidden)return;
   const F=finFondos(),ord=c=>ETAPAS.findIndex(e=>e[0]===c.etapa);
   const real=CARS.filter(c=>!String(c.id).startsWith("tmp"));
   const sin=real.filter(c=>!vendidoOEnc(c)).sort((a,b)=>ord(b)-ord(a)||(a.compra||0)-(b.compra||0)),enc=real.filter(encargado);
   const sum=(a,f)=>a.reduce((x,c)=>x+(f(c)||0),0);
-  const camino=c=>c.etapa==='transito'||c.etapa==='aduana',cuenta=c=>camino(c)?(costoDe(c)||0):(c.precioEsperado||0),valorHoy=sum(sin,cuenta),nCam=sin.filter(camino).length,venta=sum(sin,c=>c.precioEsperado),inv=sum(sin,c=>costoDe(c)),invP=sum(sin.filter(c=>c.precioEsperado>0),c=>costoDe(c)),encV=sum(enc,c=>c.encargoPrecio),faltan=sin.filter(c=>c.precioEsperado==null||!(c.precioEsperado>0));
+  const camino=c=>c.etapa==='transito'||c.etapa==='aduana',cuenta=c=>camino(c)?(pagoCompra(c)||0):(c.precioEsperado||0),valorHoy=sum(sin,cuenta),nCam=sin.filter(camino).length,venta=sum(sin,c=>c.precioEsperado),inv=sum(sin,c=>costoDe(c)),invP=sum(sin.filter(c=>c.precioEsperado>0),c=>costoDe(c)),encV=sum(enc,c=>c.encargoPrecio),faltan=sin.filter(c=>c.precioEsperado==null||!(c.precioEsperado>0));
   // Efectivo que se actualiza solo: inicial + carros vendidos + otros ingresos − gastos de carros − gastos generales, desde la fecha de inicio.
   const ef0=Number(CONF.efInicial)||0,efF=Number(CONF.efFecha)||0,M=svMov(efF);
   const efectivo=efF?ef0+M.ventas+M.ing-M.gast-M.gg:F.tengo;
   const total=efectivo+valorHoy,todo=efectivo+valorHoy+encV+F.venir-F.pagar,todoSi=todo-valorHoy+venta;
-  const fila=c=>{const co=costoDe(c),p=c.precioEsperado,u=p!=null&&co!=null?p-co:null;return `<tr><td><button type="button" class="lnk" data-dact="ficha" data-id="${c.id}">${esc(c.nombre)}</button></td><td>${esc(ETQ[c.etapa]||c.etapa)}</td><td class="n">${mny(co)}</td><td class="n"><b>${p>0?mny(p):'<span class="note">sin precio</span>'}</b></td><td class="n ${sg(u)}">${mny(u)}</td><td class="n">${camino(c)?`${mny(co)}<br><span class="note" style="display:inline">parcial: lo pagado</span>`:mny(p)}</td></tr>`};
+  const fila=c=>{const co=costoDe(c),p=c.precioEsperado,u=p!=null&&co!=null?p-co:null;return `<tr><td><button type="button" class="lnk" data-dact="ficha" data-id="${c.id}">${esc(c.nombre)}</button></td><td>${esc(ETQ[c.etapa]||c.etapa)}</td><td class="n">${mny(co)}</td><td class="n"><b>${p>0?mny(p):'<span class="note">sin precio</span>'}</b></td><td class="n ${sg(u)}">${mny(u)}</td><td class="n">${camino(c)?(pagoCompra(c)!=null?`${mny(pagoCompra(c))}<br><span class="note" style="display:inline">parcial: compra en subasta</span>`:'$0<br><span class="note" style="display:inline">sin compra anotada</span>'):mny(p)}</td></tr>`};
   box.innerHTML=`<div style="display:flex;flex-direction:column;gap:14px">
   <header><h1>Si vendo todo</h1><p class="sub">Cuánto dinero tendrías si hoy se venden todos los carros que faltan a su precio esperado, más el efectivo que tienes disponible, lo que te deben y lo que debes.</p></header>
   <section class="panel"><div class="big">
@@ -655,9 +659,9 @@ function renderSV(){const box=$("tabSivendo");if(!box||!loaded||!ADMIN||box.hidd
       <tr><td>− Lo que debo / por pagar</td><td class="n neg">${mny(-F.pagar)}</td></tr>
       <tr class="tot"><td><b>Total hoy (conservador)</b></td><td class="n"><b class="${sg(todo)}" style="font-size:1.15em">${mny(todo)}</b></td></tr>${nCam?`<tr><td>Si ${nCam===1?"el carro en camino también se vende":`los ${nCam} carros en camino también se venden`} a su precio esperado <span class="note" style="display:inline">(sin restar flete, impuestos ni reparación que faltan)</span></td><td class="n">${mny(todoSi)}</td></tr>`:""}
     </tbody></table></div>
-    <p class="note">Los carros en tránsito o aduana cuentan solo lo que ya pagaste (la subasta), porque todavía les falta flete, impuestos y reparación. Cuando llegan a Reparación pasan solos a contar su precio esperado. Si ya sabes cuánto falta pagarles, anótalo abajo como «Lo debo yo». Si un encargado ya te dio anticipo y lo anotaste como efectivo, quedaría contado dos veces. La reserva de ${mny(F.res)} no se resta aquí.</p></section>
+    <p class="note">Los carros en tránsito o aduana cuentan solo la compra en subasta que ya pagaste (la línea del vehículo en sus gastos), porque todavía les falta flete, impuestos y reparación. Cuando llegan a Reparación pasan solos a contar su precio esperado. Si ya sabes cuánto falta pagarles, anótalo abajo como «Lo debo yo». Si un encargado ya te dio anticipo y lo anotaste como efectivo, quedaría contado dos veces. La reserva de ${mny(F.res)} no se resta aquí.</p></section>
   <section class="panel"><h2 style="font-size:22px">Efectivo disponible día a día</h2>
-    <p class="note">Pon cuánto efectivo tienes hoy (o en una fecha). Desde esa fecha la app le <b>suma</b> cada carro que marques como vendido (su precio de venta) y el efectivo que agregues abajo, y le <b>resta</b> cada gasto que se anote a un carro y los gastos generales.</p>
+    <p class="note">Pon cuánto efectivo tienes hoy (o en una fecha). Desde esa fecha la app le <b>suma</b> cada carro que marques como vendido (su precio de venta) y el efectivo que agregues abajo, y le <b>resta</b> cada gasto que se anote a un carro (menos los estimados o teóricos, que todavía no se pagan) y los gastos generales.</p>
     <form class="row" data-sve="1" style="flex-wrap:wrap"><label class="fld" style="flex:0 1 170px">Efectivo inicial $<input type="number" name="ef" inputmode="decimal" min="0" step="any" value="${efF?ef0:""}" placeholder="Ej. 10000" required></label>
       <label class="fld" style="flex:0 1 170px">Desde la fecha<input type="date" name="fe" value="${toInp(efF||hoy())}" required></label><button type="submit" class="p" style="align-self:flex-end">${efF?"Cambiar":"Empezar"}</button>${efF?(svDel==="ef"?`<button type="button" class="ghost danger" data-svdel="ef" style="align-self:flex-end">Sí, quitar el efectivo inicial</button><button type="button" class="ghost" data-svno="1" style="align-self:flex-end">No</button>`:`<button type="button" class="ghost danger" data-svask="ef" style="align-self:flex-end">Quitar efectivo inicial</button>`):""}</form>
     ${efF?`<div class="tbl" style="margin-top:8px"><table><tbody>
@@ -678,7 +682,7 @@ function renderSV(){const box=$("tabSivendo");if(!box||!loaded||!ADMIN||box.hidd
     <p class="note">Es la misma lista de Finanzas → Fondos: ahí se edita, se marca el riesgo o se borra.</p></section>
   <section class="panel"><h2 style="font-size:22px">¿Va creciendo?</h2>${patHtml(todo)}</section>
   <section class="panel"><h2 style="font-size:22px">Carros sin vender</h2>
-    <div class="tbl"><table><thead><tr><th>Carro</th><th>Etapa</th><th class="n">Invertido hasta hoy</th><th class="n">Precio esperado</th><th class="n">Ganancia esperada</th><th class="n">Cuenta hoy</th></tr></thead><tbody>
+    <div class="tbl"><table><thead><tr><th>Carro</th><th>Etapa</th><th class="n">Costo total (con estimados)</th><th class="n">Precio esperado</th><th class="n">Ganancia esperada</th><th class="n">Cuenta hoy</th></tr></thead><tbody>
       ${sin.map(fila).join("")||'<tr><td colspan="6" class="empty">No hay carros sin vender.</td></tr>'}
       ${sin.length?`<tr class="tot"><td>Total</td><td></td><td class="n">${mny(inv)}</td><td class="n">${mny(venta)}</td><td class="n ${sg(venta-invP)}">${mny(venta-invP)}</td><td class="n"><b>${mny(valorHoy)}</b></td></tr>`:""}</tbody></table></div>
     ${enc.length?`<p class="note">Encargados: ${enc.map(c=>`${esc(c.nombre)} (${mny(c.encargoPrecio)})`).join(", ")}.</p>`:""}</section></div>`
