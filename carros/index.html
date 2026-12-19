@@ -42,7 +42,7 @@ input[type=text]{width:100%;border:1px solid var(--line);border-radius:8px;paddi
 .car-body{padding:14px;display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--line)}
 .tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}
 th{font-family:var(--display);font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:2px solid var(--line)}
-td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:break-word}
 td.chk{width:40px;text-align:center}td.del{width:40px;text-align:right}
 tr.done td.txt{color:var(--muted);text-decoration:line-through}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
@@ -95,6 +95,8 @@ input[type=date],input[type=number]{border:1px solid var(--line);border-radius:8
 .fin .big{display:flex;gap:18px;flex-wrap:wrap}.fin .big div{display:flex;flex-direction:column;font-size:13px;color:var(--muted)}.fin .big b{font-family:var(--display);font-size:26px;color:var(--ink);line-height:1.1}
 .fin input[type=text],.fin input[type=number],.fin input[type=date],.fin select{min-height:38px;padding:5px 8px;font-size:15px}.switch{display:flex;gap:8px;align-items:center;font-size:15px;font-weight:600}
 .dt th,.dt td{white-space:nowrap;vertical-align:middle}.dt td.c,.dt th.c{text-align:center}.dt th{font-size:13px}
+.dt td:first-child{min-width:170px}.dt .lnk{overflow-wrap:normal;word-break:normal}
+td:first-child{min-width:110px}
 .dt .vin{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}.dt .lnk{border:0;background:none;padding:4px 2px;min-height:36px;font-weight:600;color:var(--accent);text-align:left;text-decoration:underline;white-space:normal}
 .dt .dk{min-height:36px;padding:4px 10px;font-size:13px;border-radius:999px;font-weight:600}.dt .dk.si{background:var(--ok-bg);color:var(--ok);border-color:transparent}.dt .dk.no{background:#fbe1df;color:#b3261e;border-color:transparent}
 .dt .ok-r td{background:color-mix(in srgb,var(--ok-bg) 45%,transparent)}
@@ -885,7 +887,7 @@ async function descargarXlsx(btn){const t0=btn.textContent;btn.disabled=true;btn
   catch(e){btn.textContent="No se pudo descargar";}
   setTimeout(()=>{btn.textContent=t0;btn.disabled=false},2500)}
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261218121500";
+const VER="20261218223500";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName))return;
     // No recargar si hay algo escrito sin guardar en cualquier campo (por ejemplo, el monto mientras se llena «Qué es»).
