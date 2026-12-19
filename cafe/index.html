@@ -286,7 +286,10 @@ function empaquePorBolsa(pid){const bolsas=k=>X.filter(x=>!k||x.destino===k).red
 function costoProm(pid,depth){depth=depth||0;if(!ADMIN||depth>4)return null;const p=prod(pid);if(!p)return null;
   if(p.origen!=="conversion"){let q=0,t=0;C.filter(x=>x.producto===pid&&x.costo!=null).forEach(x=>{q+=x.cantidad;t+=x.cantidad*x.costo});return q?t/q:p.costo;}
   let b=0,t=0;X.filter(x=>x.destino===pid&&x.bolsas>0).forEach(x=>{const co=costoProm(x.origen,depth+1);if(co==null)return;b+=x.bolsas;t+=x.cantOrigen*co+(x.extra||0)});
-  return b?t/b+empaquePorBolsa(pid):p.costo;}
+  if(b)t+=b*empaquePorBolsa(pid);
+  // Bolsas compradas ya listas (Whole Bean, Ground Coffee, Holiday Blend desde Compras): entran a su costo de compra.
+  C.filter(x=>x.producto===pid&&x.costo!=null).forEach(x=>{b+=x.cantidad;t+=x.cantidad*x.costo});
+  return b?t/b:p.costo;}
 function alerta(p){const e=estado(p.id);const r=e.porDia;
   if(r<=0)return {...e,nivel:"gris",orden:3,txt:e.stock<=0?"Sin existencia y sin consumo registrado.":"Aún no hay consumo registrado para calcular cuándo comprar."};
   const cob=e.stock/r;const sug=Math.max(0,Math.ceil((r*(LEAD+CUBRIR)-Math.max(0,e.stock))/5)*5);
@@ -359,7 +362,7 @@ const FORMS=["venta","compra","empaque","conteo","gasto"];
 function fillSel(sel,list,vacio){const v=sel.value;sel.innerHTML=opts(list,v,vacio);if(v&&[...sel.options].some(o=>o.value===v))sel.value=v;}
 function renderForms(){const act=activos();
   ["f_venta","f_compra","f_conteo","f_empaque","f_gasto"].forEach(id=>{const f=$(id);if(!f.fecha.value)f.fecha.value=toInp()});
-  fillSel($("f_venta").producto,act);fillSel($("f_conteo").producto,act);fillSel($("f_compra").producto,act.filter(p=>p.origen!=="conversion"));
+  fillSel($("f_venta").producto,act);fillSel($("f_conteo").producto,act);fillSel($("f_compra").producto,act);
   const fe=$("f_empaque");const lv=fe.compra.value;const L=lotes().filter(c=>dispLote(c)>1e-9||c.id===lv);
   fe.compra.innerHTML=L.length?L.map(c=>{const p=prod(c.producto);return `<option value="${c.id}">${fecha(c.fecha)} · ${esc(pNom(c.producto))} · quedan ${qty(dispLote(c))} de ${qty(c.cantidad)} ${uni(p)}${c.nota?" · "+esc(c.nota):""}</option>`}).join(""):`<option value="">No hay ingresos con café disponible</option>`;
   if(lv&&[...fe.compra.options].some(o=>o.value===lv))fe.compra.value=lv;
