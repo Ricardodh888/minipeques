@@ -627,19 +627,19 @@ function renderSV(){const box=$("tabSivendo");if(!box||!loaded||!ADMIN||box.hidd
   const real=CARS.filter(c=>!String(c.id).startsWith("tmp"));
   const sin=real.filter(c=>!vendidoOEnc(c)).sort((a,b)=>ord(b)-ord(a)||(a.compra||0)-(b.compra||0)),enc=real.filter(encargado);
   const sum=(a,f)=>a.reduce((x,c)=>x+(f(c)||0),0);
-  const venta=sum(sin,c=>c.precioEsperado),inv=sum(sin,c=>costoDe(c)),encV=sum(enc,c=>c.encargoPrecio),faltan=sin.filter(c=>c.precioEsperado==null||!(c.precioEsperado>0));
+  const venta=sum(sin,c=>c.precioEsperado),inv=sum(sin,c=>costoDe(c)),invP=sum(sin.filter(c=>c.precioEsperado>0),c=>costoDe(c)),encV=sum(enc,c=>c.encargoPrecio),faltan=sin.filter(c=>c.precioEsperado==null||!(c.precioEsperado>0));
   // Efectivo que se actualiza solo: inicial + carros vendidos + otros ingresos − gastos de carros − gastos generales, desde la fecha de inicio.
   const ef0=Number(CONF.efInicial)||0,efF=Number(CONF.efFecha)||0,M=svMov(efF);
   const efectivo=efF?ef0+M.ventas+M.ing-M.gast-M.gg:F.tengo;
   const total=efectivo+venta,todo=efectivo+venta+encV+F.venir-F.pagar;
   const fila=c=>{const co=costoDe(c),p=c.precioEsperado,u=p!=null&&co!=null?p-co:null;return `<tr><td><button type="button" class="lnk" data-dact="ficha" data-id="${c.id}">${esc(c.nombre)}</button></td><td>${esc(ETQ[c.etapa]||c.etapa)}</td><td class="n">${mny(co)}</td><td class="n"><b>${p>0?mny(p):'<span class="note">sin precio</span>'}</b></td><td class="n ${sg(u)}">${mny(u)}</td></tr>`};
   box.innerHTML=`<div style="display:flex;flex-direction:column;gap:14px">
-  <header><h1>Si vendo todo</h1><p class="sub">Cuánto dinero tendrías si hoy se venden todos los carros que faltan a su precio esperado, más el efectivo que ya tienes (de Fondos → «Ya lo tengo»).</p></header>
+  <header><h1>Si vendo todo</h1><p class="sub">Cuánto dinero tendrías si hoy se venden todos los carros que faltan a su precio esperado, más el efectivo que tienes disponible, lo que te deben y lo que debes.</p></header>
   <section class="panel"><div class="big">
     <div><b class="pos" style="font-size:1.25em">${mny(total)}</b>efectivo + carros sin vender</div>
     <div><b class="${sg(efectivo)}">${mny(efectivo)}</b>efectivo disponible${efF?' (se actualiza solo)':''}</div>
     <div><b>${mny(venta)}</b>${sin.length} carro${sin.length===1?"":"s"} sin vender (precio esperado)</div>
-    <div><b class="${sg(venta-inv)}">${mny(venta-inv)}</b>ganancia esperada de esos carros</div></div>
+    <div><b class="${sg(venta-invP)}">${mny(venta-invP)}</b>ganancia esperada${faltan.length?" (de los que tienen precio)":""}</div></div>
     ${faltan.length?`<p class="note" style="color:var(--bad,#c0392b)">⚠️ ${faltan.length} carro${faltan.length===1?"":"s"} sin precio esperado no suma${faltan.length===1?"":"n"} nada: ${faltan.map(c=>esc(c.nombre)).join(", ")}. Ponles precio en su ficha.</p>`:""}</section>
   <section class="panel"><h2 style="font-size:22px">Todo junto</h2>
     <div class="tbl"><table><tbody>
@@ -675,9 +675,9 @@ function renderSV(){const box=$("tabSivendo");if(!box||!loaded||!ADMIN||box.hidd
   <section class="panel"><h2 style="font-size:22px">Carros sin vender</h2>
     <div class="tbl"><table><thead><tr><th>Carro</th><th>Etapa</th><th class="n">Invertido hasta hoy</th><th class="n">Precio esperado</th><th class="n">Ganancia esperada</th></tr></thead><tbody>
       ${sin.map(fila).join("")||'<tr><td colspan="5" class="empty">No hay carros sin vender.</td></tr>'}
-      ${sin.length?`<tr class="tot"><td>Total</td><td></td><td class="n">${mny(inv)}</td><td class="n">${mny(venta)}</td><td class="n ${sg(venta-inv)}">${mny(venta-inv)}</td></tr>`:""}</tbody></table></div>
+      ${sin.length?`<tr class="tot"><td>Total</td><td></td><td class="n">${mny(inv)}</td><td class="n">${mny(venta)}</td><td class="n ${sg(venta-invP)}">${mny(venta-invP)}</td></tr>`:""}</tbody></table></div>
     ${enc.length?`<p class="note">Encargados: ${enc.map(c=>`${esc(c.nombre)} (${mny(c.encargoPrecio)})`).join(", ")}.</p>`:""}</section></div>`
-  const foto={total:todo,efectivo:F.tengo,carros:venta,encargados:encV,porvenir:F.venir,porpagar:F.pagar,nCarros:sin.length},firma=JSON.stringify(foto),ult=PAT[PAT.length-1],hoyS=new Date().toISOString().slice(0,10);
+  const foto={total:todo,efectivo:efectivo,carros:venta,encargados:encV,porvenir:F.venir,porpagar:F.pagar,nCarros:sin.length},firma=JSON.stringify(foto),ult=PAT[PAT.length-1],hoyS=new Date().toISOString().slice(0,10);
   if(firma!==patEnv&&!(ult&&ult.fecha===hoyS&&Math.round(ult.total)===Math.round(todo))){patEnv=firma;api("pat_foto",[foto]).then(r=>{if(Array.isArray(r)){PAT=r;const t=$("patBox");if(t)t.outerHTML=patHtml(todo)}}).catch(()=>{})}}
 // Historial del total: una foto por día (se guarda sola al abrir esta pestaña o cuando cambia el total).
 function patHtml(hoyTot){const L=PAT.slice().sort((a,b)=>a.fecha<b.fecha?-1:1);
