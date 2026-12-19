@@ -419,7 +419,11 @@ $("dlgForm").addEventListener("submit",async e=>{e.preventDefault();const c=dlgC
 $("tabSivendo").addEventListener("submit",e=>{const fe=e.target.closest("form[data-sve]");if(fe){e.preventDefault();const v=Number(fe.ef.value),t0=fromInp(fe.fe.value),t=t0?t0-12*3600e3:null;if(!(v>=0)||!t)return;CONF.efInicial=v;CONF.efFecha=t;renderSV();call("fin_config","efInicial",v);call("fin_config","efFecha",t);return}
   const f=e.target.closest("form[data-svf]");if(!f)return;e.preventDefault();const monto=Number(f.monto.value);if(!(monto>0))return;
   const o={estado:f.estado.value,monto,comentario:f.comentario.value.trim(),riesgo:"bajo",fecha:hoy()};FONDOS.push({id:"tmp"+Date.now(),...o});renderSV();call("fin_add","Fondos",o)});
-$("tabSivendo").addEventListener("click",e=>{const b=e.target.closest('[data-dact="ficha"]');if(!b)return;const c=CARS.find(x=>x.id===b.dataset.id);if(!c)return;$("tabDocumentos").hidden=true;const fake=document.createElement("button");fake.dataset.dact="ficha";fake.dataset.id=c.id;$("tabDocumentos").appendChild(fake);fake.click();fake.remove()});
+$("tabSivendo").addEventListener("click",e=>{const x=e.target.closest("[data-svask],[data-svno],[data-svdel]");
+  if(x){if(x.dataset.svask){svDel=x.dataset.svask;renderSV();return}if(x.dataset.svno){svDel=null;renderSV();return}
+    const id=x.dataset.svdel;svDel=null;if(id==="ef"){CONF.efInicial=0;CONF.efFecha=0;renderSV();call("fin_config","efFecha",0);call("fin_config","efInicial",0);return}
+    if(String(id).startsWith("tmp"))return;FONDOS=FONDOS.filter(f=>f.id!==id);renderSV();call("fin_del","Fondos",id);return}
+const b=e.target.closest('[data-dact="ficha"]');if(!b)return;const c=CARS.find(x=>x.id===b.dataset.id);if(!c)return;$("tabDocumentos").hidden=true;const fake=document.createElement("button");fake.dataset.dact="ficha";fake.dataset.id=c.id;$("tabDocumentos").appendChild(fake);fake.click();fake.remove()});
 $("tabDocumentos").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.dfil){DFIL=b.dataset.dfil;try{localStorage.setItem("cc_dfil",DFIL)}catch(x){}renderDocTab();return}
   const a=b.dataset.dact,id=b.dataset.id;if(a==="ver")verDoc(id);if(a==="subir")abrirSubir(id,b.dataset.t);
@@ -622,6 +626,7 @@ function svMov(efF){const r={ventas:0,ing:0,gast:0,gg:0,nGast:0,vend:[]};if(!efF
   const k0=mesKey(efF),hk=mesKey(Date.now());GGEN.forEach(g=>{if(!g.inicio)return;if(g.tipo==="unico"){if(g.inicio>=efF&&g.inicio<=Date.now())r.gg+=g.monto||0;return}
     const fin=g.fin?mesKey(g.fin):Infinity,ini=mesKey(g.inicio);for(let k=k0+1;k<=hk;k++)if(k>=ini&&k<=fin)r.gg+=g.monto||0});
   return r}
+let svDel=null;
 function renderSV(){const box=$("tabSivendo");if(!box||!loaded||!ADMIN||box.hidden)return;
   const F=finFondos(),ord=c=>ETAPAS.findIndex(e=>e[0]===c.etapa);
   const real=CARS.filter(c=>!String(c.id).startsWith("tmp"));
@@ -654,7 +659,7 @@ function renderSV(){const box=$("tabSivendo");if(!box||!loaded||!ADMIN||box.hidd
   <section class="panel"><h2 style="font-size:22px">Efectivo disponible día a día</h2>
     <p class="note">Pon cuánto efectivo tienes hoy (o en una fecha). Desde esa fecha la app le <b>suma</b> cada carro que marques como vendido (su precio de venta) y el efectivo que agregues abajo, y le <b>resta</b> cada gasto que se anote a un carro y los gastos generales.</p>
     <form class="row" data-sve="1" style="flex-wrap:wrap"><label class="fld" style="flex:0 1 170px">Efectivo inicial $<input type="number" name="ef" inputmode="decimal" min="0" step="any" value="${efF?ef0:""}" placeholder="Ej. 10000" required></label>
-      <label class="fld" style="flex:0 1 170px">Desde la fecha<input type="date" name="fe" value="${toInp(efF||hoy())}" required></label><button type="submit" class="p" style="align-self:flex-end">${efF?"Cambiar":"Empezar"}</button></form>
+      <label class="fld" style="flex:0 1 170px">Desde la fecha<input type="date" name="fe" value="${toInp(efF||hoy())}" required></label><button type="submit" class="p" style="align-self:flex-end">${efF?"Cambiar":"Empezar"}</button>${efF?(svDel==="ef"?`<button type="button" class="ghost danger" data-svdel="ef" style="align-self:flex-end">Sí, quitar el efectivo inicial</button><button type="button" class="ghost" data-svno="1" style="align-self:flex-end">No</button>`:`<button type="button" class="ghost danger" data-svask="ef" style="align-self:flex-end">Quitar efectivo inicial</button>`):""}</form>
     ${efF?`<div class="tbl" style="margin-top:8px"><table><tbody>
       <tr><td>Efectivo inicial (${new Date(efF).toLocaleDateString("es-SV")})</td><td class="n">${mny(ef0)}</td></tr>
       <tr><td>+ Carros vendidos desde esa fecha (${M.vend.length})${M.vend.length?`<br><span class="note" style="display:inline">${M.vend.map(c=>`${esc(c.nombre)} ${mny(c.ventaPrecio)}`).join(" · ")}</span>`:""}</td><td class="n pos">${mny(M.ventas)}</td></tr>
@@ -668,8 +673,8 @@ function renderSV(){const box=$("tabSivendo");if(!box||!loaded||!ADMIN||box.hidd
       <input type="number" name="monto" inputmode="decimal" min="0" step="any" placeholder="Monto $" required style="flex:0 1 120px" aria-label="Monto">
       <input name="comentario" placeholder="Qué es (ej. Juan me debe del Corolla, efectivo en caja)" style="flex:1 1 220px" aria-label="Qué es">
       <button type="submit" class="p">Agregar</button></form>
-    <div class="tbl" style="margin-top:8px"><table><thead><tr><th>Tipo</th><th class="n">Monto</th><th>Qué es</th></tr></thead><tbody>
-      ${FONDOS.length?FONDOS.map(f=>`<tr><td>${f.estado==="tengo"?"Efectivo":f.estado==="porvenir"?"Me deben":"Lo debo"}</td><td class="n ${f.estado==="porpagar"?"neg":""}">${mny(f.estado==="porpagar"?-f.monto:f.monto)}</td><td>${esc(f.comentario||"")}</td></tr>`).join(""):'<tr><td colspan="3" class="empty">Todavía no hay nada anotado.</td></tr>'}</tbody></table></div>
+    <div class="tbl" style="margin-top:8px"><table><thead><tr><th>Tipo</th><th class="n">Monto</th><th>Qué es</th><th></th></tr></thead><tbody>
+      ${FONDOS.length?FONDOS.map(f=>`<tr><td>${f.estado==="tengo"?"Efectivo":f.estado==="porvenir"?"Me deben":"Lo debo"}</td><td class="n ${f.estado==="porpagar"?"neg":""}">${mny(f.estado==="porpagar"?-f.monto:f.monto)}</td><td>${esc(f.comentario||"")}</td><td class="del" style="white-space:nowrap">${svDel===f.id?`<button type="button" class="ghost danger" data-svdel="${f.id}">Sí, borrar</button><button type="button" class="ghost" data-svno="1">No</button>`:`<button type="button" class="ghost danger" data-svask="${f.id}" aria-label="Borrar ${esc(f.comentario||"este monto")}">✕</button>`}</td></tr>`).join(""):'<tr><td colspan="4" class="empty">Todavía no hay nada anotado.</td></tr>'}</tbody></table></div>
     <p class="note">Es la misma lista de Finanzas → Fondos: ahí se edita, se marca el riesgo o se borra.</p></section>
   <section class="panel"><h2 style="font-size:22px">¿Va creciendo?</h2>${patHtml(todo)}</section>
   <section class="panel"><h2 style="font-size:22px">Carros sin vender</h2>
