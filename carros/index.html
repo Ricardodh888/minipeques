@@ -781,9 +781,9 @@ function drawFin(box,open){const meta=Number(CONF.meta)||0;
     <div class="row"><label class="fld" style="flex:0 1 200px">Meta de utilidad por carro ($)<input type="number" inputmode="decimal" min="0" step="any" data-fin="conf" data-k="meta" data-fk="meta" value="${CONF.meta}"></label></div></section>
 
   <section class="panel"><h2 style="font-size:24px">Fondos</h2>
-    <div class="big"><div><b class="${sg(F.libre)}">${mny(F.libre)}</b>capital libre para apostar</div><div><b>${mny(F.tengo)}</b>efectivo que ya tengo</div><div><b>${mny(F.venir-F.venirAlto)}</b>por venir seguro${F.venirAlto?` (+ ${mny(F.venirAlto)} con riesgo alto, no cuenta)`:""}</div><div><b>${mny(-F.pagar)}</b>comprometido por pagar${SVC&&SVC.apartV?` (${mny(SVC.apartV)} es para sacar carros en camino)`:""}</div><div><b>${mny(-F.res)}</b>reserva personal</div></div>
+    <div class="big"><div><b class="${sg(F.libre)}">${mny(F.libre)}</b>capital libre para apostar</div><div><b>${mny(F.tengo)}</b>efectivo que ya tengo</div><div><b>${mny(F.venir)}</b>me deben / dinero por venir${F.venirAlto?` (${mny(F.venirAlto)} con riesgo alto)`:""}</div><div><b>${mny(-F.pagar)}</b>comprometido por pagar${SVC&&SVC.apartV?` (${mny(SVC.apartV)} es para sacar carros en camino)`:""}</div><div><b>${mny(-F.res)}</b>reserva personal</div></div>
     ${SVC?`<p class="note" style="background:var(--ok-bg);padding:10px 12px;border-radius:10px"><b>Si vendo todo:</b> ${mny(SVC.todo)} en total (efectivo + carros + lo que me deben − lo que debo) · efectivo libre después de apartar lo de los carros en camino: <b class="${sg(SVC.efectivo-SVC.apartV)}">${mny(SVC.efectivo-SVC.apartV)}</b>. <button type="button" class="lnk" data-gosv="1" style="min-height:0;padding:0">Ver «Si vendo todo» →</button><br>Esta lista de fondos es la misma de esa pestaña: lo que agregues o borres aquí aparece allá y al revés.</p>`:""}
-    <p class="note">Capital libre = ya lo tengo + por venir seguro (sin los de riesgo alto) − por pagar − reserva. Si todo lo que está por venir se atrasa: <b class="${sg(F.soloTengo)}">${mny(F.soloTengo)}</b>. ${F.libre>0?"Alcanza, pero igual se le pregunta a Ricardo si se apuesta a otro carro.":"No alcanza para apostar a otro carro."}</p>
+    <p class="note">Capital libre = efectivo + lo que me deben (sin los de riesgo alto) − por pagar − reserva. Si todo lo que está por venir se atrasa: <b class="${sg(F.soloTengo)}">${mny(F.soloTengo)}</b>. ${F.libre>0?"Alcanza, pero igual se le pregunta a Ricardo si se apuesta a otro carro.":"No alcanza para apostar a otro carro."}</p>
     ${pend.length?`<p class="note"><b>Carros comprometidos en tránsito o aduana</b> (primero los de aduana, para evitar multa y parqueo): ${pend.map(c=>`${esc(c.nombre)} (${esc(ETQ[c.etapa])})`).join(", ")}. Anota lo que falta pagarles (carro, fees, flete, impuesto) como "Por pagar".</p>`:""}
     <div class="tbl"><table><thead><tr><th>Estado</th><th>Monto</th><th>Qué es</th><th>Riesgo de atraso</th><th></th></tr></thead><tbody>
       ${FONDOS.map(fondoRow).join("")||'<tr><td colspan="5" class="empty">Todavía no hay fondos anotados.</td></tr>'}</tbody></table></div>
@@ -896,7 +896,7 @@ async function descargarXlsx(btn){const t0=btn.textContent;btn.disabled=true;btn
   catch(e){btn.textContent="No se pudo descargar";}
   setTimeout(()=>{btn.textContent=t0;btn.disabled=false},2500)}
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261218230000";
+const VER="20261218231000";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName))return;
     // No recargar si hay algo escrito sin guardar en cualquier campo (por ejemplo, el monto mientras se llena «Qué es»).
