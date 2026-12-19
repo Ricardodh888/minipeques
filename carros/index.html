@@ -886,7 +886,10 @@ async function descargarXlsx(btn){const t0=btn.textContent;btn.disabled=true;btn
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
 const VER="20261210203443";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
-  if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName)&&d.value)return;location.reload()}}catch(e){}}
+  if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName))return;
+    // No recargar si hay algo escrito sin guardar en cualquier campo (por ejemplo, el monto mientras se llena «Qué es»).
+    if([...document.querySelectorAll("input,textarea")].some(el=>el.type!=="hidden"&&el.type!=="checkbox"&&el.type!=="file"&&el.value!==el.defaultValue))return;
+    if(document.querySelector("dialog[open]"))return;location.reload()}}catch(e){}}
 setInterval(checkVer,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer()});checkVer();
 if(CRED)startApp();else showLogin();document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 }
