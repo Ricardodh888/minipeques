@@ -40,7 +40,9 @@ input[type=text]{width:100%;border:1px solid var(--line);border-radius:8px;paddi
 .pill.pend{background:var(--warn-bg);color:var(--warn)}.pill.ok{background:var(--ok-bg);color:var(--ok)}
 .bar{height:4px;background:var(--line)}.bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
 .car-body{padding:14px;display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--line)}
-.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}
+.tbl{overflow:auto;max-height:78vh}
+.tbl thead th{position:sticky;top:0;z-index:2;background:var(--card)}
+.dt thead th{background:var(--bg)}table{border-collapse:collapse;width:100%;font-size:15px}
 th{font-family:var(--display);font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:2px solid var(--line)}
 td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:break-word}
 td.chk{width:40px;text-align:center}td.del{width:40px;text-align:right}
@@ -887,7 +889,7 @@ async function descargarXlsx(btn){const t0=btn.textContent;btn.disabled=true;btn
   catch(e){btn.textContent="No se pudo descargar";}
   setTimeout(()=>{btn.textContent=t0;btn.disabled=false},2500)}
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261218223500";
+const VER="20261218224500";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName))return;
     // No recargar si hay algo escrito sin guardar en cualquier campo (por ejemplo, el monto mientras se llena «Qué es»).
