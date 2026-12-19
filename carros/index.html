@@ -630,10 +630,10 @@ let svDel=null;
 // Gasto estimado (no pagado todavía): estado «pendiente» o concepto con «estimado», «teórico» o «presupuesto».
 const gEstim=g=>g.estado==="pendiente"||/estimad|te[oó]ric|presupuest/i.test(g.concepto||"");
 // Lo pagado de la compra en subasta: líneas del vehículo (carro, vehículo + fees, lote, puja, Copart/IAAI).
-const pagoCompra=c=>{const L=gastosDe(c).filter(g=>/^\s*(carro|veh[ií]culo|auto)\b|subasta|copart|iaai|\blote\b|puja/i.test(g.concepto||"")&&!/flete|gr[uú]a|impuest/i.test(g.concepto||""));return L.length?Math.round(L.reduce((a,g)=>a+(g.monto||0),0)*100)/100:null};
+const pagoCompra=c=>{const L=gastosDe(c).filter(g=>g.estado!=="borrado"&&((/^\s*(carro|veh[ií]culo|auto)\b|subasta|copart|iaai|\blote\b|puja/i.test(g.concepto||"")&&!/flete|gr[uú]a|impuest/i.test(g.concepto||""))||/\bpagad[oa]\b/i.test(g.concepto||"")));return L.length?Math.round(L.reduce((a,g)=>a+(g.monto||0),0)*100)/100:null};
 // Gastos reales (no estimados, no la compra) pagados desde que empezó el efectivo diario: salen del efectivo y suben lo pagado del carro.
 const esCompra=g=>/^\s*(carro|veh[ií]culo|auto)\b|subasta|copart|iaai|\blote\b|puja/i.test(g.concepto||"")&&!/flete|gr[uú]a|impuest/i.test(g.concepto||"");
-const pagoDesde=c=>{const f=Number(CONF.efFecha)||0;if(!f)return 0;return gastosDe(c).filter(g=>!esCompra(g)&&!gEstim(g)&&g.estado!=="borrado"&&g.fecha>=f).reduce((a,g)=>a+(g.monto||0),0)};
+const pagoDesde=c=>{const f=Number(CONF.efFecha)||0;if(!f)return 0;return gastosDe(c).filter(g=>!esCompra(g)&&!/\bpagad[oa]\b/i.test(g.concepto||"")&&!gEstim(g)&&g.estado!=="borrado"&&g.fecha>=f).reduce((a,g)=>a+(g.monto||0),0)};
 function renderSV(){const box=$("tabSivendo");if(!box||!loaded||!ADMIN||box.hidden)return;
   const F=finFondos(),ord=c=>ETAPAS.findIndex(e=>e[0]===c.etapa);
   const real=CARS.filter(c=>!String(c.id).startsWith("tmp"));
@@ -644,7 +644,7 @@ function renderSV(){const box=$("tabSivendo");if(!box||!loaded||!ADMIN||box.hidd
   const ef0=Number(CONF.efInicial)||0,efF=Number(CONF.efFecha)||0,M=svMov(efF);
   const efectivo=efF?ef0+M.ventas+M.ing-M.gast-M.gg:F.tengo;
   const total=efectivo+valorHoy,todo=efectivo+valorHoy+encV+F.venir-F.pagar,todoSi=todo-valorHoy+venta;
-  const fila=c=>{const co=costoDe(c),p=c.precioEsperado,u=p!=null&&co!=null?p-co:null;return `<tr><td><button type="button" class="lnk" data-dact="ficha" data-id="${c.id}">${esc(c.nombre)}</button></td><td>${esc(ETQ[c.etapa]||c.etapa)}</td><td class="n">${mny(co)}</td><td class="n"><b>${p>0?mny(p):'<span class="note">sin precio</span>'}</b></td><td class="n ${sg(u)}">${mny(u)}</td><td class="n">${camino(c)?(pagoCompra(c)!=null?`${mny(pagoCompra(c)+pagoDesde(c))}<br><span class="note" style="display:inline">parcial: subasta${pagoDesde(c)?" + pagos recientes":""}</span>`:'$0<br><span class="note" style="display:inline">sin compra anotada</span>'):mny(p)}</td></tr>`};
+  const fila=c=>{const co=costoDe(c),p=c.precioEsperado,u=p!=null&&co!=null?p-co:null;return `<tr><td><button type="button" class="lnk" data-dact="ficha" data-id="${c.id}">${esc(c.nombre)}</button></td><td>${esc(ETQ[c.etapa]||c.etapa)}</td><td class="n">${mny(co)}</td><td class="n"><b>${p>0?mny(p):'<span class="note">sin precio</span>'}</b></td><td class="n ${sg(u)}">${mny(u)}</td><td class="n">${camino(c)?(pagoCompra(c)!=null?`${mny(pagoCompra(c)+pagoDesde(c))}<br><span class="note" style="display:inline">parcial: ${gastosDe(c).some(g=>/\bpagad[oa]\b/i.test(g.concepto||""))?"subasta + pagado":"subasta"}${pagoDesde(c)?" + pagos recientes":""}</span>`:'$0<br><span class="note" style="display:inline">sin compra anotada</span>'):mny(p)}</td></tr>`};
   box.innerHTML=`<div style="display:flex;flex-direction:column;gap:14px">
   <header><h1>Si vendo todo</h1><p class="sub">Cuánto dinero tendrías si hoy se venden todos los carros que faltan a su precio esperado, más el efectivo que tienes disponible, lo que te deben y lo que debes.</p></header>
   <section class="panel"><div class="big">
