@@ -417,9 +417,9 @@ $("dlgForm").addEventListener("submit",async e=>{e.preventDefault();const c=dlgC
   try{const b64=await leerB64(file);const d=await api("doc_add",[c.id,tipo,file.name,mime,b64,null]);busy--;docSubiendo=null;cerrarDlg();apply(d);msg("Documento guardado.")}
   catch(x){busy--;docSubiendo=null;err("No se pudo subir: "+(x.message||"revisa tu internet"))}
   $("dlgSave").textContent="Guardar documento";dlgOk()});
-$("tabSivendo").addEventListener("submit",e=>{const fe=e.target.closest("form[data-sve]");if(fe){e.preventDefault();const v=Number(fe.ef.value),t0=fromInp(fe.fe.value),t=t0?t0-12*3600e3:null;if(!(v>=0)||!t)return;CONF.efInicial=v;CONF.efFecha=t;renderSV();call("fin_config","efInicial",v);call("fin_config","efFecha",t);return}
+$("tabSivendo").addEventListener("submit",e=>{const fe=e.target.closest("form[data-sve]");if(fe){e.preventDefault();const v=Number(fe.ef.value),t0=fromInp(fe.fe.value),t=t0?t0-12*3600e3:null;if(!(v>=0)||!t)return;CONF.efInicial=v;CONF.efFecha=t;fe.reset();if(document.activeElement)document.activeElement.blur();renderSV();call("fin_config","efInicial",v);call("fin_config","efFecha",t);return}
   const f=e.target.closest("form[data-svf]");if(!f)return;e.preventDefault();const monto=Number(f.monto.value);if(!(monto>0))return;
-  const o={estado:f.estado.value,monto,comentario:f.comentario.value.trim(),riesgo:"bajo",fecha:hoy()};FONDOS.push({id:"tmp"+Date.now(),...o});renderSV();call("fin_add","Fondos",o)});
+  const o={estado:f.estado.value,monto,comentario:f.comentario.value.trim(),riesgo:"bajo",fecha:hoy()};FONDOS.push({id:"tmp"+Date.now(),...o});f.reset();if(document.activeElement)document.activeElement.blur();renderSV();call("fin_add","Fondos",o)});
 $("tabSivendo").addEventListener("click",e=>{const x=e.target.closest("[data-svask],[data-svno],[data-svdel]");
   if(x){if(x.dataset.svask){svDel=x.dataset.svask;renderSV();return}if(x.dataset.svno){svDel=null;renderSV();return}
     const id=x.dataset.svdel;svDel=null;if(id==="ef"){CONF.efInicial=0;CONF.efFecha=0;renderSV();call("fin_config","efFecha",0);call("fin_config","efInicial",0);return}
@@ -884,7 +884,7 @@ async function descargarXlsx(btn){const t0=btn.textContent;btn.disabled=true;btn
   catch(e){btn.textContent="No se pudo descargar";}
   setTimeout(()=>{btn.textContent=t0;btn.disabled=false},2500)}
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261210203443";
+const VER="20261218120000";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName))return;
     // No recargar si hay algo escrito sin guardar en cualquier campo (por ejemplo, el monto mientras se llena «Qué es»).
