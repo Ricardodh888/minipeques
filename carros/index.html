@@ -650,7 +650,8 @@ function renderSV(){const box=$("tabSivendo");if(!box||!loaded||!ADMIN||box.hidd
   box.querySelectorAll("form[data-svf] [name],form[data-sve] [name]").forEach(el=>{const k=(el.form.dataset.svf?"f:":"e:")+el.name;if(el.value!==el.defaultValue)keep[k]=el.value;if(el===act){fk=k;try{sel=[el.selectionStart,el.selectionEnd]}catch(x){}}});
   drawSV(box);
   box.querySelectorAll("form[data-svf] [name],form[data-sve] [name]").forEach(el=>{const k=(el.form.dataset.svf?"f:":"e:")+el.name;if(keep[k]!==undefined)el.value=keep[k];if(k===fk){el.focus();if(sel)try{el.setSelectionRange(sel[0],sel[1])}catch(x){}}})}
-function drawSV(box){
+// Cálculos de «Si vendo todo», compartidos con Finanzas → Fondos para que las dos pestañas digan lo mismo.
+function svCalc(){
   const F=finFondos(),ord=c=>ETAPAS.findIndex(e=>e[0]===c.etapa);
   const real=CARS.filter(c=>!String(c.id).startsWith("tmp"));
   const sin=real.filter(c=>!vendidoOEnc(c)).sort((a,b)=>ord(b)-ord(a)||(a.compra||0)-(b.compra||0)),enc=real.filter(encargado);
@@ -665,6 +666,9 @@ function drawSV(box){
   const debo=FONDOS.filter(f=>f.estado==="porpagar"),apart=debo.filter(esDeCamino),otras=debo.filter(f=>!esDeCamino(f));
   const apartV=apart.reduce((a,f)=>a+(f.monto||0),0),otrasV=otras.reduce((a,f)=>a+(f.monto||0),0);
   const total=efectivo+valorHoy,todo=efectivo+valorHoy+encV+F.venir-otrasV,todoSi=todo-valorHoy+venta;
+  return {F,real,sin,enc,sum,camino,cuenta,valorHoy,nCam,venta,inv,invP,encDeuda,encV,faltan,ef0,efF,M,efectivo,camCars,esDeCamino,debo,apart,otras,apartV,otrasV,total,todo,todoSi}}
+function drawSV(box){
+  const {F,real,sin,enc,sum,camino,cuenta,valorHoy,nCam,venta,inv,invP,encDeuda,encV,faltan,ef0,efF,M,efectivo,camCars,esDeCamino,debo,apart,otras,apartV,otrasV,total,todo,todoSi}=svCalc();
   const fila=c=>{const co=costoDe(c),p=c.precioEsperado,u=p!=null&&co!=null?p-co:null;return `<tr><td><button type="button" class="lnk" data-dact="ficha" data-id="${c.id}">${esc(c.nombre)}</button></td><td>${esc(ETQ[c.etapa]||c.etapa)}</td><td class="n">${mny(co)}</td><td class="n"><b>${p>0?mny(p):'<span class="note">sin precio</span>'}</b></td><td class="n ${sg(u)}">${mny(u)}</td><td class="n">${camino(c)?(pagoCompra(c)!=null?`${mny(pagoCompra(c)+pagoDesde(c))}<br><span class="note" style="display:inline">parcial: ${gastosDe(c).some(g=>/\bpagad[oa]\b/i.test(g.concepto||""))?"subasta + pagado":"subasta"}${pagoDesde(c)?" + pagos recientes":""}</span>`:'$0<br><span class="note" style="display:inline">sin compra anotada</span>'):mny(p)}</td></tr>`};
   box.innerHTML=`<div style="display:flex;flex-direction:column;gap:14px">
   <header><h1>Si vendo todo</h1><p class="sub">Cuánto dinero tendrías si hoy se venden todos los carros que faltan a su precio esperado, más el efectivo que tienes disponible, lo que te deben y lo que debes.</p></header>
@@ -744,7 +748,9 @@ function drawFin(box,open){const meta=Number(CONF.meta)||0;
     return `<tr><td><details data-fd="m${k}" ${open["m"+k]?"open":""}><summary>${mesTxt(k)}</summary>${det?`<ul style="margin:6px 0 0;padding-left:18px;white-space:normal">${det}</ul>`:""}</details></td>
       <td class="n">${SOLO_VEND?v.length:`${v.length}/${L.length}`}</td><td class="n">${mny(fin)}</td>${SOLO_VEND?"":`<td class="n">${mny(pro)}</td><td class="n"><b>${mny(u)}</b></td>`}
       <td class="n">${mny(m)}</td><td class="n ${sg(u-m)}">${mny(u-m)}</td><td class="n">${gg?mny(-gg):"—"}</td><td class="n ${sg(u-gg)}"><b>${mny(u-gg)}</b></td></tr>`}).join("");
-  const U=T.fin+T.pro;const F=finFondos();
+  const U=T.fin+T.pro;const F=finFondos();let SVC=null;try{SVC=svCalc()}catch(x){}
+  // El efectivo es el mismo que en «Si vendo todo» (si ahí se puso efectivo inicial, se actualiza solo con ventas y gastos).
+  if(SVC){F.tengo=SVC.efectivo;F.libre=F.tengo+F.venir-F.venirAlto-F.pagar-F.res;F.soloTengo=F.tengo-F.pagar-F.res}
   const pend=CARS.filter(c=>!vendido(c)&&(c.etapa==="transito"||c.etapa==="aduana")).sort((a,b)=>(a.etapa==="aduana"?0:1)-(b.etapa==="aduana"?0:1));
   const fondoRow=f=>`<tr><td><select data-fin="fset" data-id="${f.id}" data-k="estado">${ESTADOS.map(([a,b])=>`<option value="${a}" ${f.estado===a?"selected":""}>${b}</option>`).join("")}</select></td>
     <td><input type="number" inputmode="decimal" step="any" min="0" data-fin="fset" data-id="${f.id}" data-k="monto" value="${f.monto}" style="width:110px"></td>
@@ -775,7 +781,8 @@ function drawFin(box,open){const meta=Number(CONF.meta)||0;
     <div class="row"><label class="fld" style="flex:0 1 200px">Meta de utilidad por carro ($)<input type="number" inputmode="decimal" min="0" step="any" data-fin="conf" data-k="meta" data-fk="meta" value="${CONF.meta}"></label></div></section>
 
   <section class="panel"><h2 style="font-size:24px">Fondos</h2>
-    <div class="big"><div><b class="${sg(F.libre)}">${mny(F.libre)}</b>capital libre para apostar</div><div><b>${mny(F.tengo)}</b>ya lo tengo</div><div><b>${mny(F.venir)}</b>por venir seguro${F.venirAlto?` (${mny(F.venirAlto)} con riesgo alto no cuenta)`:""}</div><div><b>${mny(-F.pagar)}</b>comprometido por pagar</div><div><b>${mny(-F.res)}</b>reserva personal</div></div>
+    <div class="big"><div><b class="${sg(F.libre)}">${mny(F.libre)}</b>capital libre para apostar</div><div><b>${mny(F.tengo)}</b>efectivo que ya tengo</div><div><b>${mny(F.venir-F.venirAlto)}</b>por venir seguro${F.venirAlto?` (+ ${mny(F.venirAlto)} con riesgo alto, no cuenta)`:""}</div><div><b>${mny(-F.pagar)}</b>comprometido por pagar${SVC&&SVC.apartV?` (${mny(SVC.apartV)} es para sacar carros en camino)`:""}</div><div><b>${mny(-F.res)}</b>reserva personal</div></div>
+    ${SVC?`<p class="note" style="background:var(--ok-bg);padding:10px 12px;border-radius:10px"><b>Si vendo todo:</b> ${mny(SVC.todo)} en total (efectivo + carros + lo que me deben − lo que debo) · efectivo libre después de apartar lo de los carros en camino: <b class="${sg(SVC.efectivo-SVC.apartV)}">${mny(SVC.efectivo-SVC.apartV)}</b>. <button type="button" class="lnk" data-gosv="1" style="min-height:0;padding:0">Ver «Si vendo todo» →</button><br>Esta lista de fondos es la misma de esa pestaña: lo que agregues o borres aquí aparece allá y al revés.</p>`:""}
     <p class="note">Capital libre = ya lo tengo + por venir seguro (sin los de riesgo alto) − por pagar − reserva. Si todo lo que está por venir se atrasa: <b class="${sg(F.soloTengo)}">${mny(F.soloTengo)}</b>. ${F.libre>0?"Alcanza, pero igual se le pregunta a Ricardo si se apuesta a otro carro.":"No alcanza para apostar a otro carro."}</p>
     ${pend.length?`<p class="note"><b>Carros comprometidos en tránsito o aduana</b> (primero los de aduana, para evitar multa y parqueo): ${pend.map(c=>`${esc(c.nombre)} (${esc(ETQ[c.etapa])})`).join(", ")}. Anota lo que falta pagarles (carro, fees, flete, impuesto) como "Por pagar".</p>`:""}
     <div class="tbl"><table><thead><tr><th>Estado</th><th>Monto</th><th>Qué es</th><th>Riesgo de atraso</th><th></th></tr></thead><tbody>
@@ -812,7 +819,7 @@ $("tabFinanzas").addEventListener("submit",e=>{const f=e.target.closest("form[da
     FONDOS.push({id:"tmp"+Date.now(),...o});finCall("fin_add","Fondos",o)}
   if(f.dataset.ff==="gg"){const concepto=f.concepto.value.trim();if(!concepto)return;const o={concepto,monto,tipo:f.tipo.value,inicio:fromInp(f.inicio.value)||hoy()};f.concepto.value="";f.monto.value="";
     GGEN.push({id:"tmp"+Date.now(),...o,fin:null});finCall("fin_add","GastosGen",o)}});
-$("tabFinanzas").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+$("tabFinanzas").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.gosv){const t=$("svTabBtn");if(t){t.click();window.scrollTo(0,0)}return}
   if(b.id==="xlsxBtn"){descargarXlsx(b);return}
   if(b.id==="vistaBtn"){const t=b.textContent;b.disabled=true;b.textContent="Actualizando… (unos segundos)";api("vista_api").then(()=>{b.textContent="Hoja actualizada"}).catch(()=>{b.textContent="No se pudo actualizar"}).finally(()=>setTimeout(()=>{b.textContent=t;b.disabled=false},2500));return}
   if(b.dataset.fask){finConfirm=b.dataset.fask;renderFin()}
@@ -889,7 +896,7 @@ async function descargarXlsx(btn){const t0=btn.textContent;btn.disabled=true;btn
   catch(e){btn.textContent="No se pudo descargar";}
   setTimeout(()=>{btn.textContent=t0;btn.disabled=false},2500)}
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261218224500";
+const VER="20261218230000";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName))return;
     // No recargar si hay algo escrito sin guardar en cualquier campo (por ejemplo, el monto mientras se llena «Qué es»).
