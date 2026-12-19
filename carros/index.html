@@ -105,7 +105,8 @@ dialog{border:0;border-radius:14px;padding:0;max-width:min(560px,94vw);width:100
 .vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .vinchk{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:10px;background:var(--warn-bg);color:var(--ink);font-size:14px}.vinchk b{font-family:ui-monospace,Menlo,Consolas,monospace}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-#tabSivendo td.n,#tabSivendo th.n{white-space:nowrap;font-variant-numeric:tabular-nums}#tabSivendo .big b{white-space:nowrap}#tabSivendo td:first-child{word-break:normal;hyphens:none}#tabSivendo td.tp{white-space:nowrap}
+#tabSivendo td.n,#tabSivendo th.n{white-space:nowrap;font-variant-numeric:tabular-nums}#tabSivendo .big b{white-space:nowrap}#tabSivendo td:first-child{word-break:normal;hyphens:none}
+#tabSivendo .tbl{overflow-x:auto}#tabSivendo .tbl td:first-child{min-width:130px}#tabSivendo .tbl th{white-space:nowrap}#tabSivendo td.tp{white-space:nowrap}
 </style></head><body>
 <form class="panel" id="login" hidden>
   <input type="text" id="lu" placeholder="Usuario" aria-label="Usuario" autocomplete="username" autocapitalize="none" required>
@@ -884,7 +885,7 @@ async function descargarXlsx(btn){const t0=btn.textContent;btn.disabled=true;btn
   catch(e){btn.textContent="No se pudo descargar";}
   setTimeout(()=>{btn.textContent=t0;btn.disabled=false},2500)}
 // Auto-actualización: si hay una versión nueva publicada, la página se recarga sola.
-const VER="20261218120000";
+const VER="20261218121500";
 async function checkVer(){try{const t=await fetch(location.pathname,{cache:"reload"}).then(r=>r.text());const m=t.match(/const VER="([^"]+)"/);
   if(m&&m[1]!==VER&&m[1]!=="__VER__"&&!busy){const d=document.activeElement;if(d&&/INPUT|SELECT|TEXTAREA/.test(d.tagName))return;
     // No recargar si hay algo escrito sin guardar en cualquier campo (por ejemplo, el monto mientras se llena «Qué es»).
