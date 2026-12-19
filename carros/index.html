@@ -197,7 +197,7 @@ const etapaPasada=c=>{const t=tiempos(c)[c.etapa];return !!(t&&t.pasado)};
 const etapaTag=c=>{if(vendido(c))return esc(ETQ[c.etapa]);const de=diasEtapa(c),L=LIMITE[c.etapa];return `${esc(ETQ[c.etapa])}${de!=null?` <span class="sem ${de>L?"rojo":"gris"}" style="font-size:11px">${de} de ${L} d</span>`:""}`};
 const RESP_PARTES="Ricardo"; // responsable por defecto de las partes
 let ADMIN=false;const encOpen=new Set(),detOpen=new Set(),ventOpen=new Set();
-let DOCS=[],GASTOS=[],FONDOS=[],GGEN=[],CONF={meta:2300,reserva:2000};
+let PAT=[],patEnv="",DOCS=[],GASTOS=[],FONDOS=[],GGEN=[],CONF={meta:2300,reserva:2000};
 let SOLO_VEND=false;try{SOLO_VEND=localStorage.getItem("cc_solovend")==="1"}catch(e){}
 const gastosDe=c=>GASTOS.filter(g=>g.carro===c.id);const pendG=c=>gastosDe(c).filter(g=>g.estado==="pendiente");
 // Inversión: si el carro tiene gastos anotados, es la suma de esos gastos; si no, la inversión escrita a mano.
@@ -220,7 +220,7 @@ $("login").addEventListener("submit",async e=>{e.preventDefault();const c={u:$("
 $("logout").addEventListener("click",()=>showLogin());
 function stats(car){const it=ITEMS.filter(i=>i.carro===car.id);const done=it.filter(i=>i.hecho).length;const rev=car.rev||{};
   return {it,done,total:it.length,faltan:it.length-done,revOk:CHECKS.every(([k])=>rev[k])};}
-function apply(d){CARS=d.carros.map(c=>{const e=ETAPA_VIEJA[c.etapa]||c.etapa,et={};Object.entries(c.etapas||{}).forEach(([k,v])=>{const n=ETAPA_VIEJA[k]||k;if(!et[n]||v<et[n])et[n]=v});return {...c,etapa:ETQ[e]?e:"transito",etapas:et}});ITEMS=d.items;CHECKS=d.checks.map(c=>[c.k,c.label]);RESP=d.responsables||[];ADMIN=d.admin===true;GASTOS=d.gastos||[];DOCS=d.documentos||[];FONDOS=d.fondos||[];GGEN=d.gastosGen||[];CONF=Object.assign({meta:2300,reserva:2000},d.config||{});EVID=d.evidencia||[];$("finTabBtn").hidden=!ADMIN;$("docTabBtn").hidden=!ADMIN;$("svTabBtn").hidden=!ADMIN;if(!ADMIN&&!$("tabSivendo").hidden)document.querySelector('.tabs [data-tab="carros"]').click();if(!ADMIN&&!$("tabDocumentos").hidden)document.querySelector('.tabs [data-tab="carros"]').click();loaded=true;renderFin();renderDocTab();renderSV();renderInd();renderChecks();renderResp();render();}
+function apply(d){CARS=d.carros.map(c=>{const e=ETAPA_VIEJA[c.etapa]||c.etapa,et={};Object.entries(c.etapas||{}).forEach(([k,v])=>{const n=ETAPA_VIEJA[k]||k;if(!et[n]||v<et[n])et[n]=v});return {...c,etapa:ETQ[e]?e:"transito",etapas:et}});ITEMS=d.items;CHECKS=d.checks.map(c=>[c.k,c.label]);RESP=d.responsables||[];ADMIN=d.admin===true;GASTOS=d.gastos||[];DOCS=d.documentos||[];PAT=d.patrimonio||[];FONDOS=d.fondos||[];GGEN=d.gastosGen||[];CONF=Object.assign({meta:2300,reserva:2000},d.config||{});EVID=d.evidencia||[];$("finTabBtn").hidden=!ADMIN;$("docTabBtn").hidden=!ADMIN;$("svTabBtn").hidden=!ADMIN;if(!ADMIN&&!$("tabSivendo").hidden)document.querySelector('.tabs [data-tab="carros"]').click();if(!ADMIN&&!$("tabDocumentos").hidden)document.querySelector('.tabs [data-tab="carros"]').click();loaded=true;renderFin();renderDocTab();renderSV();renderInd();renderChecks();renderResp();render();}
 function msg(t,err){const m=$("carMsg");m.className="msg"+(err?" err":"");m.textContent=t||"";}
 function load(){if(busy||!CRED)return;api("getData").then(d=>{if(!busy)apply(d)}).catch(()=>{if(!loaded)$("cars").innerHTML='<p class="empty">No se pudieron cargar los carros. Revisa tu internet y recarga la página.</p>'});}
 function call(fn,...a){busy++;msg("Guardando…");render();renderChecks();renderResp();
@@ -416,6 +416,9 @@ $("dlgForm").addEventListener("submit",async e=>{e.preventDefault();const c=dlgC
   try{const b64=await leerB64(file);const d=await api("doc_add",[c.id,tipo,file.name,mime,b64,null]);busy--;docSubiendo=null;cerrarDlg();apply(d);msg("Documento guardado.")}
   catch(x){busy--;docSubiendo=null;err("No se pudo subir: "+(x.message||"revisa tu internet"))}
   $("dlgSave").textContent="Guardar documento";dlgOk()});
+$("tabSivendo").addEventListener("submit",e=>{const fe=e.target.closest("form[data-sve]");if(fe){e.preventDefault();const v=Number(fe.ef.value),t0=fromInp(fe.fe.value),t=t0?t0-12*3600e3:null;if(!(v>=0)||!t)return;CONF.efInicial=v;CONF.efFecha=t;renderSV();call("fin_config","efInicial",v);call("fin_config","efFecha",t);return}
+  const f=e.target.closest("form[data-svf]");if(!f)return;e.preventDefault();const monto=Number(f.monto.value);if(!(monto>0))return;
+  const o={estado:f.estado.value,monto,comentario:f.comentario.value.trim(),riesgo:"bajo",fecha:hoy()};FONDOS.push({id:"tmp"+Date.now(),...o});renderSV();call("fin_add","Fondos",o)});
 $("tabSivendo").addEventListener("click",e=>{const b=e.target.closest('[data-dact="ficha"]');if(!b)return;const c=CARS.find(x=>x.id===b.dataset.id);if(!c)return;$("tabDocumentos").hidden=true;const fake=document.createElement("button");fake.dataset.dact="ficha";fake.dataset.id=c.id;$("tabDocumentos").appendChild(fake);fake.click();fake.remove()});
 $("tabDocumentos").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.dfil){DFIL=b.dataset.dfil;try{localStorage.setItem("cc_dfil",DFIL)}catch(x){}renderDocTab();return}
@@ -612,37 +615,83 @@ function finFondos(){const s=e=>FONDOS.filter(f=>f.estado===e);const sum=a=>a.re
   const tengo=sum(s("tengo")),venir=sum(s("porvenir")),venirAlto=sum(s("porvenir").filter(f=>f.riesgo==="alto")),pagar=sum(s("porpagar")),res=Number(CONF.reserva)||0;
   return {tengo,venir,venirAlto,pagar,res,libre:tengo+venir-venirAlto-pagar-res,soloTengo:tengo-pagar-res}}
 // «Si vendo todo» (18 dic 2026): cuánto dinero habría si se venden todos los carros, más el efectivo de Fondos.
+function svMov(efF){const r={ventas:0,ing:0,gast:0,gg:0,nGast:0,vend:[]};if(!efF)return r;
+  CARS.forEach(c=>{if(vendido(c)&&c.ventaFecha&&c.ventaFecha>=efF&&c.ventaPrecio>0){r.ventas+=c.ventaPrecio;r.vend.push(c)}});
+  GASTOS.forEach(g=>{if(g.estado==="borrado")return;if(g.fecha&&g.fecha>=efF&&g.monto>0){r.gast+=g.monto;r.nGast++}});
+  FONDOS.forEach(f=>{if(f.estado==="tengo"&&f.fecha&&f.fecha>=efF)r.ing+=f.monto||0});
+  const k0=mesKey(efF),hk=mesKey(Date.now());GGEN.forEach(g=>{if(!g.inicio)return;if(g.tipo==="unico"){if(g.inicio>=efF&&g.inicio<=Date.now())r.gg+=g.monto||0;return}
+    const fin=g.fin?mesKey(g.fin):Infinity,ini=mesKey(g.inicio);for(let k=k0+1;k<=hk;k++)if(k>=ini&&k<=fin)r.gg+=g.monto||0});
+  return r}
 function renderSV(){const box=$("tabSivendo");if(!box||!loaded||!ADMIN||box.hidden)return;
   const F=finFondos(),ord=c=>ETAPAS.findIndex(e=>e[0]===c.etapa);
   const real=CARS.filter(c=>!String(c.id).startsWith("tmp"));
   const sin=real.filter(c=>!vendidoOEnc(c)).sort((a,b)=>ord(b)-ord(a)||(a.compra||0)-(b.compra||0)),enc=real.filter(encargado);
   const sum=(a,f)=>a.reduce((x,c)=>x+(f(c)||0),0);
   const venta=sum(sin,c=>c.precioEsperado),inv=sum(sin,c=>costoDe(c)),encV=sum(enc,c=>c.encargoPrecio),faltan=sin.filter(c=>c.precioEsperado==null||!(c.precioEsperado>0));
-  const total=F.tengo+venta,todo=F.tengo+venta+encV+F.venir-F.pagar;
+  // Efectivo que se actualiza solo: inicial + carros vendidos + otros ingresos − gastos de carros − gastos generales, desde la fecha de inicio.
+  const ef0=Number(CONF.efInicial)||0,efF=Number(CONF.efFecha)||0,M=svMov(efF);
+  const efectivo=efF?ef0+M.ventas+M.ing-M.gast-M.gg:F.tengo;
+  const total=efectivo+venta,todo=efectivo+venta+encV+F.venir-F.pagar;
   const fila=c=>{const co=costoDe(c),p=c.precioEsperado,u=p!=null&&co!=null?p-co:null;return `<tr><td><button type="button" class="lnk" data-dact="ficha" data-id="${c.id}">${esc(c.nombre)}</button></td><td>${esc(ETQ[c.etapa]||c.etapa)}</td><td class="n">${mny(co)}</td><td class="n"><b>${p>0?mny(p):'<span class="note">sin precio</span>'}</b></td><td class="n ${sg(u)}">${mny(u)}</td></tr>`};
   box.innerHTML=`<div style="display:flex;flex-direction:column;gap:14px">
   <header><h1>Si vendo todo</h1><p class="sub">Cuánto dinero tendrías si hoy se venden todos los carros que faltan a su precio esperado, más el efectivo que ya tienes (de Fondos → «Ya lo tengo»).</p></header>
   <section class="panel"><div class="big">
     <div><b class="pos" style="font-size:1.25em">${mny(total)}</b>efectivo + carros sin vender</div>
-    <div><b>${mny(F.tengo)}</b>efectivo que ya tengo</div>
+    <div><b class="${sg(efectivo)}">${mny(efectivo)}</b>efectivo disponible${efF?' (se actualiza solo)':''}</div>
     <div><b>${mny(venta)}</b>${sin.length} carro${sin.length===1?"":"s"} sin vender (precio esperado)</div>
     <div><b class="${sg(venta-inv)}">${mny(venta-inv)}</b>ganancia esperada de esos carros</div></div>
     ${faltan.length?`<p class="note" style="color:var(--bad,#c0392b)">⚠️ ${faltan.length} carro${faltan.length===1?"":"s"} sin precio esperado no suma${faltan.length===1?"":"n"} nada: ${faltan.map(c=>esc(c.nombre)).join(", ")}. Ponles precio en su ficha.</p>`:""}</section>
   <section class="panel"><h2 style="font-size:22px">Todo junto</h2>
     <div class="tbl"><table><tbody>
-      <tr><td>Efectivo que ya tengo</td><td class="n">${mny(F.tengo)}</td></tr>
+      <tr><td>Efectivo disponible</td><td class="n">${mny(efectivo)}</td></tr>
       <tr><td>+ Carros sin vender (precio esperado)</td><td class="n">${mny(venta)}</td></tr>
       <tr><td>+ Carros encargados (${enc.length}), si todavía no te los pagaron</td><td class="n">${mny(encV)}</td></tr>
-      <tr><td>+ Dinero por venir (Fondos)${F.venirAlto?` <span class="note" style="display:inline">· ${mny(F.venirAlto)} con riesgo alto</span>`:""}</td><td class="n">${mny(F.venir)}</td></tr>
-      <tr><td>− Por pagar (Fondos)</td><td class="n neg">${mny(-F.pagar)}</td></tr>
-      <tr class="tot"><td><b>Total si se vende y se cobra todo</b></td><td class="n"><b class="${sg(todo)}">${mny(todo)}</b></td></tr>
+      <tr><td>+ Me deben / dinero por venir${F.venirAlto?` <span class="note" style="display:inline">· ${mny(F.venirAlto)} con riesgo alto</span>`:""}</td><td class="n">${mny(F.venir)}</td></tr>
+      <tr><td>− Lo que debo / por pagar</td><td class="n neg">${mny(-F.pagar)}</td></tr>
+      <tr class="tot"><td><b>Total si se vende y se cobra todo</b></td><td class="n"><b class="${sg(todo)}" style="font-size:1.15em">${mny(todo)}</b></td></tr>
     </tbody></table></div>
-    <p class="note">Si un encargado ya te dio anticipo y lo anotaste en «Ya lo tengo», quedaría contado dos veces: en ese caso fíjate en el total de arriba (efectivo + carros sin vender). La reserva de ${mny(F.res)} no se resta aquí.</p></section>
+    <p class="note">Si un encargado ya te dio anticipo y lo anotaste como efectivo, quedaría contado dos veces. La reserva de ${mny(F.res)} no se resta aquí.</p></section>
+  <section class="panel"><h2 style="font-size:22px">Efectivo disponible día a día</h2>
+    <p class="note">Pon cuánto efectivo tienes hoy (o en una fecha). Desde esa fecha la app le <b>suma</b> cada carro que marques como vendido (su precio de venta) y el efectivo que agregues abajo, y le <b>resta</b> cada gasto que se anote a un carro y los gastos generales.</p>
+    <form class="row" data-sve="1" style="flex-wrap:wrap"><label class="fld" style="flex:0 1 170px">Efectivo inicial $<input type="number" name="ef" inputmode="decimal" min="0" step="any" value="${efF?ef0:""}" placeholder="Ej. 10000" required></label>
+      <label class="fld" style="flex:0 1 170px">Desde la fecha<input type="date" name="fe" value="${toInp(efF||hoy())}" required></label><button type="submit" class="p" style="align-self:flex-end">${efF?"Cambiar":"Empezar"}</button></form>
+    ${efF?`<div class="tbl" style="margin-top:8px"><table><tbody>
+      <tr><td>Efectivo inicial (${new Date(efF).toLocaleDateString("es-SV")})</td><td class="n">${mny(ef0)}</td></tr>
+      <tr><td>+ Carros vendidos desde esa fecha (${M.vend.length})${M.vend.length?`<br><span class="note" style="display:inline">${M.vend.map(c=>`${esc(c.nombre)} ${mny(c.ventaPrecio)}`).join(" · ")}</span>`:""}</td><td class="n pos">${mny(M.ventas)}</td></tr>
+      <tr><td>+ Otro efectivo que entró (anotado abajo como «Efectivo»)</td><td class="n pos">${mny(M.ing)}</td></tr>
+      <tr><td>− Gastos anotados a los carros (${M.nGast})</td><td class="n neg">${mny(-M.gast)}</td></tr>
+      <tr><td>− Gastos generales del negocio</td><td class="n neg">${mny(-M.gg)}</td></tr>
+      <tr class="tot"><td><b>Efectivo disponible hoy</b></td><td class="n"><b class="${sg(efectivo)}">${mny(efectivo)}</b></td></tr></tbody></table></div>
+      ${efectivo<0?'<p class="note" style="color:var(--bad,#c0392b)">⚠️ Sale negativo: falta anotar algún ingreso o el efectivo inicial era mayor.</p>':""}`:'<p class="note">Mientras no pongas el efectivo inicial, se usa lo anotado como «Efectivo» en Fondos.</p>'}</section>
+  <section class="panel"><h2 style="font-size:22px">Agregar efectivo, lo que me deben o lo que debo</h2>
+    <form class="row" data-svf="1" style="flex-wrap:wrap"><select name="estado" aria-label="Tipo"><option value="tengo">Efectivo / dinero que ya tengo</option><option value="porvenir">Me deben (alguien me va a pagar)</option><option value="porpagar">Lo debo yo (por pagar)</option></select>
+      <input type="number" name="monto" inputmode="decimal" min="0" step="any" placeholder="Monto $" required style="flex:0 1 120px" aria-label="Monto">
+      <input name="comentario" placeholder="Qué es (ej. Juan me debe del Corolla, efectivo en caja)" style="flex:1 1 220px" aria-label="Qué es">
+      <button type="submit" class="p">Agregar</button></form>
+    <div class="tbl" style="margin-top:8px"><table><thead><tr><th>Tipo</th><th class="n">Monto</th><th>Qué es</th></tr></thead><tbody>
+      ${FONDOS.length?FONDOS.map(f=>`<tr><td>${f.estado==="tengo"?"Efectivo":f.estado==="porvenir"?"Me deben":"Lo debo"}</td><td class="n ${f.estado==="porpagar"?"neg":""}">${mny(f.estado==="porpagar"?-f.monto:f.monto)}</td><td>${esc(f.comentario||"")}</td></tr>`).join(""):'<tr><td colspan="3" class="empty">Todavía no hay nada anotado.</td></tr>'}</tbody></table></div>
+    <p class="note">Es la misma lista de Finanzas → Fondos: ahí se edita, se marca el riesgo o se borra.</p></section>
+  <section class="panel"><h2 style="font-size:22px">¿Va creciendo?</h2>${patHtml(todo)}</section>
   <section class="panel"><h2 style="font-size:22px">Carros sin vender</h2>
     <div class="tbl"><table><thead><tr><th>Carro</th><th>Etapa</th><th class="n">Invertido hasta hoy</th><th class="n">Precio esperado</th><th class="n">Ganancia esperada</th></tr></thead><tbody>
       ${sin.map(fila).join("")||'<tr><td colspan="5" class="empty">No hay carros sin vender.</td></tr>'}
       ${sin.length?`<tr class="tot"><td>Total</td><td></td><td class="n">${mny(inv)}</td><td class="n">${mny(venta)}</td><td class="n ${sg(venta-inv)}">${mny(venta-inv)}</td></tr>`:""}</tbody></table></div>
-    ${enc.length?`<p class="note">Encargados: ${enc.map(c=>`${esc(c.nombre)} (${mny(c.encargoPrecio)})`).join(", ")}.</p>`:""}</section></div>`}
+    ${enc.length?`<p class="note">Encargados: ${enc.map(c=>`${esc(c.nombre)} (${mny(c.encargoPrecio)})`).join(", ")}.</p>`:""}</section></div>`
+  const foto={total:todo,efectivo:F.tengo,carros:venta,encargados:encV,porvenir:F.venir,porpagar:F.pagar,nCarros:sin.length},firma=JSON.stringify(foto),ult=PAT[PAT.length-1],hoyS=new Date().toISOString().slice(0,10);
+  if(firma!==patEnv&&!(ult&&ult.fecha===hoyS&&Math.round(ult.total)===Math.round(todo))){patEnv=firma;api("pat_foto",[foto]).then(r=>{if(Array.isArray(r)){PAT=r;const t=$("patBox");if(t)t.outerHTML=patHtml(todo)}}).catch(()=>{})}}
+// Historial del total: una foto por día (se guarda sola al abrir esta pestaña o cuando cambia el total).
+function patHtml(hoyTot){const L=PAT.slice().sort((a,b)=>a.fecha<b.fecha?-1:1);
+  if(L.length<2)return `<div id="patBox"><p class="note">Desde hoy se guarda una foto diaria de este total (se guarda sola al abrir esta pestaña). Con los días vas a ver aquí si sube con las utilidades de cada carro vendido.</p></div>`;
+  const W=640,H=180,p=30,vals=L.map(x=>x.total),mn=Math.min(...vals),mx=Math.max(...vals),rg=mx-mn||1,X=i=>p+i*(W-2*p)/(L.length-1),Y=v=>H-p-(v-mn)/rg*(H-2*p);
+  const d=L.map((x,i)=>(i?"L":"M")+X(i).toFixed(1)+","+Y(x.total).toFixed(1)).join("");
+  const pts=L.map((x,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(x.total).toFixed(1)}" r="3" fill="var(--acc,#2563eb)"><title>${x.fecha}: ${mny(x.total)}</title></circle>`).join("");
+  const lab=L.length<=12?L.map((x,i)=>`<text x="${X(i).toFixed(1)}" y="${(Y(x.total)-8).toFixed(1)}" font-size="10" text-anchor="middle" fill="currentColor">${mny(x.total)}</text>`).join(""):"";
+  const pri=L[0],dif=hoyTot-pri.total,hace30=L.filter(x=>x.fecha<=new Date(Date.now()-30*864e5).toISOString().slice(0,10)).pop();
+  return `<div id="patBox"><div class="big"><div><b class="${sg(dif)}">${dif>=0?"+":""}${mny(dif)}</b>desde el ${esc(pri.fecha)}</div>${hace30?`<div><b class="${sg(hoyTot-hace30.total)}">${hoyTot-hace30.total>=0?"+":""}${mny(hoyTot-hace30.total)}</b>en los últimos 30 días</div>`:""}</div>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;max-height:220px" role="img" aria-label="Total por día"><path d="${d}" fill="none" stroke="var(--acc,#2563eb)" stroke-width="2"/>${pts}${lab}</svg>
+    <div class="tbl"><table><thead><tr><th>Fecha</th><th class="n">Total</th><th class="n">Efectivo</th><th class="n">Carros</th><th class="n">Me deben</th><th class="n">Debo</th><th class="n">Cambio</th></tr></thead><tbody>
+    ${L.slice().reverse().slice(0,30).map((x,i,arr)=>{const prev=arr[i+1];const c=prev?x.total-prev.total:null;return `<tr><td>${esc(x.fecha)}</td><td class="n"><b>${mny(x.total)}</b></td><td class="n">${mny(x.efectivo)}</td><td class="n">${mny(x.carros)} (${x.nCarros})</td><td class="n">${mny(x.porvenir)}</td><td class="n">${mny(-x.porpagar)}</td><td class="n ${sg(c)}">${c==null?"—":(c>=0?"+":"")+mny(c)}</td></tr>`}).join("")}</tbody></table></div>
+    <p class="note">Debería ir subiendo con la ganancia de cada carro que vendes. Si baja, revisa: un gasto nuevo, un precio esperado que bajó, o efectivo que salió.</p></div>`}
 function renderFin(){const box=$("tabFinanzas");if(!box||!loaded||!ADMIN)return;
   const keep={};let fk=null;const act=document.activeElement;box.querySelectorAll("[data-fk]").forEach(el=>{if(el.value!==el.defaultValue)keep[el.dataset.fk]=el.value;if(el===act)fk=el.dataset.fk});
   const open={};box.querySelectorAll("details[data-fd]").forEach(d=>open[d.dataset.fd]=d.open);
