@@ -269,6 +269,13 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 </div>
 <div class="acts"><button type="button" id="delM" class="s">Eliminar</button><button value="x" formnovalidate>Cancelar</button><button class="p" value="ok">Guardar</button></div>
 </form></dialog>
+<dialog id="dPin"><form id="fPin" method="dialog" style="min-width:min(320px,90vw)">
+<h2 style="margin-top:0">Inventario protegido</h2>
+<p class="note" style="margin:0 0 8px">Escribe el PIN para ver el inventario.</p>
+<label>PIN<input name="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" required></label>
+<p class="note neg" id="pinErr" style="margin:6px 0 0"></p>
+<div class="acts"><button value="x" formnovalidate>Cancelar</button><button class="p" value="ok">Entrar</button></div>
+</form></dialog>
 <datalist id="lm"></datalist><datalist id="lp"></datalist>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <div id="msg"></div>
@@ -324,8 +331,13 @@ async function del(col,id){
 const snapRows=s=>s.docs.map(d=>({...d.data(),id:d.id}));
 
 /* ---------- views ---------- */
-function route(){const v=(location.hash||'#resumen').slice(1);const ok=RO?'inventario':['resumen','inventario','ventas','plazos','gastos','compras','finanzas','caja'].includes(v)?v:'resumen';document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok))}
+// PIN para la pestaña Inventario: se pide una vez por sesión del navegador (se guarda solo su huella, no el PIN).
+const PIN_H='5b65d52054db2ba01ca85e4b1c62c7a2ac262dd22fc3016d9b1b359ae44a4e51';let pinOK=false;try{pinOK=sessionStorage.getItem('celsv_inv')==='1'}catch(e){}
+async function pinHash(x){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('celsv-inv|'+x));return[...new Uint8Array(b)].map(n=>n.toString(16).padStart(2,'0')).join('')}
+function route(){const v=(location.hash||'#resumen').slice(1);const ok=RO?'inventario':['resumen','inventario','ventas','plazos','gastos','compras','finanzas','caja'].includes(v)?v:'resumen';if(ok==='inventario'&&!pinOK){document.querySelectorAll('section').forEach(s=>s.classList.remove('on'));const d=$('#dPin');if(!d.open){$('#fPin').reset();$('#pinErr').textContent='';d.showModal()}return}document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok))}
 addEventListener('hashchange',route);
+$('#dPin').addEventListener('close',async()=>{const d=$('#dPin');if(d.returnValue!=='ok'){if(!pinOK&&!RO)location.hash='#resumen';else if(!pinOK)route();return}
+  const v=$('#fPin').pin.value.trim();if(await pinHash(v)===PIN_H){pinOK=true;try{sessionStorage.setItem('celsv_inv','1')}catch(e){}route()}else{$('#fPin').reset();$('#pinErr').textContent='PIN incorrecto.';d.showModal()}});
 
 function fillSel(sel,opts,keep){const cur=sel.value;sel.innerHTML=opts.map(o=>`<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('');if(keep&&opts.some(o=>o[0]===cur))sel.value=cur}
 
