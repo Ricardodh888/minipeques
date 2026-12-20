@@ -207,7 +207,8 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 <label>Condición<select name="tcond"><option>Seminuevo A</option><option>Usado B</option><option>Usado C</option><option>Nuevo</option><option>Para repuesto</option></select></label>
 <label>Batería %<input name="tbat" type="number" min="0" max="100"></label>
 <label>IMEI / Serie<input name="timei" inputmode="numeric"></label>
-<label>Valor que le reconozco US$<input name="tvalor" type="number" step="0.01" min="0"></label>
+<label>Dinero que me da el cliente US$<input name="tdinero" type="number" step="0.01" min="0"></label>
+<label>Valor que le reconozco US$ <span class="note">(opcional, referencia)</span><input name="tvalor" type="number" step="0.01" min="0"></label>
 </div><p class="note" id="tMsg" style="margin:6px 0 0"></p></div>
 <label style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-direction:row"><input type="checkbox" name="plazo" style="width:22px;height:22px;flex:0 0 auto"> Paga con prima y el resto en cuotas</label>
 <div id="pBox" hidden style="margin-top:6px;border:1px solid var(--line);border-radius:12px;padding:10px 12px"><p class="note" style="margin:0 0 6px">El cliente se lleva el teléfono hoy. El saldo queda en la pestaña «Plazos». Si cobras recargo por pagar a plazos, inclúyelo en el precio vendido.</p><div class="grid">
@@ -529,7 +530,7 @@ $('#dP').addEventListener('close',async()=>{if($('#dP').returnValue!=='ok')retur
 $('#delP').onclick=async()=>{if(!editId)return;if($('#delP').dataset.c!=='1'){$('#delP').dataset.c='1';$('#delP').textContent='¿Seguro? Toca otra vez';return}$('#delP').dataset.c='';$('#delP').textContent='Eliminar';$('#dP').close();await del('phones',editId);toast('Eliminado')};
 
 function openS(p){if(p&&p.venta&&(p.venta.cambio||p.venta.plazo)){toast('Esta venta tiene teléfono a cambio o plazos: para cambiarla, anúlala y regístrala de nuevo');return}sellId=p.id;fS.reset();$('#tBox').hidden=$('#pBox').hidden=true;fS.titem.value=nextItem();fS.primera.value=addM(today(),1);fS.fecha.value=today();fS.precio.value=num(p.precio)||'';if(p.venta){fS.fecha.value=p.venta.fecha;fS.precio.value=p.venta.precio;fS.cliente.value=p.venta.cliente||'';fS.pago.value=p.venta.pago||'Efectivo';fS.com.value=p.venta.com||0;fS.nota.value=vnote(p);fS.cobrado.checked=p.venta.cobro!=='pendiente';fS.efectivo.value=p.venta.efectivo??'';fS.transf.value=p.venta.transf??''}upSplit();$('#sInfo').textContent=`${name(p)} · ${[p.color,p.cond].filter(Boolean).join(' · ')} · costo ${$$(cost(p))}`;upS();$('#dS').showModal()}
-function upSplit(src){const on=fS.pago.value==='Efectivo + transferencia';const hoyM=()=>(fS.plazo.checked?num(fS.prima.value):num(fS.precio.value)-(fS.tcambio.checked?num(fS.tvalor.value):0))-num(fS.com.value);$('#split').hidden=!on;fS.efectivo.required=fS.transf.required=on;fS.transf.setCustomValidity('');if(!on){$('#splitMsg').textContent='';return}
+function upSplit(src){const on=fS.pago.value==='Efectivo + transferencia';const hoyM=()=>(fS.plazo.checked?num(fS.prima.value):fS.tcambio.checked?num(fS.tdinero.value):num(fS.precio.value))-num(fS.com.value);$('#split').hidden=!on;fS.efectivo.required=fS.transf.required=on;fS.transf.setCustomValidity('');if(!on){$('#splitMsg').textContent='';return}
   const tot=hoyM();const r2=x=>Math.round(x*100)/100;
   if(src==='efectivo'&&fS.efectivo.value!=='')fS.transf.value=r2(Math.max(0,tot-num(fS.efectivo.value)));
   else if(src==='transf'&&fS.transf.value!=='')fS.efectivo.value=r2(Math.max(0,tot-num(fS.transf.value)));
@@ -537,15 +538,16 @@ function upSplit(src){const on=fS.pago.value==='Efectivo + transferencia';const 
   if(fS.efectivo.value===''&&fS.transf.value===''){$('#splitMsg').textContent=`Total a pagar: ${$$(tot)}`;return}
   if(d){const m=d>0?`Faltan ${$$(d)} para llegar al total de ${$$(tot)}`:`Se pasa por ${$$(-d)} del total de ${$$(tot)}`;$('#splitMsg').innerHTML=`<b class="neg">${esc(m)}</b>`;fS.transf.setCustomValidity(m)}
   else $('#splitMsg').innerHTML=`<span class="pos">✓ Suma ${esc($$(tot))}</span>`}
-function sCalc(){const p=P.find(x=>x.id===sellId);if(!p)return null;const r2=x=>Math.round(x*100)/100;const precio=num(fS.precio.value),com=num(fS.com.value),cb=fS.tcambio.checked,tv=cb?num(fS.tvalor.value):0;
-  const din=r2(precio-tv);// lo que el cliente paga en dinero (prima + cuotas, o todo junto)
+function sCalc(){const p=P.find(x=>x.id===sellId);if(!p)return null;const r2=x=>Math.round(x*100)/100;const com=num(fS.com.value),cb=fS.tcambio.checked,tv=cb?num(fS.tvalor.value):0;
+  // Con teléfono a cambio manda «Dinero que me da el cliente»; el precio vendido queda como dinero + valor reconocido (solo de referencia).
+  const din=cb?r2(num(fS.tdinero.value)):r2(num(fS.precio.value));const precio=cb?r2(din+tv):num(fS.precio.value);// lo que el cliente paga en dinero (prima + cuotas, o todo junto)
   const neto=din-com;let reg=precio,tcosto=0,u=precio-com-cost(p);
   // Tu forma: con teléfono a cambio la venta queda sin utilidad y lo que falta recuperar pasa a ser el costo del que recibes.
   if(cb){if(neto>=cost(p)){reg=din;u=neto-cost(p);tcosto=0}else{reg=r2(cost(p)+com);u=0;tcosto=r2(cost(p)-neto)}}
   return{p,precio,com,cb,tv,din,neto,reg,tcosto,u}}
 function upS(){const c=sCalc();if(!c)return;const r2=x=>Math.round(x*100)/100;
-  $('#tBox').hidden=!c.cb;$('#pBox').hidden=!fS.plazo.checked;fS.tvalor.required=fS.tmodelo.required=fS.titem.required=c.cb;fS.prima.required=fS.ncuotas.required=fS.primera.required=fS.pnombre.required=fS.tel.required=fS.plazo.checked;if(fS.plazo.checked&&!fS.pnombre.value&&fS.cliente.value)fS.pnombre.value=fS.cliente.value;fS.cobrado.closest('label').style.display=fS.plazo.checked?'none':'flex';fS.cobrado.closest('label').nextElementSibling.style.display=fS.plazo.checked?'none':'';
-  if(c.cb)$('#tMsg').innerHTML=c.din<0?`<b class="neg">El teléfono que recibes vale más: le das de vuelto ${esc($$(-c.din))}</b> · entra con costo ${esc($$(c.tcosto))}`:`Paga en dinero <b>${esc($$(c.din))}</b> · el teléfono recibido entra con costo <b>${esc($$(c.tcosto))}</b> (valor reconocido ${esc($$(c.tv))})`;
+  $('#tBox').hidden=!c.cb;$('#pBox').hidden=!fS.plazo.checked;fS.tdinero.required=fS.tmodelo.required=c.cb;fS.tvalor.required=false;fS.precio.required=!c.cb;fS.precio.closest('label').style.display=c.cb?'none':'';fS.prima.required=fS.ncuotas.required=fS.primera.required=fS.pnombre.required=fS.tel.required=fS.plazo.checked;if(fS.plazo.checked&&!fS.pnombre.value&&fS.cliente.value)fS.pnombre.value=fS.cliente.value;fS.cobrado.closest('label').style.display=fS.plazo.checked?'none':'flex';fS.cobrado.closest('label').nextElementSibling.style.display=fS.plazo.checked?'none':'';
+  if(c.cb)$('#tMsg').innerHTML=`Te da <b>${esc($$(c.din))}</b> + el teléfono · el teléfono recibido entra con costo <b>${esc($$(c.tcosto))}</b> = costo del que vendes ${esc($$(cost(c.p)))} − ${esc($$(c.neto))} que recibes${c.neto>cost(c.p)?` · <b class="pos">utilidad ya ganada ${esc($$(c.u))}</b>`:''}`;
   if(fS.plazo.checked){const sal=r2(c.din-num(fS.prima.value)),n=Math.max(1,parseInt(fS.ncuotas.value)||1);if(document.activeElement!==fS.cuota)fS.cuota.value=sal>0?r2(sal/n):'';$('#pMsg').innerHTML=sal>0?`Saldo a plazos <b>${esc($$(sal))}</b>: ${n} cuota${n===1?'':'s'} de ${esc($$(num(fS.cuota.value)))} desde el ${esc(fd(fS.primera.value))}`:'<b class="neg">La prima cubre todo el precio: no queda saldo a plazos.</b>'}
   $('#sUtil').innerHTML=`Utilidad de esta venta: <b class="${c.u<0?'neg':'pos'}">${esc($$(c.u))}</b>${c.cb&&c.tcosto>0?' <span class="note">(la ganancia se ve al vender el teléfono recibido)</span>':''}`}
 fS.addEventListener('input',e=>{upS();upSplit(e.target.name)});fS.pago.addEventListener('change',()=>upSplit());
