@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th{text-align:left;color:var(--mute);font-weight:500;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
 td.n,th.n{text-align:right;white-space:nowrap}
-.tag.pend{background:#f5c542;color:#2a1a00}.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--line);white-space:nowrap}
+.tag.pend{background:#f5c542;color:#2a1a00}.tag.plz{background:#2a3a5a;color:#9cc4ff}.tag.cmb{background:#2f4a3c;color:var(--ok)}.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--line);white-space:nowrap}
 .tag.disp{background:#2f4a3c;color:var(--ok)}.tag.apar{background:#4a3a2a;color:#ffd08f}.tag.vend{background:#3a2742;color:var(--mute)}.tag.camb{background:#4a2a33;color:var(--bad)}
 .empty{color:var(--mute);padding:20px;background:var(--panel);border-radius:14px}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(560px,94vw)}
@@ -59,7 +59,7 @@ label{font-size:13px;color:var(--mute);display:block}
 .note{font-size:13px;color:var(--mute)}
 body.ro .adm{display:none!important}.dt{white-space:nowrap}
 .imei{display:flex;gap:6px}.imei input{flex:1}
-#login{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:9;padding:16px}#login[hidden]{display:none}body.noph #addP,body.noph [data-sell],body.noph [data-edit],body.noph [data-es],body.noph [data-undo],body.noph [data-cob],body.ro [data-cob]{display:none!important}
+#login{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:9;padding:16px}#login[hidden]{display:none}body.noph #addP,body.noph [data-sell],body.noph [data-edit],body.noph [data-es],body.noph [data-undo],body.noph [data-cob],body.ro [data-cob],body.noph [data-plpay],body.ro [data-plpay],body.noph [data-pldel],body.ro [data-pldel]{display:none!important}
 #msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--rose);color:#1a0f1f;padding:10px 16px;border-radius:10px;font-weight:600;display:none}
 .k .x{position:absolute;top:8px;right:8px;min-height:30px;padding:4px 8px;font-size:12px;background:transparent;color:var(--mute)}.k{position:relative}.wide{grid-column:1/-1}.det{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px 16px;font-size:14px}tr.detr td{background:var(--panel)}.stack tr.detr td{padding-inline-start:8px}.stack tr.detr td::before{display:none}
 .fin td:first-child{color:var(--mute)}.fin tr.t td{font-weight:600;color:var(--ink);border-top:2px solid var(--dusk)}
@@ -78,6 +78,7 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 <a class="adm" href="#resumen" data-v="resumen">Resumen</a>
 <a href="#inventario" data-v="inventario">Inventario</a>
 <a class="adm" href="#ventas" data-v="ventas">Ventas</a>
+<a class="adm" href="#plazos" data-v="plazos">Plazos</a>
 <a class="adm" href="#gastos" data-v="gastos">Gastos</a>
 <a class="adm" href="#compras" data-v="compras">Qué comprar</a>
 <a class="adm" href="#finanzas" data-v="finanzas">Finanzas</a>
@@ -113,6 +114,13 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 <div class="kpis" id="vk"></div>
 <h2>Detalle de ventas</h2>
 <div class="scroll"><table class="stack" id="vt"></table></div>
+</section>
+
+<section id="v-plazos">
+<p class="sub">Ventas con prima: el cliente se lleva el teléfono, deja una prima y paga el resto en cuotas. Cada pago que registras baja el saldo.</p>
+<div class="kpis" id="plk"></div>
+<div class="tools"><select id="plf"><option value="act">Con saldo pendiente</option><option value="atr">Solo atrasados</option><option value="fin">Ya terminaron de pagar</option><option value="">Todas</option></select></div>
+<div class="scroll"><table class="stack" id="plt"></table></div>
 </section>
 
 <section id="v-gastos">
@@ -189,10 +197,42 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 <label>Comisión / descuento US$<input name="com" type="number" step="0.01" min="0" value="0"></label>
 </div>
 <div id="split" hidden style="margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px"><p class="note" style="margin:0 0 6px">¿Cuánto paga de cada forma? Escribe uno y el otro se calcula solo.</p><div class="grid"><label>En efectivo US$<input name="efectivo" type="number" step="0.01" min="0"></label><label>Por transferencia US$<input name="transf" type="number" step="0.01" min="0"></label></div><p class="note" id="splitMsg" style="margin:6px 0 0"></p></div>
+<label style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-direction:row"><input type="checkbox" name="tcambio" style="width:22px;height:22px;flex:0 0 auto"> Recibo un teléfono a cambio</label>
+<div id="tBox" hidden style="margin-top:6px;border:1px solid var(--line);border-radius:12px;padding:10px 12px"><p class="note" style="margin:0 0 6px">El teléfono que te dan entra al inventario. Esta venta queda sin utilidad y la ganancia se ve cuando vendas el que recibes (lo que falta recuperar queda como su costo).</p><div class="grid">
+<label>N.º de ítem (sticker)<input name="titem" inputmode="numeric"></label>
+<label>Marca<input name="tmarca" list="lm"></label>
+<label>Modelo<input name="tmodelo"></label>
+<label>Capacidad<input name="tcap" placeholder="128GB"></label>
+<label>Color<input name="tcolor"></label>
+<label>Condición<select name="tcond"><option>Seminuevo A</option><option>Usado B</option><option>Usado C</option><option>Nuevo</option><option>Para repuesto</option></select></label>
+<label>Batería %<input name="tbat" type="number" min="0" max="100"></label>
+<label>IMEI / Serie<input name="timei" inputmode="numeric"></label>
+<label>Valor que le reconozco US$<input name="tvalor" type="number" step="0.01" min="0"></label>
+</div><p class="note" id="tMsg" style="margin:6px 0 0"></p></div>
+<label style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-direction:row"><input type="checkbox" name="plazo" style="width:22px;height:22px;flex:0 0 auto"> Paga con prima y el resto en cuotas</label>
+<div id="pBox" hidden style="margin-top:6px;border:1px solid var(--line);border-radius:12px;padding:10px 12px"><p class="note" style="margin:0 0 6px">El cliente se lleva el teléfono hoy. El saldo queda en la pestaña «Plazos». Si cobras recargo por pagar a plazos, inclúyelo en el precio vendido.</p><div class="grid">
+<label>Prima que paga hoy US$<input name="prima" type="number" step="0.01" min="0"></label>
+<label>Número de cuotas<input name="ncuotas" type="number" min="1" max="36" step="1" value="3"></label>
+<label>Cuota mensual US$<input name="cuota" type="number" step="0.01" min="0"></label>
+<label>Fecha de la primera cuota<input name="primera" type="date"></label>
+<label>Teléfono del cliente (WhatsApp)<input name="tel" inputmode="tel" placeholder="7777-7777"></label>
+</div><p class="note" id="pMsg" style="margin:6px 0 0"></p></div>
 <label style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-direction:row"><input type="checkbox" name="cobrado" checked style="width:22px;height:22px;flex:0 0 auto"> Ya recibí el dinero</label><p class="note" style="margin:2px 0 0">Desmárcalo si te paga el delivery después: la venta queda en «Por cobrar» hasta que confirmes el pago.</p>
 <label style="margin-top:10px">Comentario (cómo pagó, abonos, etc.)<textarea name="nota" rows="2"></textarea></label>
 <p class="note" id="sUtil"></p>
 <div class="acts"><button value="x" formnovalidate>Cancelar</button><button class="p" value="ok">Guardar venta</button></div>
+</form></dialog>
+
+<dialog id="dPl"><form id="fPl" method="dialog">
+<h2 style="margin-top:0">Pago de cuota</h2>
+<p id="plInfo" class="note"></p>
+<div class="grid">
+<label>Fecha<input name="fecha" type="date" required></label>
+<label>Monto US$<input name="monto" type="number" step="0.01" min="0.01" required></label>
+<label>Forma de pago<select name="forma"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option></select></label>
+<label>Nota / referencia<input name="nota"></label>
+</div>
+<div class="acts"><button value="x" formnovalidate>Cancelar</button><button class="p" value="ok">Guardar pago</button></div>
 </form></dialog>
 
 <dialog id="dC"><form id="fC" method="dialog">
@@ -256,6 +296,15 @@ const cost=p=>num(p.costo)+num(p.extra);
 const name=p=>[p.marca,p.modelo,p.cap].filter(Boolean).join(' ');
 const sold=()=>P.filter(p=>p.estado==='vendido'&&p.venta);
 const util=p=>num(p.venta?.precio)-num(p.venta?.com)-cost(p);
+// Dinero que paga el cliente por la venta (sin el teléfono recibido a cambio), ya restada la comisión.
+const dinero=p=>(p.venta?.cambio?num(p.venta.dinero):num(p.venta?.precio))-num(p.venta?.com);
+const addM=(s,n)=>{const d=pd(s);const y=d.getFullYear(),m=d.getMonth()+n,day=d.getDate();const last=new Date(y,m+1,0).getDate();return ymd(new Date(y,m,Math.min(day,last)))};
+// Estado de una venta a plazos: pagado, saldo, cuotas vencidas, próxima cuota.
+const plz=p=>{const z=p.venta?.plazo;if(!z)return null;const pag=(z.pagos||[]).reduce((a,x)=>a+num(x.monto),0),sal0=num(z.saldo),saldo=Math.max(0,Math.round((sal0-pag)*100)/100),t=today();
+  const due=[];for(let i=0;i<num(z.n);i++)due.push({f:addM(z.primera,i),m:i===num(z.n)-1?Math.round((sal0-num(z.cuota)*(num(z.n)-1))*100)/100:num(z.cuota)});
+  let acc=0,deb=0,prox=null;due.forEach(d=>{acc+=d.m;if(d.f<=t)deb=acc;if(!prox&&acc>pag+0.009)prox={f:d.f,m:Math.round((acc-pag)*100)/100}});
+  const atr=Math.max(0,Math.round((Math.min(deb,sal0)-pag)*100)/100);const dAtr=atr>0&&prox?days(prox.f,t):0;
+  return{pag,saldo,sal0,atr,dAtr,prox:saldo>0?prox:null,due,fin:saldo<=0.009}};
 const months=()=>{const s=new Set([today().slice(0,7)]);sold().forEach(p=>s.add(p.venta.fecha.slice(0,7)));G.forEach(g=>s.add(g.fecha.slice(0,7)));P.forEach(p=>p.ingreso&&s.add(p.ingreso.slice(0,7)));return[...s].sort().reverse()};
 const monthStats=m=>{const v=sold().filter(p=>p.venta.fecha.startsWith(m));const ventas=v.reduce((a,p)=>a+num(p.venta.precio),0);const com=v.reduce((a,p)=>a+num(p.venta.com),0);const cv=v.reduce((a,p)=>a+cost(p),0);const gs=G.filter(g=>g.fecha.startsWith(m)).reduce((a,g)=>a+num(g.monto),0);const compras=P.filter(p=>(p.ingreso||'').startsWith(m)).reduce((a,p)=>a+cost(p),0);return{n:v.length,ventas,com,cv,bruta:ventas-com-cv,gs,neta:ventas-com-cv-gs,compras}};
 
@@ -273,7 +322,7 @@ async function del(col,id){
 const snapRows=s=>s.docs.map(d=>({...d.data(),id:d.id}));
 
 /* ---------- views ---------- */
-function route(){const v=(location.hash||'#resumen').slice(1);const ok=RO?'inventario':['resumen','inventario','ventas','gastos','compras','finanzas','caja'].includes(v)?v:'resumen';document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok))}
+function route(){const v=(location.hash||'#resumen').slice(1);const ok=RO?'inventario':['resumen','inventario','ventas','plazos','gastos','compras','finanzas','caja'].includes(v)?v:'resumen';document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok))}
 addEventListener('hashchange',route);
 
 function fillSel(sel,opts,keep){const cur=sel.value;sel.innerHTML=opts.map(o=>`<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('');if(keep&&opts.some(o=>o[0]===cur))sel.value=cur}
@@ -285,7 +334,7 @@ function render(){
   const ys=[...new Set(ms.map(x=>x.slice(0,4)))];fillSel($('#fy'),ys.map(y=>[y,'Año '+y]),1);
   $('#lm').innerHTML=[...new Set(P.map(p=>p.marca).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
   $('#lp').innerHTML=[...new Set(P.map(p=>p.prov).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
-  rResumen(m);rInv();rVentas();rGastos();rCompras();rFin();rCaja();
+  rResumen(m);rInv();rVentas();rPlazos();rGastos();rCompras();rFin();rCaja();
 }
 
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -327,7 +376,7 @@ function _rInv(){
   const c=L.reduce((a,p)=>a+cost(p),0),v=L.reduce((a,p)=>a+num(p.precio),0),Lp=L.filter(p=>num(p.precio)),cp=Lp.reduce((a,p)=>a+cost(p),0),vp=Lp.reduce((a,p)=>a+num(p.precio),0),ns=L.filter(p=>p.estado!=='vendido'&&!num(p.precio)).length;
   $('#invSum').textContent=RO?`${L.length} equipos · precio de venta ${$$(v)}`:`${L.length} equipos · costo ${$$(c)} · precio de venta ${$$(v)} · ganancia esperada ${$$(vp-cp)}${ns?` · ${ns} sin precio de venta`:''}`;
   const kv=(k,v)=>v===''||v==null?'':`<div><span class="note">${k}</span><br>${esc(v)}</div>`;
-  const det=p=>{const nv=p.estado==='vendido'&&!p.venta,g=p.estado==='vendido'?util(p):num(p.precio)-cost(p);return `<div class="det">${kv('Color',p.color)}${kv('Condición',p.cond)}${kv('Batería',p.bat?p.bat+'%':'')}${kv('IMEI',p.imei)}${kv('Ingreso',fd(p.ingreso))}${kv('Estado',p.estado==='cambio'?'en cambio / garantía':p.estado)}${RO?'':kv('Proveedor',p.prov)+kv('Precio proveedor',num(p.costo)?$$(num(p.costo)):'')+kv('Envío / impuesto',num(p.extra)?$$(num(p.extra)):'')+kv(p.estado==='vendido'?'Utilidad':'Ganancia esperada',nv||(!num(p.precio)&&p.estado!=='vendido')?'':$$(g))}${p.venta?kv('Vendido',fd(p.venta.fecha)+' · '+$$(num(p.venta.precio))+(p.venta.pago?' · '+pagoTxt(p):''))+kv('Comentario de pago',vnote(p)):''}${RO?'':kv('Notas',p.notas)}</div>${RO?'':`<div style="margin-top:8px"><button class="s" data-edit="${esc(p.id)}">Editar</button></div>`}`};
+  const det=p=>{const nv=p.estado==='vendido'&&!p.venta,g=p.estado==='vendido'?util(p):num(p.precio)-cost(p);return `<div class="det">${kv('Color',p.color)}${kv('Condición',p.cond)}${kv('Batería',p.bat?p.bat+'%':'')}${kv('IMEI',p.imei)}${kv('Ingreso',fd(p.ingreso))}${kv('Estado',p.estado==='cambio'?'en cambio / garantía':p.estado)}${RO?'':kv('Proveedor',p.prov)+kv('Precio proveedor',num(p.costo)?$$(num(p.costo)):'')+kv('Envío / impuesto',num(p.extra)?$$(num(p.extra)):'')+kv(p.estado==='vendido'?'Utilidad':'Ganancia esperada',nv||(!num(p.precio)&&p.estado!=='vendido')?'':$$(g))}${p.venta?kv('Vendido',fd(p.venta.fecha)+' · '+$$(num(p.venta.precio))+(p.venta.pago?' · '+pagoTxt(p):''))+kv('Comentario de pago',vnote(p)):''}${p.origen==='cambio'&&!RO?kv('Entró por cambio',`venta del ítem #${p.deItem||'?'} · valor reconocido ${$$(num(p.valorCambio))} · costo pendiente de recuperar ${$$(cost(p))}`):''}${RO?'':kv('Notas',p.notas)}</div>${RO?'':`<div style="margin-top:8px"><button class="s" data-edit="${esc(p.id)}">Editar</button></div>`}`};
   $('#inv').innerHTML=L.length?`<thead><tr><th>Ítem</th><th>Teléfono</th><th>Color</th>${RO?'':'<th class="n">Costo</th>'}<th class="n">Precio</th><th></th></tr></thead><tbody>${L.map(p=>{const nv=p.estado==='vendido'&&!p.venta,sp=p.estado!=='vendido'&&!num(p.precio),op=OPEN.has(p.id);const pr=nv?'—':sp?'<span class="note">sin precio</span>':esc($0(p.estado==='vendido'?num(p.venta?.precio):num(p.precio)));return`<tr><td class="dt">${esc(p.id)}</td><td><b>${esc(name(p))}</b>${p.estado!=='disponible'?` <span class="tag ${esc(p.estado.slice(0,4))}">${esc(p.estado==='cambio'?'en cambio':p.estado)}</span>`:''}</td><td>${esc(p.color)||'<span class="note">—</span>'}</td>${RO?'':`<td class="n">${esc($0(cost(p)))}</td>`}<td class="n">${pr}</td><td class="n" style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">${!RO&&p.estado!=='vendido'&&p.estado!=='cambio'?`<button class="s p" data-sell="${esc(p.id)}">Vender</button> `:''}<button class="s" data-tog="${esc(p.id)}">${op?'Ocultar':'Mostrar'}</button></td></tr>${op?`<tr class="detr"><td colspan="${RO?5:6}">${det(p)}</td></tr>`:''}`}).join('')}</tbody>`:'<tbody><tr><td class="empty">Sin resultados.</td></tr></tbody>';
 }
 
@@ -338,10 +387,12 @@ function rVentas(){
   L.sort((a,b)=>b.venta.fecha.localeCompare(a.venta.fecha));
   const v=L.reduce((a,p)=>a+num(p.venta.precio),0),u=L.reduce((a,p)=>a+util(p),0);
   const dd=L.length?Math.round(L.reduce((a,p)=>a+days(p.ingreso,p.venta.fecha),0)/L.length):0;
-  const PE=sold().filter(p=>p.venta.cobro==='pendiente').sort((a,b)=>a.venta.fecha.localeCompare(b.venta.fecha)),pt=PE.reduce((a,p)=>a+num(p.venta.precio)-num(p.venta.com),0);
-  $('#vpend').innerHTML=PE.length?`<div style="border:2px solid #f5c542;border-radius:14px;padding:12px 14px;margin:0 0 14px"><h2 style="margin:0 0 6px">Por cobrar: ${esc($$(pt))} <span class="note" style="display:inline;font-size:14px">· ${PE.length} venta${PE.length===1?'':'s'}</span></h2><div class="scroll"><table class="stack"><thead><tr><th>Vendido</th><th>Teléfono</th><th>Cliente</th><th class="n">Monto</th><th class="n">Esperando</th><th></th></tr></thead><tbody>${PE.map(p=>{const d=days(p.venta.fecha,today());return`<tr><td class="dt">${esc(fd(p.venta.fecha))}</td><td><b>${esc(name(p))}</b></td><td>${esc(p.venta.cliente||'—')}</td><td class="n">${esc($$(num(p.venta.precio)-num(p.venta.com)))}</td><td class="n ${d>2?'neg':''}">${d} día${d===1?'':'s'}</td><td class="n"><button class="s p" data-cob="${esc(p.id)}">Recibí el pago</button></td></tr>`}).join('')}</tbody></table></div></div>`:'';
+  const PE=sold().filter(p=>p.venta.cobro==='pendiente').sort((a,b)=>a.venta.fecha.localeCompare(b.venta.fecha)),pt=PE.reduce((a,p)=>a+dinero(p),0);
+  $('#vpend').innerHTML=PE.length?`<div style="border:2px solid #f5c542;border-radius:14px;padding:12px 14px;margin:0 0 14px"><h2 style="margin:0 0 6px">Por cobrar: ${esc($$(pt))} <span class="note" style="display:inline;font-size:14px">· ${PE.length} venta${PE.length===1?'':'s'}</span></h2><div class="scroll"><table class="stack"><thead><tr><th>Vendido</th><th>Teléfono</th><th>Cliente</th><th class="n">Monto</th><th class="n">Esperando</th><th></th></tr></thead><tbody>${PE.map(p=>{const d=days(p.venta.fecha,today());return`<tr><td class="dt">${esc(fd(p.venta.fecha))}</td><td><b>${esc(name(p))}</b></td><td>${esc(p.venta.cliente||'—')}</td><td class="n">${esc($$(dinero(p)))}</td><td class="n ${d>2?'neg':''}">${d} día${d===1?'':'s'}</td><td class="n"><button class="s p" data-cob="${esc(p.id)}">Recibí el pago</button></td></tr>`}).join('')}</tbody></table></div></div>`:'';
+  const PZ=sold().filter(p=>p.venta.plazo).map(p=>plz(p)).filter(z=>!z.fin);
+  if(PZ.length)$('#vpend').innerHTML+=`<div style="border:2px solid #9cc4ff;border-radius:14px;padding:12px 14px;margin:0 0 14px"><h2 style="margin:0">A plazos te deben: ${esc($$(PZ.reduce((a,z)=>a+z.saldo,0)))} <span class="note" style="display:inline;font-size:14px">· ${PZ.length} cliente${PZ.length===1?'':'s'}${PZ.some(z=>z.atr)?` · <b class="neg">atrasado ${esc($$(PZ.reduce((a,z)=>a+z.atr,0)))}</b>`:''}</span></h2><p class="note" style="margin:4px 0 0"><a href="#plazos">Ver la pestaña Plazos →</a></p></div>`;
   $('#vk').innerHTML=[['Equipos vendidos',L.length,''],['Ingresos',$0(v),''],['Utilidad bruta',$0(u),v?`${Math.round(u/v*100)}% de margen`:''],['Días promedio en vender',dd,'desde que entró al inventario']].map(k=>`<div class="k"><span>${k[0]}</span><strong>${esc(k[1])}</strong><small>${esc(k[2])}</small></div>`).join('');
-  $('#vt').innerHTML=L.length?`<thead><tr><th>Fecha</th><th>Ítem</th><th>Teléfono</th><th class="n">Vendido a</th><th class="n">Utilidad</th><th></th></tr></thead><tbody>${L.map(p=>{const op=VOPEN.has(p.id);return`<tr><td class="dt">${esc(fd(p.venta.fecha))}</td><td>${esc(p.id)}</td><td><b>${esc(name(p))}</b>${p.venta.cobro==='pendiente'?' <span class="tag pend">Por cobrar</span>':''}</td><td class="n">${esc($$(num(p.venta.precio)))}</td><td class="n ${util(p)<0?'neg':'pos'}">${esc($$(util(p)))}</td><td class="n"><button class="s" data-vtog="${esc(p.id)}" aria-expanded="${op}">${op?'Ocultar':'Ver más'}</button></td></tr>${op?`<tr class="detr"><td colspan="6" data-l=""><div class="det"><div><span class="note">Cliente</span><br>${esc(p.venta.cliente)||'—'}</div><div><span class="note">Pago</span><br>${esc(pagoTxt(p))||'—'}</div><div><span class="note">Costo</span><br>${esc($$(cost(p)+num(p.venta.com)))}</div><div><span class="note">Días en venderse</span><br>${days(p.ingreso,p.venta.fecha)}</div><div style="grid-column:1/-1"><span class="note">Comentario</span><br>${esc(vnote(p))||'—'}</div>${p.venta.cobro==='si'&&p.venta.cobro_fecha?`<div style="grid-column:1/-1"><span class="note">Pago recibido</span><br>${esc(fd(p.venta.cobro_fecha))} · ${esc($$(num(p.venta.cobro_monto)))}${p.venta.cobro_ref?' · '+esc(p.venta.cobro_ref):''}</div>`:''}<div style="grid-column:1/-1">${p.venta.cobro==='pendiente'?`<button class="s p" data-cob="${esc(p.id)}">Recibí el pago</button> `:''}<button class="s" data-es="${esc(p.id)}">Editar</button> <button class="s" data-undo="${esc(p.id)}">Anular</button></div></div></td></tr>`:''}`}).join('')}</tbody>`:'<tbody><tr><td class="empty">No hay ventas en este período. Registra una desde Inventario → Vender.</td></tr></tbody>';
+  $('#vt').innerHTML=L.length?`<thead><tr><th>Fecha</th><th>Ítem</th><th>Teléfono</th><th class="n">Vendido a</th><th class="n">Utilidad</th><th></th></tr></thead><tbody>${L.map(p=>{const op=VOPEN.has(p.id);return`<tr><td class="dt">${esc(fd(p.venta.fecha))}</td><td>${esc(p.id)}</td><td><b>${esc(name(p))}</b>${p.venta.cobro==='pendiente'?' <span class="tag pend">Por cobrar</span>':''}${p.venta.plazo?` <span class="tag plz">${plz(p).fin?'plazos pagados':'a plazos'}</span>`:''}${p.venta.cambio?' <span class="tag cmb">con cambio</span>':''}</td><td class="n">${esc($$(num(p.venta.precio)))}</td><td class="n ${util(p)<0?'neg':'pos'}">${esc($$(util(p)))}</td><td class="n"><button class="s" data-vtog="${esc(p.id)}" aria-expanded="${op}">${op?'Ocultar':'Ver más'}</button></td></tr>${op?`<tr class="detr"><td colspan="6" data-l=""><div class="det"><div><span class="note">Cliente</span><br>${esc(p.venta.cliente)||'—'}</div><div><span class="note">Pago</span><br>${esc(pagoTxt(p))||'—'}</div><div><span class="note">Costo</span><br>${esc($$(cost(p)+num(p.venta.com)))}</div><div><span class="note">Días en venderse</span><br>${days(p.ingreso,p.venta.fecha)}</div><div style="grid-column:1/-1"><span class="note">Comentario</span><br>${esc(vnote(p))||'—'}</div>${p.venta.cambio?`<div style="grid-column:1/-1"><span class="note">Teléfono recibido a cambio</span><br>Ítem #${esc(p.venta.cambio.item)} · ${esc(p.venta.cambio.desc||'')} · valor reconocido ${esc($$(num(p.venta.cambio.valor)))} · pagó en dinero ${esc($$(num(p.venta.dinero)))}</div>`:''}${p.venta.plazo?(()=>{const z=plz(p);return`<div style="grid-column:1/-1"><span class="note">A plazos</span><br>Prima ${esc($$(num(p.venta.plazo.prima)))} · ${esc(p.venta.plazo.n)} cuotas de ${esc($$(num(p.venta.plazo.cuota)))} · pagado ${esc($$(z.pag))} · saldo <b>${esc($$(z.saldo))}</b></div>`})():''}${p.venta.cobro==='si'&&p.venta.cobro_fecha?`<div style="grid-column:1/-1"><span class="note">Pago recibido</span><br>${esc(fd(p.venta.cobro_fecha))} · ${esc($$(num(p.venta.cobro_monto)))}${p.venta.cobro_ref?' · '+esc(p.venta.cobro_ref):''}</div>`:''}<div style="grid-column:1/-1">${p.venta.cobro==='pendiente'?`<button class="s p" data-cob="${esc(p.id)}">Recibí el pago</button> `:''}<button class="s" data-es="${esc(p.id)}">Editar</button> <button class="s" data-undo="${esc(p.id)}">Anular</button></div></div></td></tr>`:''}`}).join('')}</tbody>`:'<tbody><tr><td class="empty">No hay ventas en este período. Registra una desde Inventario → Vender.</td></tr></tbody>';
 }
 
 function rGastos(){
@@ -401,7 +452,7 @@ function rInd(y,inv,nStock){
   const mAct=Math.max(1,new Set([...Y.map(p=>p.venta.fecha.slice(0,7)),...GY.map(g=>g.fecha.slice(0,7))]).size);
   const dd=n?Y.reduce((a,p)=>a+days(p.ingreso,p.venta.fecha),0)/n:0,perDay=n/(mAct*30);
   const gm=gs/mAct,mb=ven?br/ven:0,ub=n?br/n:0;
-  const byM={},byP={};Y.forEach(p=>{const k=[p.marca,p.modelo].filter(Boolean).join(' ');(byM[k]=byM[k]||{u:0,n:0});byM[k].u+=util(p);byM[k].n++;const q=p.venta.pago||'Sin dato';if(q==='Efectivo + transferencia'&&(num(p.venta.efectivo)||num(p.venta.transf))){byP['Efectivo']=(byP['Efectivo']||0)+num(p.venta.efectivo);byP['Transferencia']=(byP['Transferencia']||0)+num(p.venta.transf)}else byP[q]=(byP[q]||0)+num(p.venta.precio)-num(p.venta.com)});
+  const byM={},byP={};Y.forEach(p=>{const k=[p.marca,p.modelo].filter(Boolean).join(' ');(byM[k]=byM[k]||{u:0,n:0});byM[k].u+=util(p);byM[k].n++;const q=p.venta.pago||'Sin dato';if(q==='Efectivo + transferencia'&&(num(p.venta.efectivo)||num(p.venta.transf))){byP['Efectivo']=(byP['Efectivo']||0)+num(p.venta.efectivo);byP['Transferencia']=(byP['Transferencia']||0)+num(p.venta.transf)}else byP[q]=(byP[q]||0)+dinero(p)});
   const bars=(o,f)=>{const e=Object.entries(o).sort((a,b)=>f(b[1])-f(a[1])).slice(0,8);const mx=Math.max(1,...e.map(x=>Math.abs(f(x[1]))));return e.map(([k,v])=>`<div class="row" style="grid-template-columns:minmax(0,10em) minmax(0,1fr) 7em"><span>${esc(k)}</span><div class="bars"><div class="b2" style="width:${Math.max(0,f(v))/mx*100}%"></div></div><span class="n" style="text-align:right">${esc($0(f(v)))}${v.n?`<br><span class="note">${v.n} vendidos</span>`:''}</span></div>`).join('')};
   const pct=x=>Math.round(x*100)+'%';
   const C=[
@@ -417,10 +468,28 @@ function rInd(y,inv,nStock){
   $('#ind').innerHTML=C.filter(c=>showFI||!FH.includes(c[0])).map(c=>`<div class="k ${c[2]==null?'wide':''}"><button class="x" data-ih="${c[0]}">${FH.includes(c[0])?'Mostrar':'Ocultar'}</button><span>${esc(c[1])}</span>${c[2]==null?`<div style="margin-top:8px">${c[3]||'<span class="note">Sin ventas en este año</span>'}</div>`:`<strong>${esc(c[2])}</strong><small>${esc(c[3])}</small>`}</div>`).join('');
 }
 
+/* ---------- plazos ---------- */
+let PLOPEN=new Set();
+function rPlazos(){if(RO)return;
+  const all=sold().filter(p=>p.venta.plazo).map(p=>({p,z:plz(p)}));const act=all.filter(x=>!x.z.fin);const t=today(),m=t.slice(0,7);
+  const mes=act.reduce((a,x)=>a+x.z.due.filter(d=>d.f.startsWith(m)).reduce((s,d)=>s+d.m,0),0),cobM=all.reduce((a,x)=>a+(x.p.venta.plazo.pagos||[]).filter(q=>q.fecha.startsWith(m)).reduce((s,q)=>s+num(q.monto),0),0);
+  $('#plk').innerHTML=[['Te deben a plazos',$0(act.reduce((a,x)=>a+x.z.saldo,0)),`${act.length} cliente${act.length===1?'':'s'} con saldo`,''],['Atrasado',$0(act.reduce((a,x)=>a+x.z.atr,0)),`${act.filter(x=>x.z.atr).length} con cuotas vencidas`,act.some(x=>x.z.atr)?'neg':''],[`Cuotas de ${MESL[+m.slice(5)-1]}`,$0(mes),`cobrado este mes ${$0(cobM)}`,''],['Ya pagaron todo',all.length-act.length,'ventas a plazos terminadas','']].map(k=>`<div class="k"><span>${k[0]}</span><strong class="${k[3]}">${esc(k[1])}</strong><small>${esc(k[2])}</small></div>`).join('');
+  const fv=$('#plf').value;let L=all.filter(x=>fv==='act'?!x.z.fin:fv==='atr'?x.z.atr>0:fv==='fin'?x.z.fin:true);
+  L.sort((a,b)=>(b.z.atr-a.z.atr)||((a.z.prox?.f||'9')<(b.z.prox?.f||'9')?-1:1));
+  const wa=(x)=>{const tel=String(x.p.venta.plazo.tel||'').replace(/\D/g,'');if(!tel)return'';const n=tel.length===8?'503'+tel:tel;const txt=`Hola ${x.p.venta.cliente||''}, te recuerdo tu cuota del ${name(x.p)}: ${$$(x.z.atr||x.z.prox?.m||0)}${x.z.prox?' (vence '+fd(x.z.prox.f)+')':''}. Saldo pendiente ${$$(x.z.saldo)}. ¡Gracias!`;return`<a class="s" style="display:inline-block;padding:6px 10px;border:1px solid var(--line);border-radius:10px;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(txt)}">WhatsApp</a>`};
+  $('#plt').innerHTML=L.length?`<thead><tr><th>Vendido</th><th>Cliente</th><th>Teléfono</th><th class="n">Pagado</th><th class="n">Saldo</th><th>Próxima cuota</th><th></th></tr></thead><tbody>${L.map(x=>{const v=x.p.venta,z=x.z,op=PLOPEN.has(x.p.id);return`<tr><td class="dt">${esc(fd(v.fecha))}</td><td><b>${esc(v.cliente||'—')}</b>${v.plazo.tel?`<br><span class="note">${esc(v.plazo.tel)}</span>`:''}</td><td>${esc(name(x.p))} <span class="note">#${esc(x.p.id)}</span></td><td class="n">${esc($$(num(v.plazo.prima)+z.pag))}<br><span class="note">de ${esc($$(num(v.dinero)))}</span></td><td class="n"><b>${esc($$(z.saldo))}</b></td><td>${z.fin?'<span class="pos">✓ Pagado</span>':z.atr?`<b class="neg">Atrasado ${esc($$(z.atr))}</b><br><span class="note">desde ${esc(fd(z.prox.f))} · ${z.dAtr} días</span>`:z.prox?`${esc(fd(z.prox.f))} · ${esc($$(z.prox.m))}`:'—'}</td><td class="n" style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">${z.fin?'':`<button class="s p" data-plpay="${esc(x.p.id)}">Registrar pago</button>`}${z.fin?'':wa(x)}<button class="s" data-pltog="${esc(x.p.id)}">${op?'Ocultar':'Pagos'}</button></td></tr>${op?`<tr class="detr"><td colspan="7"><div class="det"><div style="grid-column:1/-1"><span class="note">Plan</span><br>Prima ${esc($$(num(v.plazo.prima)))} el ${esc(fd(v.fecha))} · ${esc(v.plazo.n)} cuotas: ${z.due.map(d=>esc(fd(d.f))+' '+esc($$(d.m))).join(' · ')}</div><div style="grid-column:1/-1"><span class="note">Pagos recibidos</span><br>${(v.plazo.pagos||[]).length?(v.plazo.pagos||[]).slice().sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(q=>`${esc(fd(q.fecha))} · ${esc($$(num(q.monto)))} · ${esc(q.forma)}${q.nota?' · '+esc(q.nota):''} <button class="s" data-pldel="${esc(x.p.id+'|'+q.id)}">Borrar</button>`).join('<br>'):'Todavía no hay pagos de cuotas.'}</div></div></td></tr>`:''}`}).join('')}</tbody>`:`<tbody><tr><td class="empty">${all.length?'No hay ventas en este filtro.':'Todavía no hay ventas a plazos. Se registran desde Inventario → Vender → «Paga con prima y el resto en cuotas».'}</td></tr></tbody>`;
+}
+$('#plf').addEventListener('change',rPlazos);
+let plId=null;const fPl=$('#fPl');
+function openPl(p){if(!p||!p.venta?.plazo)return;plId=p.id;const z=plz(p);fPl.reset();fPl.fecha.value=today();fPl.monto.value=z.atr||z.prox?.m||z.saldo;$('#plInfo').textContent=`${p.venta.cliente||''} · ${name(p)} · saldo ${$$(z.saldo)}`;$('#dPl').showModal()}
+$('#dPl').addEventListener('close',async()=>{if($('#dPl').returnValue!=='ok')return;const p=P.find(x=>x.id===plId);if(!p)return;const f=Object.fromEntries(new FormData(fPl));const z=plz(p);
+  if(num(f.monto)>z.saldo+0.009&&!confirm(`El pago (${$$(num(f.monto))}) es mayor que el saldo (${$$(z.saldo)}). ¿Guardarlo igual?`))return;
+  await save('phones',{...p,venta:{...p.venta,plazo:{...p.venta.plazo,pagos:[...(p.venta.plazo.pagos||[]),{id:uid(),fecha:f.fecha,monto:num(f.monto),forma:f.forma,nota:f.nota||''}]}}});toast(plz({venta:{...p.venta,plazo:{...p.venta.plazo,pagos:[...(p.venta.plazo.pagos||[]),{monto:num(f.monto)}]}}}).fin?'Pago guardado · ¡terminó de pagar!':'Pago guardado')});
+
 /* ---------- caja ---------- */
 function ledger(){const f=CJ.fecha||'0000-00-00';const L=[];
-  sold().filter(p=>p.venta.fecha>=f).forEach(p=>L.push({fecha:p.venta.fecha,d:'Venta · '+name(p)+(p.venta.pago?' · '+p.venta.pago:''),m:num(p.venta.precio)-num(p.venta.com)}));
-  P.filter(p=>p.ingreso&&p.ingreso>=f&&cost(p)).forEach(p=>L.push({fecha:p.ingreso,d:'Compra · '+name(p),m:-cost(p)}));
+  sold().filter(p=>p.venta.fecha>=f).forEach(p=>{const z=p.venta.plazo;L.push({fecha:p.venta.fecha,d:(z?'Prima · ':'Venta · ')+name(p)+(p.venta.pago?' · '+p.venta.pago:'')+(p.venta.cambio?' · + teléfono a cambio':''),m:z?num(z.prima)-num(p.venta.com):dinero(p)});if(z)(z.pagos||[]).filter(x=>x.fecha>=f).forEach(x=>L.push({fecha:x.fecha,d:'Cuota · '+name(p)+(p.venta.cliente?' · '+p.venta.cliente:'')+' · '+x.forma,m:num(x.monto)}))});
+  P.filter(p=>p.ingreso&&p.ingreso>=f&&cost(p)&&p.origen!=='cambio').forEach(p=>L.push({fecha:p.ingreso,d:'Compra · '+name(p),m:-cost(p)}));
   G.filter(g=>g.fecha>=f).forEach(g=>L.push({fecha:g.fecha,d:'Gasto · '+g.cat+(g.desc?' · '+g.desc:''),m:-num(g.monto)}));
   MV.filter(x=>x.tipo!=='conteo'&&x.fecha>=f).forEach(x=>L.push({fecha:x.fecha,d:(x.tipo==='entrada'?'Entrada':'Salida')+(x.desc?' · '+x.desc:''),m:x.tipo==='entrada'?num(x.monto):-num(x.monto),id:x.id}));
   L.sort((a,b)=>a.fecha.localeCompare(b.fecha)||b.m-a.m);let t=num(CJ.inicial);L.forEach(x=>{t+=x.m;x.s=t});return L}
@@ -457,18 +526,37 @@ $('#dP').addEventListener('close',async()=>{if($('#dP').returnValue!=='ok')retur
   await save('phones',o);toast('Guardado')});
 $('#delP').onclick=async()=>{if(!editId)return;if($('#delP').dataset.c!=='1'){$('#delP').dataset.c='1';$('#delP').textContent='¿Seguro? Toca otra vez';return}$('#delP').dataset.c='';$('#delP').textContent='Eliminar';$('#dP').close();await del('phones',editId);toast('Eliminado')};
 
-function openS(p){sellId=p.id;fS.reset();fS.fecha.value=today();fS.precio.value=num(p.precio)||'';if(p.venta){fS.fecha.value=p.venta.fecha;fS.precio.value=p.venta.precio;fS.cliente.value=p.venta.cliente||'';fS.pago.value=p.venta.pago||'Efectivo';fS.com.value=p.venta.com||0;fS.nota.value=vnote(p);fS.cobrado.checked=p.venta.cobro!=='pendiente';fS.efectivo.value=p.venta.efectivo??'';fS.transf.value=p.venta.transf??''}upSplit();$('#sInfo').textContent=`${name(p)} · ${[p.color,p.cond].filter(Boolean).join(' · ')} · costo ${$$(cost(p))}`;upS();$('#dS').showModal()}
-function upSplit(src){const on=fS.pago.value==='Efectivo + transferencia';$('#split').hidden=!on;fS.efectivo.required=fS.transf.required=on;fS.transf.setCustomValidity('');if(!on){$('#splitMsg').textContent='';return}
-  const tot=num(fS.precio.value)-num(fS.com.value);const r2=x=>Math.round(x*100)/100;
+function openS(p){if(p&&p.venta&&(p.venta.cambio||p.venta.plazo)){toast('Esta venta tiene teléfono a cambio o plazos: para cambiarla, anúlala y regístrala de nuevo');return}sellId=p.id;fS.reset();$('#tBox').hidden=$('#pBox').hidden=true;fS.titem.value=nextItem();fS.primera.value=addM(today(),1);fS.fecha.value=today();fS.precio.value=num(p.precio)||'';if(p.venta){fS.fecha.value=p.venta.fecha;fS.precio.value=p.venta.precio;fS.cliente.value=p.venta.cliente||'';fS.pago.value=p.venta.pago||'Efectivo';fS.com.value=p.venta.com||0;fS.nota.value=vnote(p);fS.cobrado.checked=p.venta.cobro!=='pendiente';fS.efectivo.value=p.venta.efectivo??'';fS.transf.value=p.venta.transf??''}upSplit();$('#sInfo').textContent=`${name(p)} · ${[p.color,p.cond].filter(Boolean).join(' · ')} · costo ${$$(cost(p))}`;upS();$('#dS').showModal()}
+function upSplit(src){const on=fS.pago.value==='Efectivo + transferencia';const hoyM=()=>(fS.plazo.checked?num(fS.prima.value):num(fS.precio.value)-(fS.tcambio.checked?num(fS.tvalor.value):0))-num(fS.com.value);$('#split').hidden=!on;fS.efectivo.required=fS.transf.required=on;fS.transf.setCustomValidity('');if(!on){$('#splitMsg').textContent='';return}
+  const tot=hoyM();const r2=x=>Math.round(x*100)/100;
   if(src==='efectivo'&&fS.efectivo.value!=='')fS.transf.value=r2(Math.max(0,tot-num(fS.efectivo.value)));
   else if(src==='transf'&&fS.transf.value!=='')fS.efectivo.value=r2(Math.max(0,tot-num(fS.transf.value)));
   const d=r2(tot-num(fS.efectivo.value)-num(fS.transf.value));
   if(fS.efectivo.value===''&&fS.transf.value===''){$('#splitMsg').textContent=`Total a pagar: ${$$(tot)}`;return}
   if(d){const m=d>0?`Faltan ${$$(d)} para llegar al total de ${$$(tot)}`:`Se pasa por ${$$(-d)} del total de ${$$(tot)}`;$('#splitMsg').innerHTML=`<b class="neg">${esc(m)}</b>`;fS.transf.setCustomValidity(m)}
   else $('#splitMsg').innerHTML=`<span class="pos">✓ Suma ${esc($$(tot))}</span>`}
-function upS(){const p=P.find(x=>x.id===sellId);if(!p)return;const u=num(fS.precio.value)-num(fS.com.value)-cost(p);$('#sUtil').innerHTML=`Utilidad de esta venta: <b class="${u<0?'neg':'pos'}">${esc($$(u))}</b>`}
+function sCalc(){const p=P.find(x=>x.id===sellId);if(!p)return null;const r2=x=>Math.round(x*100)/100;const precio=num(fS.precio.value),com=num(fS.com.value),cb=fS.tcambio.checked,tv=cb?num(fS.tvalor.value):0;
+  const din=r2(precio-tv);// lo que el cliente paga en dinero (prima + cuotas, o todo junto)
+  const neto=din-com;let reg=precio,tcosto=0,u=precio-com-cost(p);
+  // Tu forma: con teléfono a cambio la venta queda sin utilidad y lo que falta recuperar pasa a ser el costo del que recibes.
+  if(cb){if(neto>=cost(p)){reg=din;u=neto-cost(p);tcosto=0}else{reg=r2(cost(p)+com);u=0;tcosto=r2(cost(p)-neto)}}
+  return{p,precio,com,cb,tv,din,neto,reg,tcosto,u}}
+function upS(){const c=sCalc();if(!c)return;const r2=x=>Math.round(x*100)/100;
+  $('#tBox').hidden=!c.cb;$('#pBox').hidden=!fS.plazo.checked;fS.tvalor.required=fS.tmodelo.required=fS.titem.required=c.cb;fS.prima.required=fS.ncuotas.required=fS.primera.required=fS.plazo.checked;fS.cobrado.closest('label').style.display=fS.plazo.checked?'none':'flex';fS.cobrado.closest('label').nextElementSibling.style.display=fS.plazo.checked?'none':'';
+  if(c.cb)$('#tMsg').innerHTML=c.din<0?`<b class="neg">El teléfono que recibes vale más: le das de vuelto ${esc($$(-c.din))}</b> · entra con costo ${esc($$(c.tcosto))}`:`Paga en dinero <b>${esc($$(c.din))}</b> · el teléfono recibido entra con costo <b>${esc($$(c.tcosto))}</b> (valor reconocido ${esc($$(c.tv))})`;
+  if(fS.plazo.checked){const sal=r2(c.din-num(fS.prima.value)),n=Math.max(1,parseInt(fS.ncuotas.value)||1);if(document.activeElement!==fS.cuota)fS.cuota.value=sal>0?r2(sal/n):'';$('#pMsg').innerHTML=sal>0?`Saldo a plazos <b>${esc($$(sal))}</b>: ${n} cuota${n===1?'':'s'} de ${esc($$(num(fS.cuota.value)))} desde el ${esc(fd(fS.primera.value))}`:'<b class="neg">La prima cubre todo el precio: no queda saldo a plazos.</b>'}
+  $('#sUtil').innerHTML=`Utilidad de esta venta: <b class="${c.u<0?'neg':'pos'}">${esc($$(c.u))}</b>${c.cb&&c.tcosto>0?' <span class="note">(la ganancia se ve al vender el teléfono recibido)</span>':''}`}
 fS.addEventListener('input',e=>{upS();upSplit(e.target.name)});fS.pago.addEventListener('change',()=>upSplit());
 $('#dS').addEventListener('close',async()=>{if($('#dS').returnValue!=='ok')return;const p=P.find(x=>x.id===sellId);if(!p)return;const f=Object.fromEntries(new FormData(fS));
+  if(f.tcambio||f.plazo){const c=sCalc();const r2=x=>Math.round(x*100)/100;let v={fecha:f.fecha,precio:c.reg,cliente:f.cliente,pago:f.pago,com:c.com,nota:f.nota,efectivo:f.pago==='Efectivo + transferencia'?num(f.efectivo):'',transf:f.pago==='Efectivo + transferencia'?num(f.transf):''};
+    if(c.cb){const tid=String(f.titem||nextItem()).trim();if(P.some(x=>x.id===tid)){toast('Ese n.º de ítem ya existe: usa otro para el teléfono recibido');return}
+      const desc=[f.tmarca,f.tmodelo,f.tcap,f.tcolor].filter(Boolean).join(' ');
+      v={...v,acordado:c.precio,dinero:c.din,cambio:{item:tid,valor:c.tv,desc}};
+      await save('phones',{id:tid,marca:f.tmarca||'',modelo:f.tmodelo||'',cap:f.tcap||'',color:f.tcolor||'',cond:f.tcond||'',bat:f.tbat||'',imei:f.timei||'',prov:'Cambio'+(f.cliente?' · '+f.cliente:''),ingreso:f.fecha,costo:c.tcosto,extra:0,precio:'',estado:'disponible',origen:'cambio',deItem:p.id,valorCambio:c.tv,notas:`Entró por cambio en la venta del ítem #${p.id}${f.cliente?' a '+f.cliente:''}. Valor reconocido ${$$(c.tv)}.`})}
+    if(f.plazo){const sal=r2(c.din-num(f.prima));if(sal<=0){toast('La prima cubre todo: desmarca «cuotas» y registra la venta normal');return}
+      v={...v,dinero:c.din,cobro:'plazos',plazo:{prima:num(f.prima),saldo:sal,n:Math.max(1,parseInt(f.ncuotas)||1),cuota:num(f.cuota),primera:f.primera,tel:f.tel||'',pagos:[]}}}
+    else v={...v,cobro:f.cobrado?'si':'pendiente',cobro_fecha:f.cobrado?f.fecha:'',cobro_monto:f.cobrado?c.neto:'',cobro_ref:''};
+    await save('phones',{...p,estado:'vendido',venta:v});toast(f.plazo?'Venta a plazos registrada':'Venta con cambio registrada · el teléfono recibido ya está en inventario');return}
   const pv=p.venta||{},cob=!!f.cobrado;const cb=cob?(pv.cobro==='si'?{cobro:'si',cobro_fecha:pv.cobro_fecha,cobro_monto:pv.cobro_monto,cobro_ref:pv.cobro_ref}:{cobro:'si',cobro_fecha:f.fecha,cobro_monto:num(f.precio),cobro_ref:pv.cobro_ref||''}):{cobro:'pendiente',cobro_fecha:'',cobro_monto:'',cobro_ref:''};
   await save('phones',{...p,estado:'vendido',venta:{fecha:f.fecha,precio:num(f.precio),cliente:f.cliente,pago:f.pago,com:num(f.com),nota:f.nota,efectivo:f.pago==='Efectivo + transferencia'?num(f.efectivo):'',transf:f.pago==='Efectivo + transferencia'?num(f.transf):'',...cb}});toast(cob?'Venta registrada':'Venta registrada · queda por cobrar')});
 let cobId=null;const fC=$('#fC');
@@ -489,6 +577,9 @@ document.body.addEventListener('click',async e=>{const b=e.target.closest('butto
   if(b.dataset.sell)openS(P.find(p=>p.id===b.dataset.sell));
   if(b.dataset.hide!=null){const k=b.dataset.hide;HID=HID.includes(k)?HID.filter(x=>x!==k):[...HID,k];rCompras();if(db&&!RO)try{await db.doc('cfg/ranking').set({ocultos:HID})}catch(e){}}
   if(b.dataset.cob){openC(P.find(p=>p.id===b.dataset.cob));return}
+  if(b.dataset.plpay){openPl(P.find(p=>p.id===b.dataset.plpay));return}
+  if(b.dataset.pltog){const k=b.dataset.pltog;PLOPEN.has(k)?PLOPEN.delete(k):PLOPEN.add(k);rPlazos();return}
+  if(b.dataset.pldel){const [pid,qid]=b.dataset.pldel.split('|');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='¿Borrar?';return}const p=P.find(x=>x.id===pid);if(!p)return;await save('phones',{...p,venta:{...p.venta,plazo:{...p.venta.plazo,pagos:(p.venta.plazo.pagos||[]).filter(x=>x.id!==qid)}}});toast('Pago borrado');return}
   if(b.dataset.vtog){const k=b.dataset.vtog;VOPEN.has(k)?VOPEN.delete(k):VOPEN.add(k);rVentas();return}
   if(b.dataset.tog){const k=b.dataset.tog;OPEN.has(k)?OPEN.delete(k):OPEN.add(k);rInv();return}
   if(b.dataset.mv)openM(MV.find(x=>x.id===b.dataset.mv));
@@ -498,7 +589,7 @@ document.body.addEventListener('click',async e=>{const b=e.target.closest('butto
   if(b.dataset.es)openS(P.find(p=>p.id===b.dataset.es));
   if(b.dataset.edit)openP(P.find(p=>p.id===b.dataset.edit));
   if(b.dataset.eg)openG(G.find(g=>g.id===b.dataset.eg));
-  if(b.dataset.undo){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='¿Anular?';return}const p=P.find(x=>x.id===b.dataset.undo);const o={...p,estado:'disponible'};delete o.venta;await save('phones',o);toast('Venta anulada; el equipo volvió al inventario')}});
+  if(b.dataset.undo){const p=P.find(x=>x.id===b.dataset.undo);const ci=p?.venta?.cambio?.item,tp=ci&&P.find(x=>x.id===ci);if(tp&&tp.estado==='vendido'){toast('El teléfono recibido (#'+ci+') ya se vendió: anula esa venta primero');return}if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent=p?.venta?.plazo?'¿Anular? Se borran sus pagos':'¿Anular?';return}const o={...p,estado:'disponible'};delete o.venta;await save('phones',o);if(tp)await del('phones',ci);toast('Venta anulada; el equipo volvió al inventario'+(tp?' y se quitó el teléfono recibido':''))}});
 
 ['rp','r1','r2'].forEach(i=>$('#'+i).addEventListener('change',()=>rResumen(today().slice(0,7))));
 ['#q','#fe'].forEach(s=>$(s).addEventListener('input',rInv));
@@ -547,9 +638,9 @@ const creds=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(
 const setCreds=c=>{try{c?localStorage.setItem(KEY,JSON.stringify(c)):localStorage.removeItem(KEY)}catch(e){}};
 function showLogin(m){$('#login').hidden=false;$('#le').textContent=m||''}
 async function call(fn,args){const c=creds()||{};const r=await fetch(API,{method:'POST',body:JSON.stringify({u:c.u,p:c.p,fn,args:args||[]}),credentials:'omit',redirect:'follow'});const d=await r.json();if(!d.ok&&d.err==='auth'){setCreds(null);showLogin('Entra con tu usuario.');throw new Error('auth')}if(!d.ok)throw new Error(d.err||'Error');return d.r}
-let S=null,LS=[],rT=null;const FINK=['costo','extra','prov','notas'],VK=['fecha','precio','cliente','pago','com','nota','cobro','cobro_fecha','cobro_monto','cobro_ref','efectivo','transf'];
+let S=null,LS=[],rT=null;const FINK=['costo','extra','prov','notas','origen','deItem','valorCambio'],VK=['fecha','precio','cliente','pago','com','nota','cobro','cobro_fecha','cobro_monto','cobro_ref','efectivo','transf','dinero','acordado','cambio','plazo'],VJ=['cambio','plazo'];
 const toPub=t=>{const o={};PUB.forEach(k=>{if(t[k]!==''&&t[k]!=null)o[k]=t[k]});o.id=String(t.id);return o};
-const toFin=t=>{const o={id:String(t.id)};FINK.forEach(k=>{if(t[k]!==''&&t[k]!=null)o[k]=t[k]});if(t.venta_fecha){o.venta={};VK.forEach(k=>{const v=t['venta_'+k];if(v!==''&&v!=null)o.venta[k]=v});o.venta.fecha=String(o.venta.fecha)}return o};
+const toFin=t=>{const o={id:String(t.id)};FINK.forEach(k=>{if(t[k]!==''&&t[k]!=null)o[k]=t[k]});if(t.venta_fecha){o.venta={};VK.forEach(k=>{let v=t['venta_'+k];if(v!==''&&v!=null){if(VJ.includes(k)&&typeof v==='string')try{v=JSON.parse(v)}catch(e){return}o.venta[k]=v}});o.venta.fecha=String(o.venta.fecha)}return o};
 const snap=a=>({docs:a.map(x=>({id:String(x.id),data:()=>x}))});
 function emit(){for(const l of LS){try{const k=l.k;if(k==='phones')l.cb(snap(S.telefonos.map(toPub)));else if(S.rol!=='admin'){l.err&&l.err(new Error('denied'))}else if(k==='fin')l.cb(snap(S.telefonos.map(toFin)));else if(k==='gastos'||k==='caja')l.cb(snap(S[k]||[]));else if(k.startsWith('cfg/')){const v=(S.cfg||{})[k.slice(4)];l.cb({exists:v!=null,data:()=>v})}}catch(e){console.error(e)}}}
 async function refresh(){S=await call('getData');document.body.classList.toggle('noph',S.rol==='analista');emit()}
@@ -559,7 +650,7 @@ const DB={collection:k=>({onSnapshot:(cb,err)=>{LS.push({k,cb,err});if(S)emit()}
  doc:path=>{const[c,id]=path.split('/');return{
   onSnapshot:(cb,err)=>{LS.push({k:path,cb,err});if(S)emit()},
   set:async o=>{if(c==='phones')await call('upsert',['Telefonos',o,PUB.filter(k=>k!=='id')]);
-   else if(c==='fin'){const f={id};FINK.forEach(k=>f[k]=o[k]??'');const v=o.venta||{};VK.forEach(k=>f['venta_'+k]=v[k]??'');await call('upsert',['Telefonos',f,Object.keys(f).filter(k=>k!=='id')])}
+   else if(c==='fin'){const f={id};FINK.forEach(k=>f[k]=o[k]??'');const v=o.venta||{};VK.forEach(k=>f['venta_'+k]=VJ.includes(k)?(v[k]?JSON.stringify(v[k]):''):(v[k]??''));await call('upsert',['Telefonos',f,Object.keys(f).filter(k=>k!=='id')])}
    else if(TAB[c])await call('upsert',[TAB[c],o,null]);else if(c==='cfg')await call('setCfg',[id,o]);later()},
   delete:async()=>{if(c==='phones')await call('remove',['Telefonos',id]);else if(TAB[c])await call('remove',[TAB[c],id]);later()}}}};
 $('#lf').addEventListener('submit',async e=>{e.preventDefault();setCreds({u:$('#lu').value.trim(),p:$('#lpw').value});$('#le').textContent='Entrando…';try{const me=await call('ping');$('#login').hidden=true;start(me)}catch(x){$('#le').textContent=x.message==='auth'?'Usuario o contraseña incorrectos':'No se pudo conectar: '+x.message}});
