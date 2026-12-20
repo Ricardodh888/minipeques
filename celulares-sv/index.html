@@ -167,7 +167,7 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 <dialog id="dP"><form id="fP" method="dialog">
 <h2 style="margin-top:0" id="dPt">Teléfono</h2>
 <div class="grid">
-<label>N.º de ítem (sticker)<input name="item" inputmode="numeric" required></label>
+<label>N.º de ítem (sticker, automático)<input name="item" inputmode="numeric" required readonly></label>
 <label>Marca<input name="marca" required list="lm"></label>
 <label>Modelo<input name="modelo" required></label>
 <label>Capacidad<input name="cap" placeholder="128GB"></label>
@@ -199,7 +199,7 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 <div id="split" hidden style="margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px"><p class="note" style="margin:0 0 6px">¿Cuánto paga de cada forma? Escribe uno y el otro se calcula solo.</p><div class="grid"><label>En efectivo US$<input name="efectivo" type="number" step="0.01" min="0"></label><label>Por transferencia US$<input name="transf" type="number" step="0.01" min="0"></label></div><p class="note" id="splitMsg" style="margin:6px 0 0"></p></div>
 <label style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-direction:row"><input type="checkbox" name="tcambio" style="width:22px;height:22px;flex:0 0 auto"> Recibo un teléfono a cambio</label>
 <div id="tBox" hidden style="margin-top:6px;border:1px solid var(--line);border-radius:12px;padding:10px 12px"><p class="note" style="margin:0 0 6px">El teléfono que te dan entra al inventario. Esta venta queda sin utilidad y la ganancia se ve cuando vendas el que recibes (lo que falta recuperar queda como su costo).</p><div class="grid">
-<label>N.º de ítem (sticker)<input name="titem" inputmode="numeric"></label>
+<label>N.º de ítem (sticker, automático)<input name="titem" inputmode="numeric" readonly></label>
 <label>Marca<input name="tmarca" list="lm"></label>
 <label>Modelo<input name="tmodelo"></label>
 <label>Capacidad<input name="tcap" placeholder="128GB"></label>
@@ -516,11 +516,12 @@ let editId=null,sellId=null,gId=null;
 const fP=$('#fP'),fS=$('#fS'),fG=$('#fG');
 const nextItem=()=>String(Math.max(0,...P.map(p=>parseInt(p.id)||0))+1);
 function openP(p){editId=p?.id||null;$('#dPt').textContent=p?'Editar teléfono':'Agregar teléfono';fP.reset();
-  const d=p?{...p,item:p.id}:{ingreso:today(),estado:'disponible',extra:0,cond:'Seminuevo A',item:nextItem()};fP.item.readOnly=!!p;for(const el of fP.elements)if(el.name&&d[el.name]!=null)el.value=d[el.name];
+  const d=p?{...p,item:p.id}:{ingreso:today(),estado:'disponible',extra:0,cond:'Seminuevo A',item:nextItem()};fP.item.readOnly=true;for(const el of fP.elements)if(el.name&&d[el.name]!=null)el.value=d[el.name];
   $('#delP').style.display=p?'':'none';$('#dP').showModal()}
 $('#addP').onclick=()=>openP();
 $('#dP').addEventListener('close',async()=>{if($('#dP').returnValue!=='ok')return;const f=Object.fromEntries(new FormData(fP));const old=P.find(x=>x.id===editId);
-  const nid=editId||String(f.item||'').trim()||nextItem();if(!editId&&P.some(x=>x.id===nid)){toast('El ítem '+nid+' ya existe. Usa otro número.');return}delete f.item;
+  const nid=editId||nextItem();// el n.º de ítem nuevo siempre es el siguiente al más alto: no se puede repetir
+  if(!editId&&String(f.item||'').trim()!==nid)toast('Se guardó como ítem '+nid+' (el siguiente libre)');delete f.item;
   const o={...(old||{}),...f,id:nid,costo:num(f.costo),extra:num(f.extra),precio:num(f.precio)};
   if(o.estado!=='vendido')delete o.venta;
   if(o.estado==='vendido'&&!o.venta)o.venta={fecha:today(),precio:o.precio,cliente:'',pago:'Efectivo',com:0};
@@ -550,7 +551,7 @@ function upS(){const c=sCalc();if(!c)return;const r2=x=>Math.round(x*100)/100;
 fS.addEventListener('input',e=>{upS();upSplit(e.target.name)});fS.pago.addEventListener('change',()=>upSplit());
 $('#dS').addEventListener('close',async()=>{if($('#dS').returnValue!=='ok')return;const p=P.find(x=>x.id===sellId);if(!p)return;const f=Object.fromEntries(new FormData(fS));
   if(f.tcambio||f.plazo){const c=sCalc();const r2=x=>Math.round(x*100)/100;let v={fecha:f.fecha,precio:c.reg,cliente:f.cliente,pago:f.pago,com:c.com,nota:f.nota,efectivo:f.pago==='Efectivo + transferencia'?num(f.efectivo):'',transf:f.pago==='Efectivo + transferencia'?num(f.transf):''};
-    if(c.cb){const tid=String(f.titem||nextItem()).trim();if(P.some(x=>x.id===tid)){toast('Ese n.º de ítem ya existe: usa otro para el teléfono recibido');return}
+    if(c.cb){const tid=nextItem();// siempre el siguiente libre
       const desc=[f.tmarca,f.tmodelo,f.tcap,f.tcolor].filter(Boolean).join(' ');
       v={...v,acordado:c.precio,dinero:c.din,cambio:{item:tid,valor:c.tv,desc}};
       await save('phones',{id:tid,marca:f.tmarca||'',modelo:f.tmodelo||'',cap:f.tcap||'',color:f.tcolor||'',cond:f.tcond||'',bat:f.tbat||'',imei:f.timei||'',prov:'Cambio'+((f.pnombre||f.cliente)?' · '+(f.pnombre||f.cliente):''),ingreso:f.fecha,costo:c.tcosto,extra:0,precio:'',estado:'disponible',origen:'cambio',deItem:p.id,valorCambio:c.tv,notas:`Entró por cambio en la venta del ítem #${p.id}${(f.pnombre||f.cliente)?' a '+(f.pnombre||f.cliente):''}. Valor reconocido ${$$(c.tv)}.`})}
