@@ -57,6 +57,7 @@ dialog::backdrop{background:#0009}
 label{font-size:13px;color:var(--mute);display:block}
 .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
 .note{font-size:13px;color:var(--mute)}
+button.cm{min-height:28px;padding:3px 6px;margin-inline-start:2px;background:none;font-weight:500;font-size:12px;color:var(--mute);text-align:start;white-space:normal;overflow-wrap:anywhere}button.cm.on{display:block;margin:2px 0 0;padding:3px 0;font-size:13px;color:#ffd08f}button.cm:not(.on){white-space:nowrap}@media(max-width:600px){.cml{display:none}}body.noph button.cm:not(.on){display:none}
 body.ro .adm{display:none!important}.dt{white-space:nowrap}
 .imei{display:flex;gap:6px}.imei input{flex:1}
 #login{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:9;padding:16px}#login[hidden]{display:none}body.noph #addP,body.noph [data-sell],body.noph [data-edit],body.noph [data-es],body.noph [data-undo],body.noph [data-cob],body.ro [data-cob],body.noph [data-plpay],body.ro [data-plpay],body.noph [data-pldel],body.ro [data-pldel]{display:none!important}
@@ -269,6 +270,11 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 </div>
 <div class="acts"><button type="button" id="delM" class="s">Eliminar</button><button value="x" formnovalidate>Cancelar</button><button class="p" value="ok">Guardar</button></div>
 </form></dialog>
+<dialog id="dCm" style="width:min(420px,94vw)"><form id="fCm" method="dialog">
+<h2 style="margin:0 0 4px">Comentario</h2><p class="note" id="cmT" style="margin:0 0 10px"></p>
+<label>Dónde está o qué le pasa<input name="t" maxlength="80" list="lcm" autocomplete="off" placeholder="Ej.: Está en San Miguel"></label><datalist id="lcm"></datalist>
+<div class="acts"><button value="del" class="s" id="cmDel" formnovalidate>Quitar</button><button value="x" type="button" id="cmX">Cancelar</button><button class="p" value="ok" id="cmOk">Guardar</button></div>
+</form></dialog>
 <dialog id="dPin"><form id="fPin" method="dialog" style="min-width:min(320px,90vw)">
 <h2 style="margin-top:0">Inventario protegido</h2>
 <p class="note" style="margin:0 0 8px">Escribe el PIN para ver el inventario.</p>
@@ -386,13 +392,13 @@ function applyCols(){return;const t=$('#inv');if(!t.tHead)return;const hd=[...t.
 function _rInv(){
   const q=$('#q').value.toLowerCase().trim(),fe=$('#fe').value;
   let L=P.filter(p=>fe==='activo'?p.estado!=='vendido':!fe||p.estado===fe);
-  if(q)L=L.filter(p=>[p.id,p.marca,p.modelo,p.cap,p.color,p.imei,p.prov,p.notas].join(' ').toLowerCase().includes(q));
+  if(q)L=L.filter(p=>[p.id,p.marca,p.modelo,p.cap,p.color,p.imei,p.prov,p.notas,p.comentario].join(' ').toLowerCase().includes(q));
   L.sort((a,b)=>(b.ingreso||'').localeCompare(a.ingreso||'')||(parseInt(b.id)||0)-(parseInt(a.id)||0));
   const c=L.reduce((a,p)=>a+cost(p),0),v=L.reduce((a,p)=>a+num(p.precio),0),Lp=L.filter(p=>num(p.precio)),cp=Lp.reduce((a,p)=>a+cost(p),0),vp=Lp.reduce((a,p)=>a+num(p.precio),0),ns=L.filter(p=>p.estado!=='vendido'&&!num(p.precio)).length;
   $('#invSum').textContent=RO?`${L.length} equipos · precio de venta ${$$(v)}`:`${L.length} equipos · costo ${$$(c)} · precio de venta ${$$(v)} · ganancia esperada ${$$(vp-cp)}${ns?` · ${ns} sin precio de venta`:''}`;
   const kv=(k,v)=>v===''||v==null?'':`<div><span class="note">${k}</span><br>${esc(v)}</div>`;
   const det=p=>{const nv=p.estado==='vendido'&&!p.venta,g=p.estado==='vendido'?util(p):num(p.precio)-cost(p);return `<div class="det">${kv('Color',p.color)}${kv('Condición',p.cond)}${kv('Batería',p.bat?p.bat+'%':'')}${kv('IMEI',p.imei)}${kv('Ingreso',fd(p.ingreso))}${kv('Estado',p.estado==='cambio'?'en cambio / garantía':p.estado)}${RO?'':kv('Proveedor',p.prov)+kv('Precio proveedor',num(p.costo)?$$(num(p.costo)):'')+kv('Envío / impuesto',num(p.extra)?$$(num(p.extra)):'')+kv(p.estado==='vendido'?'Utilidad':'Ganancia esperada',nv||(!num(p.precio)&&p.estado!=='vendido')?'':$$(g))}${p.venta?kv('Vendido',fd(p.venta.fecha)+' · '+$$(num(p.venta.precio))+(p.venta.pago?' · '+pagoTxt(p):''))+kv('Comentario de pago',vnote(p)):''}${p.origen==='cambio'&&!RO?kv('Entró por cambio',`venta del ítem #${p.deItem||'?'} · valor reconocido ${$$(num(p.valorCambio))} · costo pendiente de recuperar ${$$(cost(p))}`):''}${RO?'':kv('Notas',p.notas)}</div>${RO?'':`<div style="margin-top:8px"><button class="s" data-edit="${esc(p.id)}">Editar</button></div>`}`};
-  $('#inv').innerHTML=L.length?`<thead><tr><th>Ítem</th><th>Teléfono</th><th>Color</th>${RO?'':'<th class="n">Costo</th>'}<th class="n">Precio</th><th></th></tr></thead><tbody>${L.map(p=>{const nv=p.estado==='vendido'&&!p.venta,sp=p.estado!=='vendido'&&!num(p.precio),op=OPEN.has(p.id);const pr=nv?'—':sp?'<span class="note">sin precio</span>':esc($0(p.estado==='vendido'?num(p.venta?.precio):num(p.precio)));return`<tr><td class="dt">${esc(p.id)}</td><td><b>${esc(name(p))}</b>${p.estado!=='disponible'?` <span class="tag ${esc(p.estado.slice(0,4))}">${esc(p.estado==='cambio'?'en cambio':p.estado)}</span>`:''}</td><td>${esc(p.color)||'<span class="note">—</span>'}</td>${RO?'':`<td class="n">${esc($0(cost(p)))}</td>`}<td class="n">${pr}</td><td class="n" style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">${!RO&&p.estado!=='vendido'?`<button class="s p" data-sell="${esc(p.id)}">Vender</button> `:''}<button class="s" data-tog="${esc(p.id)}">${op?'Ocultar':'Mostrar'}</button></td></tr>${op?`<tr class="detr"><td colspan="${RO?5:6}">${det(p)}</td></tr>`:''}`}).join('')}</tbody>`:'<tbody><tr><td class="empty">Sin resultados.</td></tr></tbody>';
+  $('#inv').innerHTML=L.length?`<thead><tr><th>Ítem</th><th>Teléfono</th><th>Color</th>${RO?'':'<th class="n">Costo</th>'}<th class="n">Precio</th><th></th></tr></thead><tbody>${L.map(p=>{const nv=p.estado==='vendido'&&!p.venta,sp=p.estado!=='vendido'&&!num(p.precio),op=OPEN.has(p.id);const pr=nv?'—':sp?'<span class="note">sin precio</span>':esc($0(p.estado==='vendido'?num(p.venta?.precio):num(p.precio)));return`<tr><td class="dt">${esc(p.id)}</td><td><b>${esc(name(p))}</b>${p.estado!=='disponible'?` <span class="tag ${esc(p.estado.slice(0,4))}">${esc(p.estado==='cambio'?'en cambio':p.estado)}</span>`:''}${RO||(p.estado==='vendido'&&!p.comentario)?'':`<button class="cm${p.comentario?' on':''}" data-cm="${esc(p.id)}" aria-label="${p.comentario?'Editar comentario':'Agregar comentario'} del ítem ${esc(p.id)}">${p.comentario?'💬 '+esc(p.comentario):'💬+<span class="cml"> comentario</span>'}</button>`}</td><td>${esc(p.color)||'<span class="note">—</span>'}</td>${RO?'':`<td class="n">${esc($0(cost(p)))}</td>`}<td class="n">${pr}</td><td class="n" style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">${!RO&&p.estado!=='vendido'?`<button class="s p" data-sell="${esc(p.id)}">Vender</button> `:''}<button class="s" data-tog="${esc(p.id)}">${op?'Ocultar':'Mostrar'}</button></td></tr>${op?`<tr class="detr"><td colspan="${RO?5:6}">${det(p)}</td></tr>`:''}`}).join('')}</tbody>`:'<tbody><tr><td class="empty">Sin resultados.</td></tr></tbody>';
 }
 
 const PER=k=>{const sel=$('#'+k+'m').value,cur=today().slice(0,7);if(sel==='all')return()=>true;if(sel==='year')return d=>d.startsWith(cur.slice(0,4));if(sel==='range'){const a=$('#'+k+'d').value,b=$('#'+k+'h').value,lo=a<b?a:b,hi=a<b?b:a;return d=>d.slice(0,7)>=lo&&d.slice(0,7)<=hi}return d=>d.startsWith(sel)};
@@ -576,6 +582,15 @@ $('#dS').addEventListener('close',async()=>{if($('#dS').returnValue!=='ok')retur
     await save('phones',{...p,estado:'vendido',venta:v});toast(f.plazo?'Venta a plazos registrada':'Venta con cambio registrada · el teléfono recibido ya está en inventario');return}
   const pv=p.venta||{},cob=!!f.cobrado;const cb=cob?(pv.cobro==='si'?{cobro:'si',cobro_fecha:pv.cobro_fecha,cobro_monto:pv.cobro_monto,cobro_ref:pv.cobro_ref}:{cobro:'si',cobro_fecha:f.fecha,cobro_monto:num(f.precio),cobro_ref:pv.cobro_ref||''}):{cobro:'pendiente',cobro_fecha:'',cobro_monto:'',cobro_ref:''};
   await save('phones',{...p,estado:'vendido',venta:{fecha:f.fecha,precio:num(f.precio),cliente:f.cliente,pago:f.pago,com:num(f.com),nota:f.nota,efectivo:f.pago==='Efectivo + transferencia'?num(f.efectivo):'',transf:f.pago==='Efectivo + transferencia'?num(f.transf):'',...cb}});toast(cob?'Venta registrada':'Venta registrada · queda por cobrar')});
+// Comentario corto por ítem (dónde está, taller, etc.): guarda solo esa columna, no toca el resto del teléfono.
+let cmId=null;const fCm=$('#fCm');
+function openCm(p){if(!p||RO||document.body.classList.contains('noph'))return;cmId=p.id;$('#dCm').returnValue='';$('#cmT').textContent=`#${p.id} · ${name(p)}${p.color?' · '+p.color:''}`;fCm.t.value=p.comentario||'';$('#cmDel').hidden=!p.comentario;
+  $('#lcm').innerHTML=[...new Set(P.map(x=>x.comentario).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');$('#dCm').showModal();fCm.t.focus()}
+$('#cmX').onclick=()=>$('#dCm').close('x');
+fCm.t.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#dCm').close('ok')}});
+$('#dCm').addEventListener('close',async()=>{const rv=$('#dCm').returnValue;if(rv!=='ok'&&rv!=='del')return;const p=P.find(x=>x.id===cmId);if(!p)return;const t=rv==='del'?'':fCm.t.value.trim();if(t===(p.comentario||''))return;
+  const old=p.comentario;p.comentario=t;rInv();
+  try{if(db)await db.doc('coment/'+p.id).set({comentario:t});toast(t?'Comentario guardado':'Comentario quitado')}catch(e){const q=P.find(x=>x.id===p.id);if(q)q.comentario=old;rInv();toast('No se pudo guardar: '+e.message)}});
 let cobId=null;const fC=$('#fC');
 function openC(p){if(!p||!p.venta)return;cobId=p.id;fC.reset();fC.monto.value=num(p.venta.precio)-num(p.venta.com);fC.fecha.value=today();$('#cInfo').textContent=`${name(p)} · vendido ${fd(p.venta.fecha)}${p.venta.cliente?' a '+p.venta.cliente:''} · ${$$(num(p.venta.precio))}`;upC();$('#dC').showModal()}
 function upC(){const p=P.find(x=>x.id===cobId);if(!p)return;const d=num(fC.monto.value)-(num(p.venta.precio)-num(p.venta.com));$('#cDif').innerHTML=Math.abs(d)>=0.01?`Ojo: recibes <b class="neg">${esc($$(d))}</b> distinto de lo que se vendió.`:''}
@@ -591,6 +606,7 @@ $('#delG').onclick=async()=>{if(!gId)return;if($('#delG').dataset.c!=='1'){$('#d
 $('#cols').addEventListener('change',async e=>{const h=e.target.dataset.col;if(!h)return;HC=e.target.checked?HC.filter(x=>x!==h):[...HC,h];applyCols();try{localStorage.setItem('cols',JSON.stringify(HC))}catch(x){}if(db&&!RO)try{await db.doc('cfg/columnas').set({ocultas:HC})}catch(x){}});
 try{HC=JSON.parse(localStorage.getItem('cols')||'[]')}catch(x){}
 document.body.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.cm){openCm(P.find(p=>p.id===b.dataset.cm));return}
   if(b.dataset.sell)openS(P.find(p=>p.id===b.dataset.sell));
   if(b.dataset.hide!=null){const k=b.dataset.hide;HID=HID.includes(k)?HID.filter(x=>x!==k):[...HID,k];rCompras();if(db&&!RO)try{await db.doc('cfg/ranking').set({ocultos:HID})}catch(e){}}
   if(b.dataset.cob){openC(P.find(p=>p.id===b.dataset.cob));return}
@@ -615,7 +631,7 @@ document.body.addEventListener('click',async e=>{const b=e.target.closest('butto
 /* ---------- CSV copy ---------- */
 const csv=rows=>rows.map(r=>r.map(v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\n');
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copiado: pégalo en Excel o Sheets')}catch(e){toast('No se pudo copiar')}}
-$('#csvI').onclick=()=>copy(csv([['Marca','Modelo','Capacidad','Color','Condición','Batería','IMEI','Proveedor','Ingreso','Costo','Extra','Precio','Estado','Fecha venta','Precio vendido','Cliente','Utilidad'],...P.map(p=>[p.marca,p.modelo,p.cap,p.color,p.cond,p.bat,p.imei,p.prov,p.ingreso,p.costo,p.extra,p.precio,p.estado,p.venta?.fecha,p.venta?.precio,p.venta?.cliente,p.venta?util(p).toFixed(2):''])]));
+$('#csvI').onclick=()=>copy(csv([['Marca','Modelo','Capacidad','Color','Condición','Batería','IMEI','Proveedor','Ingreso','Costo','Extra','Precio','Estado','Fecha venta','Precio vendido','Cliente','Utilidad','Comentario'],...P.map(p=>[p.marca,p.modelo,p.cap,p.color,p.cond,p.bat,p.imei,p.prov,p.ingreso,p.costo,p.extra,p.precio,p.estado,p.venta?.fecha,p.venta?.precio,p.venta?.cliente,p.venta?util(p).toFixed(2):'',p.comentario])]));
 $('#csvV').onclick=()=>copy(csv([['Fecha','Equipo','Cliente','Pago','Precio','Costo','Comisión','Utilidad'],...sold().map(p=>[p.venta.fecha,name(p),p.venta.cliente,p.venta.pago,p.venta.precio,cost(p).toFixed(2),p.venta.com,util(p).toFixed(2)])]));
 $('#csvG').onclick=()=>copy(csv([['Fecha','Categoría','Descripción','Monto'],...G.map(g=>[g.fecha,g.cat,g.desc,g.monto])]));
 $('#csvF').onclick=()=>{const y=$('#fy').value;const r=[['Mes','Equipos','Ventas','Comisiones','Costo vendido','Utilidad bruta','Gastos','Utilidad neta','Compras']];for(let i=1;i<=12;i++){const m=y+'-'+String(i).padStart(2,'0');const s=monthStats(m);r.push([mlab(m),s.n,s.ventas,s.com,s.cv.toFixed(2),s.bruta.toFixed(2),s.gs,s.neta.toFixed(2),s.compras.toFixed(2)])}copy(csv(r))};
@@ -655,7 +671,7 @@ const creds=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(
 const setCreds=c=>{try{c?localStorage.setItem(KEY,JSON.stringify(c)):localStorage.removeItem(KEY)}catch(e){}};
 function showLogin(m){$('#login').hidden=false;$('#le').textContent=m||''}
 async function call(fn,args){const c=creds()||{};const r=await fetch(API,{method:'POST',body:JSON.stringify({u:c.u,p:c.p,fn,args:args||[]}),credentials:'omit',redirect:'follow'});const d=await r.json();if(!d.ok&&d.err==='auth'){setCreds(null);showLogin('Entra con tu usuario.');throw new Error('auth')}if(!d.ok)throw new Error(d.err||'Error');return d.r}
-let S=null,LS=[],rT=null;const FINK=['costo','extra','prov','notas','origen','deItem','valorCambio'],VK=['fecha','precio','cliente','pago','com','nota','cobro','cobro_fecha','cobro_monto','cobro_ref','efectivo','transf','dinero','acordado','cambio','plazo'],VJ=['cambio','plazo'];
+let S=null,LS=[],rT=null;const FINK=['costo','extra','prov','notas','comentario','origen','deItem','valorCambio'],VK=['fecha','precio','cliente','pago','com','nota','cobro','cobro_fecha','cobro_monto','cobro_ref','efectivo','transf','dinero','acordado','cambio','plazo'],VJ=['cambio','plazo'];
 const toPub=t=>{const o={};PUB.forEach(k=>{if(t[k]!==''&&t[k]!=null)o[k]=t[k]});o.id=String(t.id);return o};
 const toFin=t=>{const o={id:String(t.id)};FINK.forEach(k=>{if(t[k]!==''&&t[k]!=null)o[k]=t[k]});if(t.venta_fecha){o.venta={};VK.forEach(k=>{let v=t['venta_'+k];if(v!==''&&v!=null){if(VJ.includes(k)&&typeof v==='string')try{v=JSON.parse(v)}catch(e){return}o.venta[k]=v}});o.venta.fecha=String(o.venta.fecha)}return o};
 const snap=a=>({docs:a.map(x=>({id:String(x.id),data:()=>x}))});
@@ -668,6 +684,7 @@ const DB={collection:k=>({onSnapshot:(cb,err)=>{LS.push({k,cb,err});if(S)emit()}
   onSnapshot:(cb,err)=>{LS.push({k:path,cb,err});if(S)emit()},
   set:async o=>{if(c==='phones')await call('upsert',['Telefonos',o,PUB.filter(k=>k!=='id')]);
    else if(c==='fin'){const f={id};FINK.forEach(k=>f[k]=o[k]??'');const v=o.venta||{};VK.forEach(k=>f['venta_'+k]=VJ.includes(k)?(v[k]?JSON.stringify(v[k]):''):(v[k]??''));await call('upsert',['Telefonos',f,Object.keys(f).filter(k=>k!=='id')])}
+   else if(c==='coment')await call('upsert',['Telefonos',{id,comentario:o.comentario},['comentario']]);
    else if(TAB[c])await call('upsert',[TAB[c],o,null]);else if(c==='cfg')await call('setCfg',[id,o]);later()},
   delete:async()=>{if(c==='phones')await call('remove',['Telefonos',id]);else if(TAB[c])await call('remove',[TAB[c],id]);later()}}}};
 $('#lf').addEventListener('submit',async e=>{e.preventDefault();setCreds({u:$('#lu').value.trim(),p:$('#lpw').value});$('#le').textContent='Entrando…';try{const me=await call('ping');$('#login').hidden=true;start(me)}catch(x){$('#le').textContent=x.message==='auth'?'Usuario o contraseña incorrectos':'No se pudo conectar: '+x.message}});
