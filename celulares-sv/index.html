@@ -133,7 +133,7 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 <section id="v-compras">
 <p class="sub">Lista para llevar al proveedor. Sale de lo que vendiste en los últimos 90 días y alcanza para unas 6 semanas, descontando lo que ya tienes.</p>
 <div id="plan"></div>
-<div class="tools" style="margin-top:12px"><label style="flex:1 1 200px">Ganancia mínima por equipo (US$)<input id="mgn" type="number" min="0" step="5" value="50"></label><label style="flex:1 1 200px">Tope de presupuesto (US$, vacío = sin tope)<input id="bud" type="number" min="0" step="50" placeholder="Sin tope"></label></div>
+<div class="tools" style="margin-top:12px"><label style="flex:1 1 200px">Ganancia mínima por equipo (US$)<input id="mgn" type="number" min="0" step="5" value="50"></label><label style="flex:1 1 200px">Envío/impuesto por equipo (US$)<input id="envc" type="number" min="0" step="1"></label><label style="flex:1 1 200px">Tope de presupuesto (US$, vacío = sin tope)<input id="bud" type="number" min="0" step="50" placeholder="Sin tope"></label></div>
 <details style="margin-top:14px"><summary style="cursor:pointer;min-height:44px;padding:10px 0;color:var(--mute)">Ver detalle de todos los modelos</summary>
 <div class="tools"><button id="showH" class="s"></button></div>
 <div class="scroll"><table class="stack" id="rk"></table></div>
@@ -427,15 +427,21 @@ function rGastos(){
 function rCompras(){
   const t=today();const cut=new Date(pd(t)-90*864e5);
   const nz=x=>String(x||'').replace(/\s+/g,' ').trim();
-  const grp={};const key=p=>nz(nz(p.marca)+' '+nz(p.modelo))||'Sin nombre';const cutE=new Date(pd(t)-120*864e5);
+  const grp={};const key=p=>nz(nz(p.marca)+' '+nz(p.modelo))||'Sin nombre';
+  // Compras de verdad al proveedor: fuera lo recibido a cambio y lo reingresado, que no tienen precio de proveedor.
+  const RB=P.filter(p=>p.ingreso&&num(p.costo)>0&&p.origen!=='cambio'&&!/^cambio/i.test(p.prov||'')&&!/detalle: cambio|reingres/i.test(p.notas||''));
+  // Envío de cada compra. Si quedó sumado dentro del costo (envío 0), se separa con un gemelo: mismo modelo, misma fecha y mismo total.
+  const envDe=p=>num(p.extra)>0?num(p.extra):(RB.find(x=>num(x.extra)>0&&key(x)===key(p)&&x.ingreso===p.ingreso&&Math.abs(cost(x)-cost(p))<.01)?.extra??null);
+  const LB={};let envF='',envA=0;RB.forEach(p=>{const k=key(p),e=envDe(p),o=LB[k];if(!o||p.ingreso>o.f||(p.ingreso===o.f&&o.e==null&&e!=null))LB[k]={f:p.ingreso,tot:cost(p),e:e==null?null:num(e)};if(num(p.extra)>0&&(p.ingreso>envF||(p.ingreso===envF&&num(p.extra)>envA))){envF=p.ingreso;envA=num(p.extra)}});
+  $('#envc').placeholder=envF?`${envA} (última compra, ${fd(envF)})`:'0';const env=$('#envc').value===''?envA:Math.max(0,num($('#envc').value));
   P.forEach(p=>{const k=key(p);const g=grp[k]||(grp[k]={k,v:0,u:0,d:0,stock:0,c:0,cn:0,sp:0,cols:{},caps:{}});
-    g.c+=cost(p);g.cn++;if(p.ingreso&&pd(p.ingreso)>=cutE){g.es=(g.es||0)+num(p.extra);g.en=(g.en||0)+1}if(p.ingreso&&(!g.li||p.ingreso>g.li)){g.li=p.ingreso;g.lb=num(p.costo);g.le=num(p.extra)}
+    g.c+=cost(p);g.cn++;
     if(p.estado==='disponible')g.stock++;
-    else if(p.estado==='vendido'&&p.venta&&p.venta.fecha&&pd(p.venta.fecha)>=cut){g.v++;g.u+=util(p);g.d+=days(p.ingreso,p.venta.fecha);g.sp+=num(p.venta.precio);
-      const co=nz(p.color);if(co){const c=co[0].toUpperCase()+co.slice(1).toLowerCase();g.cols[c]=(g.cols[c]||0)+1}const cp=nz(p.cap);if(cp)g.caps[cp]=(g.caps[cp]||0)+1}});
-  const R=Object.values(grp).map(g=>{const up=g.v?g.u/g.v:0,dp=g.v?g.d/g.v:0;const sug=Math.max(0,Math.round(g.v/90*42)-g.stock);return{...g,up,dp,lb:g.lb||g.c/g.cn,le:g.le||0,env:g.en?g.es/g.en:(g.le||0),cp:g.li?(g.lb+g.le):g.c/g.cn,sv:g.v?g.sp/g.v:0,score:g.v?g.v*up/Math.max(dp,7):0,sug}}).sort((a,b)=>b.v-a.v||b.score-a.score||b.stock-a.stock);
+    else if(p.estado==='vendido'&&p.venta&&p.venta.fecha&&pd(p.venta.fecha)>=cut){g.v++;g.u+=util(p);g.d+=days(p.ingreso,p.venta.fecha);if(!p.venta.cambio)(g.vs||(g.vs=[])).push([p.venta.fecha,num(p.venta.precio)]);
+      const co=nz(p.color),c=co?co[0].toUpperCase()+co.slice(1).toLowerCase():'Cualquier color';g.cols[c]=(g.cols[c]||0)+1;const cp=nz(p.cap);if(cp)g.caps[cp]=(g.caps[cp]||0)+1}});
+  const R=Object.values(grp).map(g=>{const up=g.v?g.u/g.v:0,dp=g.v?g.d/g.v:0;const sug=Math.max(0,Math.round(g.v/90*42)-g.stock);const vr=(g.vs||[]).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,6).map(x=>x[1]).sort((a,b)=>a-b),m=vr.length>>1;return{...g,up,dp,ult:LB[g.k],cp:g.c/g.cn,sv:vr.length?(vr.length%2?vr[m]:(vr[m-1]+vr[m])/2):0,score:g.v?g.v*up/Math.max(dp,7):0,sug}}).sort((a,b)=>b.v-a.v||b.score-a.score||b.stock-a.stock);
   const mg=Math.max(0,num($('#mgn').value));try{localStorage.setItem('csv_mgn_usd',String(mg))}catch(e){}
-  const maxP=r=>Math.max(0,Math.floor((r.sv-mg-r.env)/5)*5);
+  const maxP=r=>Math.max(0,Math.floor((r.sv-mg-env)/5)*5);
   const reparte=(cols,q)=>{const E=Object.entries(cols).sort((a,b)=>b[1]-a[1]);const tot=E.reduce((a,x)=>a+x[1],0);if(!tot)return'Cualquiera';
     const A=E.map(([c,n])=>{const x=n/tot*q;return[c,Math.floor(x),x-Math.floor(x)]});let f=q-A.reduce((a,x)=>a+x[1],0);
     A.slice().sort((a,b)=>b[2]-a[2]).forEach(x=>{if(f>0){x[1]++;f--}});return A.filter(x=>x[1]>0).map(x=>`${x[0]} ${x[1]}`).join(' · ')};
@@ -445,11 +451,11 @@ function rCompras(){
   for(const r of buy){const mx=maxP(r)||r.cp;let q=0;while(q<r.sug&&bud>=mx){q++;bud-=mx}if(q)plan.push([r,q])}
   const totQ=plan.reduce((a,x)=>a+x[1],0),totM=plan.reduce((a,[r,q])=>a+maxP(r)*q,0);
   $('#plan').innerHTML=!sold().length?'<div class="empty">Cuando registres ventas, aquí verás qué modelos comprar y cuántos.</div>':plan.length?
-  `<p style="font-size:17px;margin:4px 0 10px">Comprar <b>${totQ} equipos</b> · pagar como máximo <b class="rose">${esc($0(totM))}</b> en total</p>
-  <div class="scroll"><table class="stack buyt"><thead><tr><th>Modelo</th><th class="n">Cantidad</th><th>Colores</th><th class="n">Precio máximo c/u</th></tr></thead><tbody>
-  ${plan.map(([r,q])=>{const mx=maxP(r),cap=capDe(r);return`<tr><td><b>${esc(r.k)}</b>${cap?` <span class="note" style="display:inline">${esc(cap)}</span>`:''}</td><td class="n"><b style="font-size:18px">${q}</b></td><td>${esc(reparte(r.cols,q))}</td><td class="n"><b class="rose" style="font-size:18px">${esc($0(mx))}</b><br><small class="note">última vez: ${esc($0(r.lb))}</small></td></tr>`}).join('')}
+  `<p style="font-size:17px;margin:4px 0 10px">Comprar <b>${totQ} equipos</b> · pagar como máximo <b class="rose">${esc($0(totM))}</b> en total al proveedor${env?` · con ${esc($0(env))} de envío por equipo serían ${esc($0(totM+env*totQ))}`:''}</p>
+  <div class="scroll"><table class="stack buyt"><thead><tr><th>Modelo</th><th class="n">Cantidad</th><th>Colores</th><th class="n">Última compra</th><th class="n">Máximo c/u</th></tr></thead><tbody>
+  ${plan.map(([r,q])=>{const mx=maxP(r),cap=capDe(r),u=r.ult;return`<tr><td><b>${esc(r.k)}</b>${cap?` <span class="note" style="display:inline">${esc(cap)}</span>`:''}</td><td class="n"><b style="font-size:18px">${q}</b></td><td>${esc(reparte(r.cols,q))}</td><td class="n">${u?(u.e!=null?`${esc($0(u.tot-u.e))}<br><small class="note">+ ${esc($0(u.e))} envío = ${esc($0(u.tot))}</small>`:`${esc($0(u.tot))}<br><small class="note">envío sin separar</small>`)+`<br><small class="note">${esc(fd(u.f))}</small>`:'—'}</td><td class="n"><b class="rose" style="font-size:18px">${esc($0(mx))}</b><br><small class="note">vendes ${esc($0(r.sv))} − ${esc($0(mg))} − envío ${esc($0(env))}</small></td></tr>`}).join('')}
   </tbody></table></div>
-  <p class="note">Precio máximo = lo que pagas al proveedor por cada uno. Si te piden más, ya no te quedan los ${esc($0(mg))} de ganancia por equipo. Ya descuenta el envío/impuesto promedio de tus compras recientes. Los colores se reparten según los que más vendiste.</p>`
+  <p class="note">Precio máximo = lo que pagas al proveedor por cada uno, sin envío. Si te piden más, ya no te quedan los ${esc($0(mg))} de ganancia por equipo. «Vendes» es el precio típico de tus últimas 6 ventas (sin las que llevaron teléfono a cambio). El envío es el de tu última compra; si cambia (35, 40, 50…), escríbelo abajo. «Última compra» no cuenta teléfonos recibidos a cambio ni reingresados. Los colores se reparten según los que más vendiste.</p>`
   :'<div class="empty">Por ahora no hace falta comprar: tienes suficiente de los modelos que más se venden.</div>';
   const nh=R.filter(r=>HID.includes(r.k)).length;$('#showH').textContent=showH?'Esconder ocultos':`Mostrar ocultos (${nh})`;$('#showH').hidden=!nh&&!showH;const RV=R.filter(r=>showH||!HID.includes(r.k));
   $('#rk').innerHTML=RV.length?`<thead><tr><th>Modelo</th><th class="n">Vendidos 90d</th><th class="n">Utilidad prom.</th><th class="n">Días prom.</th><th class="n">En stock</th><th class="n">Sugerido</th><th>Señal</th><th></th></tr></thead><tbody>${RV.map(r=>{const s=!r.v?(r.stock?'Sin ventas recientes':'—'):r.up<=0?'Pierde dinero':r.dp>45?'Lento':r.sug>0?'Comprar':'Stock suficiente';return`<tr><td>${esc(r.k)}</td><td class="n">${r.v}</td><td class="n ${r.up<0?'neg':''}">${r.v?esc($$(r.up)):'—'}</td><td class="n">${r.v?Math.round(r.dp):'—'}</td><td class="n">${r.stock}</td><td class="n">${r.sug||''}</td><td>${esc(s)}</td><td><button class="s" data-hide="${esc(r.k)}">${HID.includes(r.k)?'Mostrar':'Ocultar'}</button></td></tr>`}).join('')}</tbody>`:'';
@@ -626,7 +632,7 @@ document.body.addEventListener('click',async e=>{const b=e.target.closest('butto
 
 ['rp','r1','r2'].forEach(i=>$('#'+i).addEventListener('change',()=>rResumen(today().slice(0,7))));
 ['#q','#fe'].forEach(s=>$(s).addEventListener('input',rInv));
-['vm','vd','vh','gm','gd','gh'].forEach(i=>$('#'+i).addEventListener('change',()=>{const k=i[0];const rg=$('#'+k+'m').value==='range';$('#'+k+'d').hidden=$('#'+k+'h').hidden=!rg;k==='v'?rVentas():rGastos()}));$('#fy').addEventListener('change',rFin);$('#bud').addEventListener('input',rCompras);try{const m=localStorage.getItem('csv_mgn_usd');if(m!=null)$('#mgn').value=m}catch(e){}$('#mgn').addEventListener('input',rCompras);
+['vm','vd','vh','gm','gd','gh'].forEach(i=>$('#'+i).addEventListener('change',()=>{const k=i[0];const rg=$('#'+k+'m').value==='range';$('#'+k+'d').hidden=$('#'+k+'h').hidden=!rg;k==='v'?rVentas():rGastos()}));$('#fy').addEventListener('change',rFin);$('#bud').addEventListener('input',rCompras);try{const m=localStorage.getItem('csv_mgn_usd');if(m!=null)$('#mgn').value=m}catch(e){}$('#mgn').addEventListener('input',rCompras);$('#envc').addEventListener('input',rCompras);
 
 /* ---------- CSV copy ---------- */
 const csv=rows=>rows.map(r=>r.map(v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\n');
