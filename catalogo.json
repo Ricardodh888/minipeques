@@ -445,7 +445,8 @@
    "edad": "4T",
    "orden_edad": 48,
    "genero": "Niña",
-   "fecha": "2026-10-23"
+   "fecha": "2026-10-23",
+   "estado": "apartada"
   },
   {
    "id": "b0989ae47704",
@@ -1869,7 +1870,8 @@
    "edad": "L 10/12",
    "orden_edad": 132,
    "genero": "Niño",
-   "fecha": "2026-10-27"
+   "fecha": "2026-10-27",
+   "estado": "apartada"
   },
   {
    "id": "6252abfcdebe",
@@ -1879,7 +1881,8 @@
    "edad": "L 10/12",
    "orden_edad": 132,
    "genero": "Niño",
-   "fecha": "2026-10-27"
+   "fecha": "2026-10-27",
+   "estado": "apartada"
   },
   {
    "id": "1b048f4e4c57",
@@ -1899,7 +1902,8 @@
    "edad": "XS 4/5",
    "orden_edad": 72,
    "genero": "Niño",
-   "fecha": "2026-10-27"
+   "fecha": "2026-10-27",
+   "estado": "apartada"
   },
   {
    "id": "de30b4fbf40c",
@@ -1929,7 +1933,8 @@
    "edad": "XL 14/16",
    "orden_edad": 168,
    "genero": "Niño",
-   "fecha": "2026-10-27"
+   "fecha": "2026-10-27",
+   "estado": "apartada"
   },
   {
    "id": "76b60ad1474c",
@@ -1989,7 +1994,8 @@
    "edad": "L 10/12",
    "orden_edad": 132,
    "genero": "Niño",
-   "fecha": "2026-10-27"
+   "fecha": "2026-10-27",
+   "estado": "apartada"
   },
   {
    "id": "6e221e3f1982",
@@ -2079,7 +2085,8 @@
    "edad": "XS 5/6",
    "orden_edad": 72,
    "genero": "Niño",
-   "fecha": "2026-10-27"
+   "fecha": "2026-10-27",
+   "estado": "apartada"
   },
   {
    "id": "d4b65132c8a1",
@@ -2849,7 +2856,8 @@
    "edad": "XL 14/16",
    "orden_edad": 168,
    "genero": "Niño",
-   "fecha": "2026-10-27"
+   "fecha": "2026-10-27",
+   "estado": "apartada"
   },
   {
    "id": "0045a0131ed7",
@@ -3149,7 +3157,8 @@
    "edad": "M 8/10",
    "orden_edad": 108,
    "genero": "Niño",
-   "fecha": "2026-10-27"
+   "fecha": "2026-10-27",
+   "estado": "apartada"
   },
   {
    "id": "4f7e2ee783d9",
@@ -3650,7 +3659,8 @@
    "edad": "L 12/14",
    "orden_edad": 144,
    "genero": "Niño",
-   "fecha": "2026-10-27"
+   "fecha": "2026-10-27",
+   "estado": "apartada"
   },
   {
    "id": "4dbd7eaa9af4",
