@@ -30,6 +30,7 @@ section{display:none}section.on{display:block}
 .k span{color:var(--mute);font-size:14px}
 .k strong{display:block;font:500 30px/1.15 "Inter Tight",sans-serif;margin-top:4px}
 .k small{color:var(--mute);font-size:13px}
+@media(max-width:600px){#inv{font-size:12.5px}#inv th,#inv td{padding-inline:4px}#inv td.n{white-space:normal}#inv td:last-child button{padding:6px 7px;font-size:12px;width:62px;margin:0 0 4px}#inv .det button{width:auto}#inv td .cm{padding-inline:0}}
 @media(max-width:600px){#ak{grid-template-columns:1fr 1fr;gap:8px}#ak .k{padding:12px}#ak .k strong{font-size:24px}}
 .rose{color:var(--rose)}.pos{color:var(--ok)}.neg{color:var(--bad)}
 .chart{background:var(--panel);border-radius:14px;padding:16px;margin-top:12px}
@@ -62,7 +63,7 @@ label{font-size:13px;color:var(--mute);display:block}
 button.cm{min-height:28px;padding:3px 6px;margin-inline-start:2px;background:none;font-weight:500;font-size:12px;color:var(--mute);text-align:start;white-space:normal;overflow-wrap:anywhere}button.cm.on{display:block;margin:2px 0 0;padding:3px 0;font-size:13px;color:#ffd08f}button.cm:not(.on){white-space:nowrap}@media(max-width:600px){.cml{display:none}}body.noph button.cm:not(.on){display:none}
 body.ro .adm{display:none!important}.dt{white-space:nowrap}
 .imei{display:flex;gap:6px}.imei input{flex:1}
-#login{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:9;padding:16px}#login[hidden]{display:none}body.noph #addP,body.noph [data-sell],body.noph [data-edit],body.noph [data-es],body.noph [data-undo],body.noph [data-cob],body.ro [data-cob],body.noph [data-plpay],body.ro [data-plpay],body.noph [data-pldel],body.ro [data-pldel]{display:none!important}
+#login{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:9;padding:16px}#login[hidden]{display:none}body.noph #addP,body.noph [data-sell],body.noph [data-edit],body.noph [data-dup],body.noph [data-es],body.noph [data-undo],body.noph [data-cob],body.ro [data-cob],body.noph [data-plpay],body.ro [data-plpay],body.noph [data-pldel],body.ro [data-pldel]{display:none!important}
 #msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--rose);color:#1a0f1f;padding:10px 16px;border-radius:10px;font-weight:600;display:none}
 .k .x{position:absolute;top:8px;right:8px;min-height:30px;padding:4px 8px;font-size:12px;background:transparent;color:var(--mute)}.k{position:relative}.wide{grid-column:1/-1}.det{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px 16px;font-size:14px}tr.detr td{background:var(--panel)}.stack tr.detr td{padding-inline-start:8px}.stack tr.detr td::before{display:none}
 .fin td:first-child{color:var(--mute)}.fin tr.t td{font-weight:600;color:var(--ink);border-top:2px solid var(--dusk)}
@@ -176,6 +177,7 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 
 <dialog id="dP"><form id="fP" method="dialog">
 <h2 style="margin-top:0" id="dPt">Teléfono</h2>
+<button type="button" class="s" id="dupU" style="margin:0 0 12px;text-align:start"></button><p class="note" id="dupN" style="margin:0 0 12px" hidden></p>
 <div class="grid">
 <label>N.º de ítem (sticker, automático)<input name="item" inputmode="numeric" required readonly></label>
 <label>Marca<input name="marca" required list="lm"></label>
@@ -193,7 +195,7 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 <label>Estado<select name="estado"><option value="disponible">Disponible</option><option value="apartado">Apartado</option><option value="vendido">Vendido</option><option value="cambio">En cambio / garantía</option></select></label>
 </div>
 <label style="margin-top:10px">Notas<textarea name="notas" rows="2"></textarea></label>
-<div class="acts"><button type="button" id="delP" class="s">Eliminar</button><button value="x" formnovalidate>Cancelar</button><button class="p" value="ok">Guardar</button></div>
+<div class="acts"><button type="button" id="delP" class="s">Eliminar</button><button value="x" formnovalidate>Cancelar</button><button value="otro" id="otroP">Guardar y agregar otro igual</button><button class="p" value="ok">Guardar</button></div>
 </form></dialog>
 
 <dialog id="dS"><form id="fS" method="dialog">
@@ -370,7 +372,7 @@ const monthStats=m=>{const acc=accV(d=>d.startsWith(m));const v=sold().filter(p=
 /* ---------- storage ---------- */
 async function save(col,obj){
   if(RO){toast('Solo consulta: no puedes modificar');return}
-  if(db){try{if(col==='phones'){const pub={id:obj.id},priv={id:obj.id};for(const k in obj){if(k==='id'||obj[k]===undefined)continue;(PUB.includes(k)?pub:priv)[k]=obj[k]}await db.doc('phones/'+obj.id).set(pub);await db.doc('fin/'+obj.id).set(priv)}else await db.doc(col+'/'+obj.id).set(obj);return}catch(e){toast('No se pudo guardar: '+e.message);return}}
+  if(db){try{if(col==='phones'){const pub={id:obj.id},priv={id:obj.id};for(const k in obj){if(k==='id'||obj[k]===undefined)continue;(PUB.includes(k)?pub:priv)[k]=obj[k]}await db.doc('phones/'+obj.id).set(pub);await db.doc('fin/'+obj.id).set(priv)}else await db.doc(col+'/'+obj.id).set(obj);return true}catch(e){toast('No se pudo guardar: '+e.message,7000);return false}}
   const arr=col==='phones'?P:col==='caja'?MV:G;const i=arr.findIndex(x=>x.id===obj.id);i<0?arr.push(obj):arr[i]=obj;render();
 }
 async function del(col,id){
@@ -441,8 +443,8 @@ function _rInv(){
   const c=L.reduce((a,p)=>a+cost(p),0),v=L.reduce((a,p)=>a+num(p.precio),0),Lp=L.filter(p=>num(p.precio)),cp=Lp.reduce((a,p)=>a+cost(p),0),vp=Lp.reduce((a,p)=>a+num(p.precio),0),ns=L.filter(p=>p.estado!=='vendido'&&!num(p.precio)).length;
   $('#invSum').textContent=RO?`${L.length} equipos · precio de venta ${$$(v)}`:`${L.length} equipos · costo ${$$(c)} · precio de venta ${$$(v)} · ganancia esperada ${$$(vp-cp)}${ns?` · ${ns} sin precio de venta`:''}`;
   const kv=(k,v)=>v===''||v==null?'':`<div><span class="note">${k}</span><br>${esc(v)}</div>`;
-  const det=p=>{const nv=p.estado==='vendido'&&!p.venta,g=p.estado==='vendido'?util(p):num(p.precio)-cost(p);return `<div class="det">${kv('Color',p.color)}${kv('Condición',p.cond)}${kv('Batería',p.bat?p.bat+'%':'')}${kv('IMEI',p.imei)}${kv('Ingreso',fd(p.ingreso))}${kv('Estado',p.estado==='cambio'?'en cambio / garantía':p.estado)}${RO?'':kv('Proveedor',p.prov)+kv('Precio proveedor',num(p.costo)?$$(num(p.costo)):'')+kv('Envío / impuesto',num(p.extra)?$$(num(p.extra)):'')+kv(p.estado==='vendido'?'Utilidad':'Ganancia esperada',nv||(!num(p.precio)&&p.estado!=='vendido')?'':$$(g))}${p.venta?kv('Vendido',fd(p.venta.fecha)+' · '+$$(num(p.venta.precio))+(p.venta.pago?' · '+pagoTxt(p):''))+kv('Comentario de pago',vnote(p)):''}${p.origen==='cambio'&&!RO?kv('Entró por cambio',`venta del ítem #${p.deItem||'?'} · valor reconocido ${$$(num(p.valorCambio))} · costo pendiente de recuperar ${$$(cost(p))}`):''}${RO?'':kv('Notas',p.notas)}</div>${RO?'':`<div style="margin-top:8px"><button class="s" data-edit="${esc(p.id)}">Editar</button></div>`}`};
-  $('#inv').innerHTML=L.length?`<thead><tr><th>Ítem</th><th>Teléfono</th><th>Color</th>${RO?'':'<th class="n">Costo</th>'}<th class="n">Precio</th><th></th></tr></thead><tbody>${L.map(p=>{const nv=p.estado==='vendido'&&!p.venta,sp=p.estado!=='vendido'&&!num(p.precio),op=OPEN.has(p.id);const pr=nv?'—':sp?'<span class="note">sin precio</span>':esc($0(p.estado==='vendido'?num(p.venta?.precio):num(p.precio)));return`<tr><td class="dt">${esc(p.id)}</td><td><b>${esc(name(p))}</b>${p.estado!=='disponible'?` <span class="tag ${esc(p.estado.slice(0,4))}">${esc(p.estado==='cambio'?'en cambio':p.estado)}</span>`:''}${RO||(p.estado==='vendido'&&!p.comentario)?'':`<button class="cm${p.comentario?' on':''}" data-cm="${esc(p.id)}" aria-label="${p.comentario?'Editar comentario':'Agregar comentario'} del ítem ${esc(p.id)}">${p.comentario?'💬 '+esc(p.comentario):'💬+<span class="cml"> comentario</span>'}</button>`}</td><td>${esc(p.color)||'<span class="note">—</span>'}</td>${RO?'':`<td class="n">${esc($0(cost(p)))}</td>`}<td class="n">${pr}</td><td class="n" style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">${!RO&&p.estado!=='vendido'?`<button class="s p" data-sell="${esc(p.id)}">Vender</button> `:''}<button class="s" data-tog="${esc(p.id)}">${op?'Ocultar':'Mostrar'}</button></td></tr>${op?`<tr class="detr"><td colspan="${RO?5:6}">${det(p)}</td></tr>`:''}`}).join('')}</tbody>`:'<tbody><tr><td class="empty">Sin resultados.</td></tr></tbody>';
+  const det=p=>{const nv=p.estado==='vendido'&&!p.venta,g=p.estado==='vendido'?util(p):num(p.precio)-cost(p);return `<div class="det">${kv('Color',p.color)}${kv('Condición',p.cond)}${kv('Batería',p.bat?p.bat+'%':'')}${kv('IMEI',p.imei)}${kv('Ingreso',fd(p.ingreso))}${kv('Estado',p.estado==='cambio'?'en cambio / garantía':p.estado)}${RO?'':kv('Proveedor',p.prov)+kv('Precio proveedor',num(p.costo)?$$(num(p.costo)):'')+kv('Envío / impuesto',num(p.extra)?$$(num(p.extra)):'')+kv(p.estado==='vendido'?'Utilidad':'Ganancia esperada',nv||(!num(p.precio)&&p.estado!=='vendido')?'':$$(g))}${p.venta?kv('Vendido',fd(p.venta.fecha)+' · '+$$(num(p.venta.precio))+(p.venta.pago?' · '+pagoTxt(p):''))+kv('Comentario de pago',vnote(p)):''}${p.origen==='cambio'&&!RO?kv('Entró por cambio',`venta del ítem #${p.deItem||'?'} · valor reconocido ${$$(num(p.valorCambio))} · costo pendiente de recuperar ${$$(cost(p))}`):''}${RO?'':kv('Notas',p.notas)}</div>${RO?'':`<div style="margin-top:8px"><button class="s" data-edit="${esc(p.id)}">Editar</button> <button class="s" data-dup="${esc(p.id)}">Duplicar</button></div>`}`};
+  $('#inv').innerHTML=L.length?`<thead><tr><th>Ítem</th><th>Teléfono</th><th>Color</th><th class="n">Bat<span class="cml">ería</span></th>${RO?'':'<th class="n">Costo</th>'}<th class="n">Precio</th><th></th></tr></thead><tbody>${L.map(p=>{const nv=p.estado==='vendido'&&!p.venta,sp=p.estado!=='vendido'&&!num(p.precio),op=OPEN.has(p.id);const pr=nv?'—':sp?'<span class="note">sin precio</span>':esc($0(p.estado==='vendido'?num(p.venta?.precio):num(p.precio)));return`<tr><td class="dt">${esc(p.id)}</td><td><b>${esc(name(p))}</b>${p.estado!=='disponible'?` <span class="tag ${esc(p.estado.slice(0,4))}">${esc(p.estado==='cambio'?'en cambio':p.estado)}</span>`:''}${RO||(p.estado==='vendido'&&!p.comentario)?'':`<button class="cm${p.comentario?' on':''}" data-cm="${esc(p.id)}" aria-label="${p.comentario?'Editar comentario':'Agregar comentario'} del ítem ${esc(p.id)}">${p.comentario?'💬 '+esc(p.comentario):'💬+<span class="cml"> comentario</span>'}</button>`}</td><td>${esc(p.color)||'<span class="note">—</span>'}</td><td class="n${num(p.bat)>0&&num(p.bat)<80?' neg':''}">${num(p.bat)>0&&num(p.bat)<=100?esc(num(p.bat))+'%':'<span class="note">—</span>'}</td>${RO?'':`<td class="n">${esc($0(cost(p)))}</td>`}<td class="n">${pr}</td><td class="n" style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">${!RO&&p.estado!=='vendido'?`<button class="s p" data-sell="${esc(p.id)}">Vender</button> `:''}<button class="s" data-tog="${esc(p.id)}">${op?'Ocultar':'Mostrar'}</button></td></tr>${op?`<tr class="detr"><td colspan="${RO?6:7}">${det(p)}</td></tr>`:''}`}).join('')}</tbody>`:'<tbody><tr><td class="empty">Sin resultados.</td></tr></tbody>';
 }
 
 const PER=k=>{const sel=$('#'+k+'m').value,cur=today().slice(0,7);if(sel==='all')return()=>true;if(sel==='year')return d=>d.startsWith(cur.slice(0,4));if(sel==='range'){const a=$('#'+k+'d').value,b=$('#'+k+'h').value,lo=a<b?a:b,hi=a<b?b:a;return d=>d.slice(0,7)>=lo&&d.slice(0,7)<=hi}return d=>d.startsWith(sel)};
@@ -592,18 +594,26 @@ $('#cs').onclick=async()=>{const v={inicial:num($('#ci').value),fecha:$('#cf').v
 /* ---------- forms ---------- */
 let editId=null,sellId=null,gId=null;
 const fP=$('#fP'),fS=$('#fS'),fG=$('#fG');
-const nextItem=()=>String(Math.max(0,...P.map(p=>parseInt(p.id)||0))+1);
-function openP(p){editId=p?.id||null;$('#dPt').textContent=p?'Editar teléfono':'Agregar teléfono';fP.reset();
+let maxNew=0;const nextItem=()=>String(Math.max(0,maxNew,...P.map(p=>parseInt(p.id)||0))+1);
+// Duplicar: copia todo menos IMEI, batería, notas y estado, que son de cada teléfono.
+const DUPK=['marca','modelo','cap','color','cond','prov','costo','extra','precio'];
+function dupP(src,fecha){openP();DUPK.forEach(k=>fP[k].value=src[k]??(k==='extra'?0:''));if(!num(src.precio))fP.precio.value='';fP.ingreso.value=fecha||today();$('#dupU').hidden=true;$('#dupN').hidden=false;$('#dupN').textContent=`Copiado de ${src.id?'#'+src.id+' · ':''}${name(src)}. Pon el IMEI y la batería de este.`;fP.bat.focus()}
+$('#dupU').onclick=()=>{const u=P.find(x=>x.id===$('#dupU').dataset.id);if(u){$('#dP').close('x');dupP(u)}};
+// Avisa si el IMEI ya está en otro teléfono sin vender (fácil que pase al duplicar).
+const chkImei=()=>{const v=fP.imei.value.trim(),x=v&&P.find(q=>q.id!==editId&&q.estado!=='vendido'&&String(q.imei||'').trim()===v);fP.imei.setCustomValidity(x?`Ese IMEI ya está en el ítem ${x.id} (${name(x)})`:'')};fP.imei.addEventListener('input',chkImei);
+function openP(p){editId=p?.id||null;fP.imei.setCustomValidity('');const ul=p?null:P.filter(x=>x.origen!=='cambio'&&parseInt(x.id)).sort((a,b)=>parseInt(b.id)-parseInt(a.id))[0];$('#dupU').hidden=!ul;$('#dupN').hidden=true;if(ul){$('#dupU').dataset.id=ul.id;$('#dupU').textContent=`Copiar el anterior: #${ul.id} · ${name(ul)}${ul.color?' · '+ul.color:''}`}$('#otroP').style.display=p?'none':'';$('#dPt').textContent=p?'Editar teléfono':'Agregar teléfono';fP.reset();
   const d=p?{...p,item:p.id}:{ingreso:today(),estado:'disponible',extra:0,cond:'Seminuevo A',item:nextItem()};fP.item.readOnly=true;for(const el of fP.elements)if(el.name&&d[el.name]!=null)el.value=d[el.name];
   $('#delP').style.display=p?'':'none';$('#dP').showModal()}
 $('#addP').onclick=()=>openP();
-$('#dP').addEventListener('close',async()=>{if($('#dP').returnValue!=='ok')return;const f=Object.fromEntries(new FormData(fP));const old=P.find(x=>x.id===editId);
+$('#dP').addEventListener('close',async()=>{const rv=$('#dP').returnValue;if(rv!=='ok'&&rv!=='otro')return;const f=Object.fromEntries(new FormData(fP));const old=P.find(x=>x.id===editId);
   const nid=editId||nextItem();// el n.º de ítem nuevo siempre es el siguiente al más alto: no se puede repetir
   if(!editId&&String(f.item||'').trim()!==nid)toast('Se guardó como ítem '+nid+' (el siguiente libre)');delete f.item;
   const o={...(old||{}),...f,id:nid,costo:num(f.costo),extra:num(f.extra),precio:num(f.precio)};
   if(o.estado!=='vendido')delete o.venta;
   if(o.estado==='vendido'&&!o.venta)o.venta={fecha:today(),precio:o.precio,cliente:'',pago:'Efectivo',com:0};
-  await save('phones',o);toast('Guardado')});
+  if(!editId)maxNew=Math.max(maxNew,parseInt(nid)||0);toast('Guardando…',20000);
+  if(!await save('phones',o)){if(!$('#dP').open)$('#dP').showModal();return}// si falla, el formulario vuelve con lo escrito
+  toast(old?'Guardado':'Guardado como ítem '+nid);if(rv==='otro')dupP(o,o.ingreso)});
 $('#delP').onclick=async()=>{if(!editId)return;if($('#delP').dataset.c!=='1'){$('#delP').dataset.c='1';$('#delP').textContent='¿Seguro? Toca otra vez';return}$('#delP').dataset.c='';$('#delP').textContent='Eliminar';$('#dP').close();await del('phones',editId);toast('Eliminado')};
 
 function openS(p){if(p&&p.venta&&(p.venta.cambio||p.venta.plazo)){toast('Esta venta tiene teléfono a cambio o plazos: para cambiarla, anúlala y regístrala de nuevo');return}sellId=p.id;fS.reset();$('#tBox').hidden=$('#pBox').hidden=true;fS.titem.value=nextItem();fS.primera.value=addM(today(),1);fS.fecha.value=today();fS.precio.value=num(p.precio)||'';if(p.venta){fS.fecha.value=p.venta.fecha;fS.precio.value=p.venta.precio;fS.cliente.value=p.venta.cliente||'';fS.pago.value=p.venta.pago||'Efectivo';fS.com.value=p.venta.com||0;fS.nota.value=vnote(p);fS.cobrado.checked=p.venta.cobro!=='pendiente';fS.efectivo.value=p.venta.efectivo??'';fS.transf.value=p.venta.transf??''}upSplit();$('#sInfo').textContent=`${name(p)} · ${[p.color,p.cond].filter(Boolean).join(' · ')} · costo ${$$(cost(p))}`;upS();$('#dS').showModal()}
@@ -695,6 +705,7 @@ document.body.addEventListener('click',async e=>{const b=e.target.closest('butto
   if(b.id==='showFI'){showFI=!showFI;rFin()}
   if(b.id==='showH'){showH=!showH;rCompras()}
   if(b.dataset.es)openS(P.find(p=>p.id===b.dataset.es));
+  if(b.dataset.dup){const x=P.find(p=>p.id===b.dataset.dup);if(x)dupP(x)}
   if(b.dataset.edit)openP(P.find(p=>p.id===b.dataset.edit));
   if(b.dataset.as)openAM(AC.find(a=>a.id===b.dataset.as),false);if(b.dataset.ae)openAM(AC.find(a=>a.id===b.dataset.ae),true);if(b.dataset.av)openA(AC.find(a=>a.id===b.dataset.av));
   if(b.dataset.eg)openG(G.find(g=>g.id===b.dataset.eg));
