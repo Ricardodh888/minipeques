@@ -30,6 +30,7 @@ section{display:none}section.on{display:block}
 .k span{color:var(--mute);font-size:14px}
 .k strong{display:block;font:500 30px/1.15 "Inter Tight",sans-serif;margin-top:4px}
 .k small{color:var(--mute);font-size:13px}
+@media(max-width:600px){#ak{grid-template-columns:1fr 1fr;gap:8px}#ak .k{padding:12px}#ak .k strong{font-size:24px}}
 .rose{color:var(--rose)}.pos{color:var(--ok)}.neg{color:var(--bad)}
 .chart{background:var(--panel);border-radius:14px;padding:16px;margin-top:12px}
 .row{display:grid;grid-template-columns:5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;margin:8px 0;font-size:14px}
@@ -42,6 +43,7 @@ input,select,textarea{font:16px Inter,sans-serif;background:#120a16;color:var(--
 .tools input,.tools select{width:auto;flex:1 1 180px}
 button{font:600 15px Inter,sans-serif;border:0;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;background:var(--line);color:var(--ink)}
 button.p{background:var(--rose);color:#1a0f1f}
+button:disabled{opacity:.4;cursor:default}
 button.s{min-height:36px;padding:6px 10px;font-size:13px}
 :focus-visible{outline:2px solid var(--rose);outline-offset:2px}
 table{width:100%;border-collapse:collapse;font-size:14px}
@@ -80,6 +82,7 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 <a href="#inventario" data-v="inventario">Inventario</a>
 <a class="adm" href="#ventas" data-v="ventas">Ventas</a>
 <a class="adm" href="#plazos" data-v="plazos">Plazos</a>
+<a class="adm" href="#accesorios" data-v="accesorios">Accesorios</a>
 <a class="adm" href="#gastos" data-v="gastos">Gastos</a>
 <a class="adm" href="#compras" data-v="compras">Qué comprar</a>
 <a class="adm" href="#finanzas" data-v="finanzas">Finanzas</a>
@@ -124,6 +127,12 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 <div class="scroll"><table class="stack" id="plt"></table></div>
 </section>
 
+<section id="v-accesorios">
+<div class="kpis" id="ak"></div>
+<div class="tools" style="margin-top:12px"><input id="aq" type="search" placeholder="Buscar accesorio…" aria-label="Buscar accesorio"><button class="p" id="addA">+ Agregar accesorio</button><button id="csvA">Copiar CSV</button></div>
+<div class="scroll"><table class="stack" id="at"></table></div>
+<p class="note">Las compras nuevas se anotan solas en Gastos (categoría Accesorios), y las ventas suman a la utilidad neta y a la Caja. Por eso el valor de los accesorios no se suma al «Inventario al costo» de los teléfonos: contaría el mismo dinero dos veces.</p>
+</section>
 <section id="v-gastos">
 <div class="tools"><select id="gm"></select><select id="gd"></select><select id="gh"></select><button class="p" id="addG">+ Anotar gasto</button><button id="csvG">Copiar CSV</button></div>
 <div id="gcat"></div>
@@ -250,6 +259,36 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 <div class="acts"><button value="x" formnovalidate>Cancelar</button><button class="p" value="ok">Confirmar pago</button></div>
 </form></dialog>
 
+<dialog id="dA"><form id="fA" method="dialog">
+<h2 style="margin-top:0" id="dAt">Agregar accesorio</h2>
+<div class="grid">
+<label>Accesorio<input name="nombre" required maxlength="60" list="lacc" autocomplete="off" placeholder="Ej.: Cargador tipo C"></label><datalist id="lacc"><option value="Cargador tipo C"><option value="Cargador iPhone"><option value="Cubo cargador"><option value="Cable"><option value="Protector de pantalla"><option value="Estuche"><option value="Audífonos"><option value="Micrófono"></datalist>
+<label>Precio de venta c/u US$<input name="precio" type="number" step="0.01" min="0"></label>
+<label>Avisar cuando queden<input name="minimo" type="number" step="1" min="0" placeholder="Ej.: 5"></label>
+</div>
+<div class="grid" id="aNew" style="margin-top:10px">
+<label>¿Cuántos hay?<input name="cant" type="number" step="1" min="1" required></label>
+<label>¿Cuánto pagaste por todos? US$<input name="total" type="number" step="0.01" min="0" required></label>
+<label>Fecha<input name="fecha" type="date" required></label>
+<label>¿Ya está en Gastos?<select name="tipo" required><option value="">Elige…</option><option value="inicial">Sí, o ya los tenía</option><option value="compra">No, es compra nueva</option></select></label>
+</div>
+<div id="aHist"></div>
+<div class="acts"><button type="button" id="delA" class="s">Eliminar</button><button value="x" formnovalidate>Cancelar</button><button class="p" value="ok">Guardar</button></div>
+</form></dialog>
+<dialog id="dAM"><form id="fAM" method="dialog">
+<h2 style="margin:0 0 4px" id="amT"></h2><p class="note" id="amI" style="margin:0 0 10px"></p>
+<div class="grid">
+<label>Qué pasó<select name="tipo"></select></label>
+<label>Cantidad<input name="cant" type="number" step="1" min="1" required></label>
+<label id="amP">Precio c/u US$<input name="precio" type="number" step="0.01" min="0"></label>
+<label id="amTo">Pagaste por todos US$<input name="total" type="number" step="0.01" min="0"></label>
+<label>Fecha<input name="fecha" type="date" required></label>
+<label id="amF">Forma de pago<select name="pago"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option></select></label>
+<label>Nota<input name="nota" maxlength="120"></label>
+</div>
+<p id="amR" style="margin:12px 0 0"></p>
+<div class="acts"><button value="x" formnovalidate>Cancelar</button><button class="p" value="ok">Guardar</button></div>
+</form></dialog>
 <dialog id="dG"><form id="fG" method="dialog">
 <h2 style="margin-top:0">Gasto</h2>
 <div class="grid">
@@ -302,7 +341,7 @@ const mlab=m=>{const[y,mo]=m.split('-');return MES[mo-1]+' '+y};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const toast=t=>{const m=$('#msg');m.textContent=t;m.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display='none',2200)};
 
-let OPEN=new Set(),VOPEN=new Set(),CJ={inicial:0,fecha:''},MV=[],FH=[],showFI=false,HC=[],HID=[],showH=false,P=[],G=[],PH=[],FI={},db=null,RO=false,loaded={p:false,g:false};
+let OPEN=new Set(),VOPEN=new Set(),CJ={inicial:0,fecha:''},MV=[],FH=[],showFI=false,HC=[],HID=[],showH=false,P=[],G=[],GR=[],AC=[],AM=[],PH=[],FI={},db=null,RO=false,loaded={p:false,g:false};
 const PUB=['marca','modelo','cap','color','cond','bat','imei','precio','estado','ingreso'];
 const pagoTxt=p=>{const v=p.venta||{};return v.pago==='Efectivo + transferencia'&&(num(v.efectivo)||num(v.transf))?`Efectivo ${$$(num(v.efectivo))} + transferencia ${$$(num(v.transf))}`:(v.pago||'')};
 const fd=s=>{if(!s)return'';const[y,m,d]=s.split('-');return d+'/'+m+'/'+y.slice(2)};
@@ -320,8 +359,13 @@ const plz=p=>{const z=p.venta?.plazo;if(!z)return null;const pag=(z.pagos||[]).r
   let acc=0,deb=0,prox=null;due.forEach(d=>{acc+=d.m;if(d.f<=t)deb=acc;if(!prox&&acc>pag+0.009)prox={f:d.f,m:Math.round((acc-pag)*100)/100}});
   const atr=Math.max(0,Math.round((Math.min(deb,sal0)-pag)*100)/100);const dAtr=atr>0&&prox?days(prox.f,t):0;
   return{pag,saldo,sal0,atr,dAtr,prox:saldo>0?prox:null,due,fin:saldo<=0.009}};
-const months=()=>{const s=new Set([today().slice(0,7)]);sold().forEach(p=>s.add(p.venta.fecha.slice(0,7)));G.forEach(g=>s.add(g.fecha.slice(0,7)));P.forEach(p=>p.ingreso&&s.add(p.ingreso.slice(0,7)));return[...s].sort().reverse()};
-const monthStats=m=>{const v=sold().filter(p=>p.venta.fecha.startsWith(m));const ventas=v.reduce((a,p)=>a+num(p.venta.precio),0);const com=v.reduce((a,p)=>a+num(p.venta.com),0);const cv=v.reduce((a,p)=>a+cost(p),0);const gs=G.filter(g=>g.fecha.startsWith(m)).reduce((a,g)=>a+num(g.monto),0);const compras=P.filter(p=>(p.ingreso||'').startsWith(m)).reduce((a,p)=>a+cost(p),0);return{n:v.length,ventas,com,cv,bruta:ventas-com-cv,gs,neta:ventas-com-cv-gs,compras}};
+const months=()=>{const s=new Set([today().slice(0,7)]);sold().forEach(p=>s.add(p.venta.fecha.slice(0,7)));G.forEach(g=>s.add(g.fecha.slice(0,7)));AM.forEach(x=>x.tipo==='venta'&&s.add(x.fecha.slice(0,7)));P.forEach(p=>p.ingreso&&s.add(p.ingreso.slice(0,7)));return[...s].sort().reverse()};
+// Accesorios: las compras entran como gasto (virtual, sale de AccMov) y las ventas suman directo a la utilidad neta; así no se cuenta dos veces.
+const accV=f=>AM.reduce((a,x)=>a+(x.tipo==='venta'&&f(x.fecha)?num(x.total):0),0);
+const accNom=id=>AC.find(a=>a.id===id)?.nombre||'Accesorio';
+const mixG=()=>{G=[...GR,...AM.filter(x=>x.tipo==='compra'&&num(x.total)).map(x=>({id:'acc-'+x.id,fecha:x.fecha,cat:'Accesorios',monto:num(x.total),desc:`${num(x.cant)} × ${accNom(x.acc)}`,acc:1}))]};
+const accSt=id=>{let hay=0,ec=0,et=0,v=0,vt=0;AM.forEach(x=>{if(x.acc!==id)return;const c=num(x.cant);if(x.tipo==='compra'||x.tipo==='inicial'){hay+=c;ec+=c;et+=num(x.total)}else{hay-=c;if(x.tipo==='venta'){v+=c;vt+=num(x.total)}}});return{hay,cu:ec?et/ec:0,v,vt}};
+const monthStats=m=>{const acc=accV(d=>d.startsWith(m));const v=sold().filter(p=>p.venta.fecha.startsWith(m));const ventas=v.reduce((a,p)=>a+num(p.venta.precio),0);const com=v.reduce((a,p)=>a+num(p.venta.com),0);const cv=v.reduce((a,p)=>a+cost(p),0);const gs=G.filter(g=>g.fecha.startsWith(m)).reduce((a,g)=>a+num(g.monto),0);const compras=P.filter(p=>(p.ingreso||'').startsWith(m)).reduce((a,p)=>a+cost(p),0);return{n:v.length,ventas,com,cv,bruta:ventas-com-cv,gs,acc,neta:ventas-com-cv-gs+acc,compras}};
 
 /* ---------- storage ---------- */
 async function save(col,obj){
@@ -340,7 +384,7 @@ const snapRows=s=>s.docs.map(d=>({...d.data(),id:d.id}));
 // PIN para la pestaña Inventario: se pide una vez por sesión del navegador (se guarda solo su huella, no el PIN).
 const PIN_H='5b65d52054db2ba01ca85e4b1c62c7a2ac262dd22fc3016d9b1b359ae44a4e51';let pinOK=false;try{pinOK=sessionStorage.getItem('celsv_inv')==='1'}catch(e){}
 async function pinHash(x){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('celsv-inv|'+x));return[...new Uint8Array(b)].map(n=>n.toString(16).padStart(2,'0')).join('')}
-function route(){const v=(location.hash||'#resumen').slice(1);const ok=RO?'inventario':['resumen','inventario','ventas','plazos','gastos','compras','finanzas','caja'].includes(v)?v:'resumen';if(RO&&$('#dPin').open){$('#dPin').returnValue='ro';$('#dPin').close()}// el usuario de solo consulta no usa PIN
+function route(){const v=(location.hash||'#resumen').slice(1);const ok=RO?'inventario':['resumen','inventario','ventas','plazos','accesorios','gastos','compras','finanzas','caja'].includes(v)?v:'resumen';if(RO&&$('#dPin').open){$('#dPin').returnValue='ro';$('#dPin').close()}// el usuario de solo consulta no usa PIN
   if(ok==='inventario'&&!pinOK&&!RO){document.querySelectorAll('section').forEach(s=>s.classList.remove('on'));const d=$('#dPin');if(!d.open){$('#fPin').reset();$('#pinErr').textContent='';d.showModal()}return}document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok))}
 addEventListener('hashchange',route);
 $('#dPin').addEventListener('close',async()=>{const d=$('#dPin');if(d.returnValue==='ro')return;if(d.returnValue!=='ok'){if(!pinOK&&!RO)location.hash='#resumen';else if(!pinOK)route();return}
@@ -355,7 +399,7 @@ function render(){
   const ys=[...new Set(ms.map(x=>x.slice(0,4)))];fillSel($('#fy'),ys.map(y=>[y,'Año '+y]),1);
   $('#lm').innerHTML=[...new Set(P.map(p=>p.marca).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
   $('#lp').innerHTML=[...new Set(P.map(p=>p.prov).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
-  rResumen(m);rInv();rVentas();rPlazos();rGastos();rCompras();rFin();rCaja();
+  rResumen(m);rInv();rVentas();rPlazos();rAcc();rGastos();rCompras();rFin();rCaja();
 }
 
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -366,7 +410,7 @@ function rng(){const v=$('#rp').value,t=today(),d=pd(t),Y=d.getFullYear(),M=d.ge
   if(v==='all')return['0000-01-01','9999-12-31','todo el historial'];
   if(v==='custom'){let a=$('#r1').value||ymd(new Date(Y,M,1)),b=$('#r2').value||t;if(a>b)[a,b]=[b,a];return[a,b,fd(a)+' al '+fd(b)]}
   return[ymd(new Date(Y,M,1)),t,MESL[M]]}
-const rStats=(a,b)=>{const v=sold().filter(p=>p.venta.fecha>=a&&p.venta.fecha<=b);const ventas=v.reduce((x,p)=>x+num(p.venta.precio),0),com=v.reduce((x,p)=>x+num(p.venta.com),0),cv=v.reduce((x,p)=>x+cost(p),0),gs=G.filter(g=>g.fecha>=a&&g.fecha<=b).reduce((x,g)=>x+num(g.monto),0);return{n:v.length,ventas,bruta:ventas-com-cv,gs,neta:ventas-com-cv-gs}};
+const rStats=(a,b)=>{const acc=accV(d=>d>=a&&d<=b);const v=sold().filter(p=>p.venta.fecha>=a&&p.venta.fecha<=b);const ventas=v.reduce((x,p)=>x+num(p.venta.precio),0),com=v.reduce((x,p)=>x+num(p.venta.com),0),cv=v.reduce((x,p)=>x+cost(p),0),gs=G.filter(g=>g.fecha>=a&&g.fecha<=b).reduce((x,g)=>x+num(g.monto),0);return{n:v.length,ventas,bruta:ventas-com-cv,gs,acc,neta:ventas-com-cv-gs+acc}};
 function rResumen(m){if(RO)return;
   const cu=$('#rp').value==='custom';$('#r1').hidden=$('#r2').hidden=!cu;const[ra,rb,rl]=rng();
   const st=rStats(ra,rb);const stock=P.filter(p=>p.estado!=='vendido');
@@ -375,7 +419,7 @@ function rResumen(m){if(RO)return;
   $('#kpis').innerHTML=[
     ['Equipos en stock',stock.length,`${stock.filter(p=>p.estado==='apartado').length} apartados · ${stock.filter(p=>p.estado==='cambio').length} en cambio/garantía`],
     ['Inventario al costo',$0(val),pv?`Vale ${$0(pv)} a precio de venta`:''],
-    [`Ventas · ${rl}`,$0(st.ventas),`${st.n} equipos · utilidad bruta ${$0(st.bruta)}`],
+    [`Ventas · ${rl}`,$0(st.ventas),`${st.n} equipos · utilidad bruta ${$0(st.bruta)}${st.acc?` · aparte ${$0(st.acc)} en accesorios`:''}`],
     [`Gastos · ${rl}`,$0(st.gs),st.ventas?`Margen neto ${Math.round(st.neta/st.ventas*100)}%`:'']
   ].map(k=>`<div class="k"><span>${k[0]}</span><strong>${esc(k[1])}</strong><small>${esc(k[2])}</small></div>`).join('');
   const last=[];const d=new Date();for(let i=5;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);last.push(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'))}
@@ -416,12 +460,19 @@ function rVentas(){
   $('#vt').innerHTML=L.length?`<thead><tr><th>Fecha</th><th>Ítem</th><th>Teléfono</th><th class="n">Vendido a</th><th class="n">Utilidad</th><th></th></tr></thead><tbody>${L.map(p=>{const op=VOPEN.has(p.id);return`<tr><td class="dt">${esc(fd(p.venta.fecha))}</td><td>${esc(p.id)}</td><td><b>${esc(name(p))}</b>${p.venta.cobro==='pendiente'?' <span class="tag pend">Por cobrar</span>':''}${p.venta.plazo?` <span class="tag plz">${plz(p).fin?'plazos pagados':'a plazos'}</span>`:''}${p.venta.cambio?' <span class="tag cmb">con cambio</span>':''}</td><td class="n">${esc($$(num(p.venta.precio)))}</td><td class="n ${util(p)<0?'neg':'pos'}">${esc($$(util(p)))}</td><td class="n"><button class="s" data-vtog="${esc(p.id)}" aria-expanded="${op}">${op?'Ocultar':'Ver más'}</button></td></tr>${op?`<tr class="detr"><td colspan="6" data-l=""><div class="det"><div><span class="note">Cliente</span><br>${esc(p.venta.cliente)||'—'}</div><div><span class="note">Pago</span><br>${esc(pagoTxt(p))||'—'}</div><div><span class="note">Costo</span><br>${esc($$(cost(p)+num(p.venta.com)))}</div><div><span class="note">Días en venderse</span><br>${days(p.ingreso,p.venta.fecha)}</div><div style="grid-column:1/-1"><span class="note">Comentario</span><br>${esc(vnote(p))||'—'}</div>${p.venta.cambio?`<div style="grid-column:1/-1"><span class="note">Teléfono recibido a cambio</span><br>Ítem #${esc(p.venta.cambio.item)} · ${esc(p.venta.cambio.desc||'')} · valor reconocido ${esc($$(num(p.venta.cambio.valor)))} · pagó en dinero ${esc($$(num(p.venta.dinero)))}</div>`:''}${p.venta.plazo?(()=>{const z=plz(p);return`<div style="grid-column:1/-1"><span class="note">A plazos</span><br>Prima ${esc($$(num(p.venta.plazo.prima)))} · ${esc(p.venta.plazo.n)} cuotas de ${esc($$(num(p.venta.plazo.cuota)))} · pagado ${esc($$(z.pag))} · saldo <b>${esc($$(z.saldo))}</b></div>`})():''}${p.venta.cobro==='si'&&p.venta.cobro_fecha?`<div style="grid-column:1/-1"><span class="note">Pago recibido</span><br>${esc(fd(p.venta.cobro_fecha))} · ${esc($$(num(p.venta.cobro_monto)))}${p.venta.cobro_ref?' · '+esc(p.venta.cobro_ref):''}</div>`:''}<div style="grid-column:1/-1">${p.venta.cobro==='pendiente'?`<button class="s p" data-cob="${esc(p.id)}">Recibí el pago</button> `:''}<button class="s" data-es="${esc(p.id)}">Editar</button> <button class="s" data-undo="${esc(p.id)}">Anular</button></div></div></td></tr>`:''}`}).join('')}</tbody>`:'<tbody><tr><td class="empty">No hay ventas en este período. Registra una desde Inventario → Vender.</td></tr></tbody>';
 }
 
+function rAcc(){if(RO)return;const m=today().slice(0,7),q=$('#aq').value.trim().toLowerCase();
+  const L=AC.map(a=>({...a,...accSt(a.id)})).sort((a,b)=>String(a.nombre).localeCompare(b.nombre,'es'));const low=a=>num(a.minimo)>0&&a.hay<=num(a.minimo);
+  const vm=AM.filter(x=>x.tipo==='venta'&&x.fecha.startsWith(m)),lw=L.filter(low);
+  $('#ak').innerHTML=[['Accesorios en stock',L.reduce((a,x)=>a+x.hay,0),`${L.length} tipo${L.length===1?'':'s'}`],['Valor al costo',$$(L.reduce((a,x)=>a+Math.max(0,x.hay)*x.cu,0)),'ya está contado en Gastos'],['Vendido este mes',$$(vm.reduce((a,x)=>a+num(x.total),0)),`${vm.reduce((a,x)=>a+num(x.cant),0)} unidades`],['Por acabarse',lw.length,lw.map(a=>a.nombre).join(', ')||'nada por ahora']].map((k,i)=>`<div class="k"><span>${k[0]}</span><strong class="${i===3&&lw.length?'neg':''}">${esc(k[1])}</strong><small>${esc(k[2])}</small></div>`).join('');
+  const V=L.filter(a=>!q||String(a.nombre).toLowerCase().includes(q));
+  $('#at').innerHTML=V.length?`<thead><tr><th>Accesorio</th><th class="n">Hay</th><th class="n">Costo c/u</th><th class="n">Precio c/u</th><th class="n">Vendidos</th><th></th></tr></thead><tbody>${V.map(a=>`<tr><td><b>${esc(a.nombre)}</b>${low(a)?` <span class="tag camb">${a.hay>0?'quedan pocos':'se acabó'}</span>`:''}</td><td class="n"><b>${esc(a.hay)}</b></td><td class="n">${a.cu?esc($$(a.cu)):'—'}</td><td class="n">${num(a.precio)?esc($$(num(a.precio))):'<span class="note">sin precio</span>'}</td><td class="n">${a.v}${a.vt?`<br><small class="note">${esc($$(a.vt))}</small>`:''}</td><td class="n"><button class="s p" data-as="${esc(a.id)}"${a.hay>0?'':' disabled'}>Vender</button> <button class="s" data-ae="${esc(a.id)}">+ Entró</button> <button class="s" data-av="${esc(a.id)}">Ver</button></td></tr>`).join('')}</tbody>`:`<tbody><tr><td class="empty">${q?'No hay accesorios con ese nombre.':'Agrega tu primer accesorio, por ejemplo tus cargadores.'}</td></tr></tbody>`}
+
 function rGastos(){
   const f=PER('g');let L=G.filter(g=>f(g.fecha)).sort((a,b)=>b.fecha.localeCompare(a.fecha));
   const t=L.reduce((a,g)=>a+num(g.monto),0);const by={};L.forEach(g=>by[g.cat]=(by[g.cat]||0)+num(g.monto));
   const cats=Object.entries(by).sort((a,b)=>b[1]-a[1]);
   $('#gcat').innerHTML=cats.length?`<div class="chart"><div class="legend">Total ${esc($$(t))}</div>${cats.map(([c,v])=>`<div class="row" style="grid-template-columns:minmax(0,11em) minmax(0,1fr) 6em"><span>${esc(c)}</span><div class="bars"><div class="b2" style="width:${v/cats[0][1]*100}%"></div></div><span class="n" style="text-align:right">${esc($$(v))}</span></div>`).join('')}</div>`:'';
-  $('#gt').innerHTML=L.length?`<thead><tr><th>Fecha</th><th>Categoría</th><th>Descripción</th><th class="n">Monto</th><th></th></tr></thead><tbody>${L.map(g=>`<tr><td class="dt">${esc(fd(g.fecha))}</td><td>${esc(g.cat)}</td><td>${esc(g.desc)}</td><td class="n">${esc($$(num(g.monto)))}</td><td><button class="s" data-eg="${esc(g.id)}">Editar</button></td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="empty">Sin gastos en este período.</td></tr></tbody>';
+  $('#gt').innerHTML=L.length?`<thead><tr><th>Fecha</th><th>Categoría</th><th>Descripción</th><th class="n">Monto</th><th></th></tr></thead><tbody>${L.map(g=>`<tr><td class="dt">${esc(fd(g.fecha))}</td><td>${esc(g.cat)}</td><td>${esc(g.desc)}</td><td class="n">${esc($$(num(g.monto)))}</td><td>${g.acc?'<a class="note" href="#accesorios">En Accesorios</a>':`<button class="s" data-eg="${esc(g.id)}">Editar</button>`}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="empty">Sin gastos en este período.</td></tr></tbody>';
 }
 
 function rCompras(){
@@ -464,22 +515,22 @@ function rCompras(){
 function rFin(){
   const y=$('#fy').value||today().slice(0,4);const ms=[];for(let i=1;i<=12;i++)ms.push(y+'-'+String(i).padStart(2,'0'));
   const S=ms.map(monthStats);const tot=k=>S.reduce((a,s)=>a+s[k],0);
-  const rows=[['Equipos vendidos','n',0],['Ventas','ventas',1],['(-) Comisiones/descuentos','com',1],['(-) Costo de lo vendido','cv',1],['Utilidad bruta','bruta',1,1],['(-) Gastos operativos','gs',1],['Utilidad neta','neta',1,1],['Compras de inventario','compras',1]];
+  const rows=[['Equipos vendidos','n',0],['Ventas','ventas',1],['(-) Comisiones/descuentos','com',1],['(-) Costo de lo vendido','cv',1],['Utilidad bruta','bruta',1,1],['(+) Venta de accesorios','acc',1],['(-) Gastos operativos','gs',1],['Utilidad neta','neta',1,1],['Compras de inventario','compras',1]];
   $('#ft').innerHTML=`<thead><tr><th></th>${ms.map(m=>`<th class="n">${esc(mlab(m).slice(0,3))}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>${rows.map(([l,k,mon,t])=>`<tr class="${t?'t':''}"><td>${l}</td>${S.map(s=>`<td class="n ${k==='neta'&&s[k]<0?'neg':''}">${s[k]?esc(mon?$0(s[k]):s[k]):'·'}</td>`).join('')}<td class="n">${esc(mon?$0(tot(k)):tot(k))}</td></tr>`).join('')}</tbody>`;
   const stock=P.filter(p=>p.estado!=='vendido');const inv=stock.reduce((a,p)=>a+cost(p),0);
   const allS=sold();const uB=allS.reduce((a,p)=>a+util(p),0),gT=G.reduce((a,g)=>a+num(g.monto),0);
-  const comprado=P.reduce((a,p)=>a+cost(p),0);
-  $('#bal').innerHTML=[['Capital en inventario',$0(inv),`${stock.length} equipos al costo`],['Total invertido en equipos',$0(comprado),'histórico'],['Utilidad neta acumulada',$0(uB-gT),`bruta ${$0(uB)} − gastos ${$0(gT)}`],['Retorno sobre lo invertido',comprado?Math.round((uB-gT)/comprado*100)+'%':'—','utilidad neta ÷ compras']].map(k=>`<div class="k"><span>${k[0]}</span><strong>${esc(k[1])}</strong><small>${esc(k[2])}</small></div>`).join('');
+  const comprado=P.reduce((a,p)=>a+cost(p),0),aT=accV(()=>true);
+  $('#bal').innerHTML=[['Capital en inventario',$0(inv),`${stock.length} equipos al costo`],['Total invertido en equipos',$0(comprado),'histórico'],['Utilidad neta acumulada',$0(uB+aT-gT),`bruta ${$0(uB)}${aT?` + accesorios ${$0(aT)}`:''} − gastos ${$0(gT)}`],['Retorno sobre lo invertido',comprado?Math.round((uB+aT-gT)/comprado*100)+'%':'—','utilidad neta ÷ compras']].map(k=>`<div class="k"><span>${k[0]}</span><strong>${esc(k[1])}</strong><small>${esc(k[2])}</small></div>`).join('');
   rInd(y,inv,stock.length);
 }
 
 function rInd(y,inv,nStock){
   const Y=sold().filter(p=>p.venta.fecha.startsWith(y)),GY=G.filter(g=>g.fecha.startsWith(y));
-  const ven=Y.reduce((a,p)=>a+num(p.venta.precio)-num(p.venta.com),0),br=Y.reduce((a,p)=>a+util(p),0),gs=GY.reduce((a,g)=>a+num(g.monto),0),ne=br-gs,n=Y.length;
+  const ven=Y.reduce((a,p)=>a+num(p.venta.precio)-num(p.venta.com),0),br=Y.reduce((a,p)=>a+util(p),0),gs=GY.reduce((a,g)=>a+num(g.monto),0),ne=br-gs+accV(d=>d.startsWith(y)),n=Y.length;
   const mAct=Math.max(1,new Set([...Y.map(p=>p.venta.fecha.slice(0,7)),...GY.map(g=>g.fecha.slice(0,7))]).size);
   const dd=n?Y.reduce((a,p)=>a+days(p.ingreso,p.venta.fecha),0)/n:0,perDay=n/(mAct*30);
   const gm=gs/mAct,mb=ven?br/ven:0,ub=n?br/n:0;
-  const byM={},byP={};Y.forEach(p=>{const k=[p.marca,p.modelo].filter(Boolean).join(' ');(byM[k]=byM[k]||{u:0,n:0});byM[k].u+=util(p);byM[k].n++;const q=p.venta.pago||'Sin dato';if(q==='Efectivo + transferencia'&&(num(p.venta.efectivo)||num(p.venta.transf))){byP['Efectivo']=(byP['Efectivo']||0)+num(p.venta.efectivo);byP['Transferencia']=(byP['Transferencia']||0)+num(p.venta.transf)}else byP[q]=(byP[q]||0)+dinero(p)});
+  const byM={},byP={};Y.forEach(p=>{const k=[p.marca,p.modelo].filter(Boolean).join(' ');(byM[k]=byM[k]||{u:0,n:0});byM[k].u+=util(p);byM[k].n++;const q=p.venta.pago||'Sin dato';if(q==='Efectivo + transferencia'&&(num(p.venta.efectivo)||num(p.venta.transf))){byP['Efectivo']=(byP['Efectivo']||0)+num(p.venta.efectivo);byP['Transferencia']=(byP['Transferencia']||0)+num(p.venta.transf)}else byP[q]=(byP[q]||0)+dinero(p)});AM.forEach(x=>{if(x.tipo==='venta'&&x.fecha.startsWith(y)){const q=x.pago||'Sin dato';byP[q]=(byP[q]||0)+num(x.total)}});
   const bars=(o,f)=>{const e=Object.entries(o).sort((a,b)=>f(b[1])-f(a[1])).slice(0,8);const mx=Math.max(1,...e.map(x=>Math.abs(f(x[1]))));return e.map(([k,v])=>`<div class="row" style="grid-template-columns:minmax(0,10em) minmax(0,1fr) 7em"><span>${esc(k)}</span><div class="bars"><div class="b2" style="width:${Math.max(0,f(v))/mx*100}%"></div></div><span class="n" style="text-align:right">${esc($0(f(v)))}${v.n?`<br><span class="note">${v.n} vendidos</span>`:''}</span></div>`).join('')};
   const pct=x=>Math.round(x*100)+'%';
   const C=[
@@ -518,6 +569,7 @@ function ledger(){const f=CJ.fecha||'0000-00-00';const L=[];
   sold().filter(p=>p.venta.fecha>=f).forEach(p=>{const z=p.venta.plazo;L.push({fecha:p.venta.fecha,d:(z?'Prima · ':'Venta · ')+name(p)+(p.venta.pago?' · '+p.venta.pago:'')+(p.venta.cambio?' · + teléfono a cambio':''),m:z?num(z.prima)-num(p.venta.com):dinero(p)});if(z)(z.pagos||[]).filter(x=>x.fecha>=f).forEach(x=>L.push({fecha:x.fecha,d:'Cuota · '+name(p)+(p.venta.cliente?' · '+p.venta.cliente:'')+' · '+x.forma,m:num(x.monto)}))});
   P.filter(p=>p.ingreso&&p.ingreso>=f&&cost(p)&&p.origen!=='cambio').forEach(p=>L.push({fecha:p.ingreso,d:'Compra · '+name(p),m:-cost(p)}));
   G.filter(g=>g.fecha>=f).forEach(g=>L.push({fecha:g.fecha,d:'Gasto · '+g.cat+(g.desc?' · '+g.desc:''),m:-num(g.monto)}));
+  AM.filter(x=>x.tipo==='venta'&&x.fecha>=f&&num(x.total)).forEach(x=>L.push({fecha:x.fecha,d:`Accesorio · ${num(x.cant)} × ${accNom(x.acc)}${x.pago?' · '+x.pago:''}`,m:num(x.total)}));
   MV.filter(x=>x.tipo!=='conteo'&&x.fecha>=f).forEach(x=>L.push({fecha:x.fecha,d:(x.tipo==='entrada'?'Entrada':'Salida')+(x.desc?' · '+x.desc:''),m:x.tipo==='entrada'?num(x.monto):-num(x.monto),id:x.id}));
   L.sort((a,b)=>a.fecha.localeCompare(b.fecha)||b.m-a.m);let t=num(CJ.inicial);L.forEach(x=>{t+=x.m;x.s=t});return L}
 function rCaja(){
@@ -604,6 +656,23 @@ fC.addEventListener('input',upC);
 $('#dC').addEventListener('close',async()=>{if($('#dC').returnValue!=='ok')return;const p=P.find(x=>x.id===cobId);if(!p)return;const f=Object.fromEntries(new FormData(fC));
   await save('phones',{...p,venta:{...p.venta,cobro:'si',cobro_fecha:f.fecha,cobro_monto:num(f.monto),cobro_ref:f.ref}});toast('Pago confirmado')});
 
+let aId=null,amId=null,amIn=false;const fA=$('#fA'),fAM=$('#fAM');const ATX={compra:'Compra',inicial:'Ya los tenía',venta:'Venta',regalo:'Regalo',perdida:'Dañado o perdido'};
+async function accDo(f,ok){try{if(!db)throw new Error('sin conexión');await f();toast(ok)}catch(e){toast('No se pudo guardar: '+e.message)}}
+const accMov=o=>db.doc('accmov/'+o.id).set({...o,accesorio:o.accesorio||accNom(o.acc)});
+function hist(){const H=AM.filter(x=>x.acc===aId).sort((a,b)=>b.fecha.localeCompare(a.fecha));$('#aHist').innerHTML=H.length?`<h2 style="font-size:16px;margin:18px 0 6px">Movimientos</h2><div style="max-height:220px;overflow:auto"><table><tbody>${H.map(x=>`<tr><td class="dt">${esc(fd(x.fecha))}</td><td>${esc(ATX[x.tipo]||x.tipo)}${x.nota?`<br><small class="note">${esc(x.nota)}</small>`:''}</td><td class="n">${['compra','inicial'].includes(x.tipo)?'+':'−'}${esc(num(x.cant))}</td><td class="n">${num(x.total)?esc($$(num(x.total))):''}</td><td class="n"><button type="button" class="s" data-ax="${esc(x.id)}">Borrar</button></td></tr>`).join('')}</tbody></table></div>`:''}
+function openA(a){aId=a?.id||null;fA.reset();$('#dAt').textContent=a?'Accesorio':'Agregar accesorio';$('#aNew').hidden=!!a;$('#aNew').style.display=a?'none':'';for(const k of['cant','total','fecha','tipo'])fA[k].disabled=!!a;fA.fecha.value=today();if(a)for(const k of['nombre','precio','minimo'])fA[k].value=a[k]??'';$('#delA').style.display=a?'':'none';$('#delA').dataset.c='';$('#delA').textContent='Eliminar';hist();$('#dA').returnValue='';$('#dA').showModal()}
+$('#addA').onclick=()=>openA();$('#aq').addEventListener('input',rAcc);
+$('#dA').addEventListener('close',()=>{if($('#dA').returnValue!=='ok')return;const id=aId||uid(),o={id,nombre:fA.nombre.value.trim(),precio:fA.precio.value===''?'':num(fA.precio.value),minimo:fA.minimo.value===''?'':num(fA.minimo.value)},mv=aId?null:{id:uid(),fecha:fA.fecha.value,acc:id,accesorio:o.nombre,tipo:fA.tipo.value,cant:num(fA.cant.value),total:num(fA.total.value),pago:'',nota:''};
+  if(!aId&&AC.some(a=>String(a.nombre).trim().toLowerCase()===o.nombre.toLowerCase())){toast('Ya existe ese accesorio: usa «+ Entró»');return}
+  accDo(async()=>{await db.doc('accesorios/'+id).set(o);if(mv)await accMov(mv)},'Accesorio guardado')});
+$('#delA').onclick=()=>{if(!aId)return;const b=$('#delA');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent=AM.some(x=>x.acc===aId)?'¿Seguro? Borra también sus movimientos':'¿Seguro? Toca otra vez';return}const id=aId,ms=AM.filter(x=>x.acc===id);$('#dA').close('x');accDo(async()=>{for(const x of ms)await db.doc('accmov/'+x.id).delete();await db.doc('accesorios/'+id).delete()},'Eliminado')};
+$('#aHist').addEventListener('click',e=>{const b=e.target.closest('[data-ax]');if(!b)return;if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='¿Seguro?';return}const id=b.dataset.ax;b.disabled=true;accDo(async()=>{await db.doc('accmov/'+id).delete();AM=AM.filter(x=>x.id!==id);mixG();render();hist()},'Movimiento borrado')});
+function openAM(a,entra){if(!a)return;amId=a.id;amIn=entra;fAM.reset();const st=accSt(a.id);$('#amT').textContent=(entra?'Entró: ':'Salió: ')+a.nombre;$('#amI').textContent=`Hay ${st.hay}${st.cu?` · costo ${$$(st.cu)} c/u`:''}`;fAM.tipo.innerHTML=(entra?[['compra','Compra nueva (se anota en Gastos)'],['inicial','Ya los tenía o ya está en Gastos']]:[['venta','Venta'],['regalo','Regalo con un teléfono'],['perdida','Dañado o perdido']]).map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('');fAM.cant.value=entra?'':1;fAM.cant.max=entra?'':st.hay;fAM.precio.value=num(a.precio)||'';fAM.fecha.value=today();upAM();$('#dAM').returnValue='';$('#dAM').showModal()}
+function upAM(){const t=fAM.tipo.value,v=t==='venta',a=AC.find(x=>x.id===amId),st=accSt(amId),c=num(fAM.cant.value);const sh=(el,inp,on)=>{el.style.display=on?'':'none';inp.disabled=!on;inp.required=on};sh($('#amP'),fAM.precio,v);sh($('#amTo'),fAM.total,amIn);$('#amF').style.display=v?'':'none';
+  $('#amR').innerHTML=v&&c?`Total <b class="rose">${esc($$(c*num(fAM.precio.value)))}</b>${st.cu?` · ganancia ${esc($$(c*(num(fAM.precio.value)-st.cu)))}`:''} · quedan ${esc(st.hay-c)}`:amIn&&c&&num(fAM.total.value)?`Sale a <b class="rose">${esc($$(num(fAM.total.value)/c))}</b> c/u · quedan ${esc(st.hay+c)}`:c?`Quedan ${esc(amIn?st.hay+c:st.hay-c)}`:''}
+fAM.addEventListener('input',upAM);fAM.addEventListener('change',upAM);
+$('#dAM').addEventListener('close',()=>{if($('#dAM').returnValue!=='ok')return;const t=fAM.tipo.value,c=num(fAM.cant.value);const o={id:uid(),fecha:fAM.fecha.value,acc:amId,tipo:t,cant:c,total:t==='venta'?Math.round(c*num(fAM.precio.value)*100)/100:amIn?num(fAM.total.value):0,pago:t==='venta'?fAM.pago.value:'',nota:fAM.nota.value.trim()};accDo(()=>accMov(o),t==='venta'?'Venta guardada':'Guardado')});
+$('#csvA').onclick=()=>copy(csv([['Accesorio','Hay','Costo c/u','Precio c/u','Vendidos','Total vendido'],...AC.map(a=>{const s=accSt(a.id);return[a.nombre,s.hay,s.cu.toFixed(2),a.precio,s.v,s.vt.toFixed(2)]})]));
 function openG(g){gId=g?.id||null;fG.reset();const d=g||{fecha:today()};for(const el of fG.elements)if(el.name&&d[el.name]!=null)el.value=d[el.name];$('#delG').style.display=g?'':'none';$('#dG').showModal()}
 $('#addG').onclick=()=>openG();
 $('#dG').addEventListener('close',async()=>{if($('#dG').returnValue!=='ok')return;const f=Object.fromEntries(new FormData(fG));await save('gastos',{...f,id:gId||uid(),monto:num(f.monto)});toast('Gasto guardado')});
@@ -627,6 +696,7 @@ document.body.addEventListener('click',async e=>{const b=e.target.closest('butto
   if(b.id==='showH'){showH=!showH;rCompras()}
   if(b.dataset.es)openS(P.find(p=>p.id===b.dataset.es));
   if(b.dataset.edit)openP(P.find(p=>p.id===b.dataset.edit));
+  if(b.dataset.as)openAM(AC.find(a=>a.id===b.dataset.as),false);if(b.dataset.ae)openAM(AC.find(a=>a.id===b.dataset.ae),true);if(b.dataset.av)openA(AC.find(a=>a.id===b.dataset.av));
   if(b.dataset.eg)openG(G.find(g=>g.id===b.dataset.eg));
   if(b.dataset.undo){const p=P.find(x=>x.id===b.dataset.undo);const ci=p?.venta?.cambio?.item,tp=ci&&P.find(x=>x.id===ci);if(tp&&tp.estado==='vendido'){toast('El teléfono recibido (#'+ci+') ya se vendió: anula esa venta primero');return}if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent=p?.venta?.plazo?'¿Anular? Se borran sus pagos':'¿Anular?';return}const o={...p,estado:'disponible'};delete o.venta;await save('phones',o);if(tp)await del('phones',ci);toast('Venta anulada; el equipo volvió al inventario'+(tp?' y se quitó el teléfono recibido':''))}});
 
@@ -681,10 +751,10 @@ let S=null,LS=[],rT=null;const FINK=['costo','extra','prov','notas','comentario'
 const toPub=t=>{const o={};PUB.forEach(k=>{if(t[k]!==''&&t[k]!=null)o[k]=t[k]});o.id=String(t.id);return o};
 const toFin=t=>{const o={id:String(t.id)};FINK.forEach(k=>{if(t[k]!==''&&t[k]!=null)o[k]=t[k]});if(t.venta_fecha){o.venta={};VK.forEach(k=>{let v=t['venta_'+k];if(v!==''&&v!=null){if(VJ.includes(k)&&typeof v==='string')try{v=JSON.parse(v)}catch(e){return}o.venta[k]=v}});o.venta.fecha=String(o.venta.fecha)}return o};
 const snap=a=>({docs:a.map(x=>({id:String(x.id),data:()=>x}))});
-function emit(){for(const l of LS){try{const k=l.k;if(k==='phones')l.cb(snap(S.telefonos.map(toPub)));else if(S.rol!=='admin'){l.err&&l.err(new Error('denied'))}else if(k==='fin')l.cb(snap(S.telefonos.map(toFin)));else if(k==='gastos'||k==='caja')l.cb(snap(S[k]||[]));else if(k.startsWith('cfg/')){const v=(S.cfg||{})[k.slice(4)];l.cb({exists:v!=null,data:()=>v})}}catch(e){console.error(e)}}}
+function emit(){for(const l of LS){try{const k=l.k;if(k==='phones')l.cb(snap(S.telefonos.map(toPub)));else if(S.rol!=='admin'){l.err&&l.err(new Error('denied'))}else if(k==='fin')l.cb(snap(S.telefonos.map(toFin)));else if(['gastos','caja','accesorios','accmov'].includes(k))l.cb(snap(S[k]||[]));else if(k.startsWith('cfg/')){const v=(S.cfg||{})[k.slice(4)];l.cb({exists:v!=null,data:()=>v})}}catch(e){console.error(e)}}}
 async function refresh(){S=await call('getData');document.body.classList.toggle('noph',S.rol==='analista');emit()}
 const later=()=>{clearTimeout(rT);rT=setTimeout(()=>refresh().catch(()=>{}),400)};
-const TAB={gastos:'Gastos',caja:'Caja'};
+const TAB={gastos:'Gastos',caja:'Caja',accesorios:'Accesorios',accmov:'AccMov'};
 const DB={collection:k=>({onSnapshot:(cb,err)=>{LS.push({k,cb,err});if(S)emit()}}),
  doc:path=>{const[c,id]=path.split('/');return{
   onSnapshot:(cb,err)=>{LS.push({k:path,cb,err});if(S)emit()},
@@ -707,7 +777,9 @@ async function start(me){if(started)return;started=true;db=DB;$('#status').textC
   db.collection('caja').onSnapshot(s=>{MV=snapRows(s);rCaja()},()=>{});
   db.doc('cfg/columnas').onSnapshot(s=>{if(s.exists){HC=s.data().ocultas||[];applyCols()}},()=>{});
   db.doc('cfg/ranking').onSnapshot(s=>{HID=(s.exists&&s.data().ocultos)||[];rCompras()},()=>{});
-  db.collection('gastos').onSnapshot(s=>{G=snapRows(s);render()},()=>{});
+  db.collection('gastos').onSnapshot(s=>{GR=snapRows(s);mixG();render()},()=>{});
+  db.collection('accesorios').onSnapshot(s=>{AC=snapRows(s);mixG();render()},()=>{});
+  db.collection('accmov').onSnapshot(s=>{AM=snapRows(s).map(x=>({...x,acc:String(x.acc),fecha:String(x.fecha||'')}));mixG();render()},()=>{});
   const done2=done;done=()=>{done2();$('#status').textContent=me.nombre+' · '+$('#status').textContent};
   try{await refresh()}catch(e){if(e.message!=='auth')$('#status').textContent='Error: '+e.message}
   setInterval(()=>{if(!document.hidden&&!document.querySelector('dialog[open]'))refresh().catch(()=>{})},30000);
