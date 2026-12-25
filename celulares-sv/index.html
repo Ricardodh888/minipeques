@@ -192,7 +192,8 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 <label>Proveedor<input name="prov" list="lp"></label>
 <label>Fecha de compra<input name="ingreso" type="date" required></label>
 <label>Costo de compra US$<input name="costo" type="number" step="0.01" min="0" required></label>
-<label>Costos extra US$ (envío, aduana, reparación)<input name="extra" type="number" step="0.01" min="0" value="0"></label>
+<label>Envío / impuesto US$<input name="extra" type="number" step="0.01" min="0" value="0"></label>
+<label>Reparación US$ (batería, pantalla…)<input name="repara" type="number" step="0.01" min="0" value="0"></label>
 <label>Precio de venta US$<input name="precio" type="number" step="0.01" min="0"></label>
 <label>Estado<select name="estado"><option value="disponible">Disponible</option><option value="apartado">Apartado</option><option value="vendido">Vendido</option><option value="cambio">En cambio / garantía</option></select></label>
 </div>
@@ -356,7 +357,8 @@ const norm=p=>{const o={...p},t=x=>String(x??'').replace(/\s+/g,' ').trim();if(o
   if(o.modelo!=null){let m=t(o.modelo);if(o.marca&&m.toLowerCase().startsWith(o.marca.toLowerCase()+' '))m=m.slice(o.marca.length+1);o.modelo=m.replace(/\b(pro|max|plus|mini|ultra|air)\b/gi,x=>x[0].toUpperCase()+x.slice(1).toLowerCase())}
   if(o.cap!=null&&o.cap!==''){const c=t(o.cap);o.cap=/^\d{2,4}(\.0)?$/.test(c)?parseInt(c)+'GB':c.replace(/^(\d+) ?(gb|tb)$/i,(_,n,u)=>n+u.toUpperCase())}if(o.color!=null){const c=t(o.color);o.color=c?c[0].toUpperCase()+c.slice(1):''}return o};
 const merge=()=>{P=PH.map(p=>norm({...(FI[p.id]||{}),...p}))};
-const cost=p=>num(p.costo)+num(p.extra);
+// «extra» guarda todo lo pagado aparte del proveedor; «repara» dice cuánto de eso fue reparación. Envío = extra − repara.
+const cost=p=>num(p.costo)+num(p.extra);const envP=p=>Math.max(0,Math.round((num(p.extra)-num(p.repara))*100)/100);
 // Categoría: la que se eligió; los equipos de antes no la tienen y se deduce de la marca o el modelo.
 const catDe=p=>{if(p.categoria)return p.categoria;const t=[p.marca,p.modelo].join(' ').toLowerCase();return/laptop|macbook|notebook/.test(t)?'Laptop':/ipad|tablet|\btab\b/.test(t)?'Tablet':/watch|reloj/.test(t)?'Smart watch':/gafas|ray-?ban/.test(t)?'Gafas':/dji|dron/.test(t)?'Dron':/^otro/.test(t)?'Otro':'Teléfono'};
 const name=p=>[p.marca,p.modelo,p.cap].filter(Boolean).join(' ');
@@ -463,7 +465,7 @@ function _rInv(){
   const c=L.reduce((a,p)=>a+cost(p),0),v=L.reduce((a,p)=>a+num(p.precio),0),Lp=L.filter(p=>num(p.precio)),cp=Lp.reduce((a,p)=>a+cost(p),0),vp=Lp.reduce((a,p)=>a+num(p.precio),0),ns=L.filter(p=>p.estado!=='vendido'&&!num(p.precio)).length;
   $('#invSum').textContent=RO?`${L.length} equipos · precio de venta ${$$(v)}`:`${L.length} equipos · costo ${$$(c)} · precio de venta ${$$(v)} · ganancia esperada ${$$(vp-cp)}${ns?` · ${ns} sin precio de venta`:''}`;
   const kv=(k,v)=>v===''||v==null?'':`<div><span class="note">${k}</span><br>${esc(v)}</div>`;
-  const det=p=>{const nv=p.estado==='vendido'&&!p.venta,g=p.estado==='vendido'?util(p):num(p.precio)-cost(p);return `<div class="det">${kv('Categoría',catDe(p))}${kv('Color',p.color)}${kv('Condición',p.cond)}${kv('Batería',p.bat?p.bat+'%':'')}${kv('IMEI',p.imei)}${kv('Ingreso',fd(p.ingreso))}${kv('Estado',p.estado==='cambio'?'en cambio / garantía':p.estado)}${RO?'':kv('Proveedor',p.prov)+kv('Precio proveedor',num(p.costo)?$$(num(p.costo)):'')+kv('Envío / impuesto',num(p.extra)?$$(num(p.extra)):'')+kv(p.estado==='vendido'?'Utilidad':'Ganancia esperada',nv||(!num(p.precio)&&p.estado!=='vendido')?'':$$(g))}${p.venta?kv('Vendido',fd(p.venta.fecha)+' · '+$$(num(p.venta.precio))+(p.venta.pago?' · '+pagoTxt(p):''))+kv('Comentario de pago',vnote(p)):''}${p.origen==='cambio'&&!RO?kv('Entró por cambio',`venta del ítem #${p.deItem||'?'} · valor reconocido ${$$(num(p.valorCambio))} · costo pendiente de recuperar ${$$(cost(p))}`):''}${RO?'':kv('Notas',p.notas)}</div>${RO?'':`<div style="margin-top:8px"><button class="s" data-edit="${esc(p.id)}">Editar</button> <button class="s" data-dup="${esc(p.id)}">Duplicar</button></div>`}`};
+  const det=p=>{const nv=p.estado==='vendido'&&!p.venta,g=p.estado==='vendido'?util(p):num(p.precio)-cost(p);return `<div class="det">${kv('Categoría',catDe(p))}${kv('Color',p.color)}${kv('Condición',p.cond)}${kv('Batería',p.bat?p.bat+'%':'')}${kv('IMEI',p.imei)}${kv('Ingreso',fd(p.ingreso))}${kv('Estado',p.estado==='cambio'?'en cambio / garantía':p.estado)}${RO?'':kv('Proveedor',p.prov)+kv('Precio proveedor',num(p.costo)?$$(num(p.costo)):'')+kv('Envío / impuesto',envP(p)?$$(envP(p)):'')+kv('Reparación',num(p.repara)?$$(num(p.repara)):'')+kv(p.estado==='vendido'?'Utilidad':'Ganancia esperada',nv||(!num(p.precio)&&p.estado!=='vendido')?'':$$(g))}${p.venta?kv('Vendido',fd(p.venta.fecha)+' · '+$$(num(p.venta.precio))+(p.venta.pago?' · '+pagoTxt(p):''))+kv('Comentario de pago',vnote(p)):''}${p.origen==='cambio'&&!RO?kv('Entró por cambio',`venta del ítem #${p.deItem||'?'} · valor reconocido ${$$(num(p.valorCambio))} · costo pendiente de recuperar ${$$(cost(p))}`):''}${RO?'':kv('Notas',p.notas)}</div>${RO?'':`<div style="margin-top:8px"><button class="s" data-edit="${esc(p.id)}">Editar</button> <button class="s" data-dup="${esc(p.id)}">Duplicar</button></div>`}`};
   $('#inv').innerHTML=L.length?`<thead><tr><th>Ítem</th><th>Equipo</th><th>Color</th><th class="n">Bat<span class="cml">ería</span></th>${RO?'':'<th class="n">Costo</th>'}<th class="n">Precio</th><th></th></tr></thead><tbody>${L.map(p=>{const nv=p.estado==='vendido'&&!p.venta,sp=p.estado!=='vendido'&&!num(p.precio),op=OPEN.has(p.id);const pr=nv?'—':sp?'<span class="note">sin precio</span>':esc($0(p.estado==='vendido'?num(p.venta?.precio):num(p.precio)));return`<tr><td class="dt">${esc(p.id)}</td><td><b>${esc(name(p))}</b>${catDe(p)!=='Teléfono'?` <span class="tag">${esc(catDe(p))}</span>`:''}${p.estado!=='disponible'?` <span class="tag ${esc(p.estado.slice(0,4))}">${esc(p.estado==='cambio'?'en cambio':p.estado)}</span>`:''}${RO||(p.estado==='vendido'&&!p.comentario)?'':`<button class="cm${p.comentario?' on':''}" data-cm="${esc(p.id)}" aria-label="${p.comentario?'Editar comentario':'Agregar comentario'} del ítem ${esc(p.id)}">${p.comentario?'💬 '+esc(p.comentario):'💬+<span class="cml"> comentario</span>'}</button>`}</td><td>${esc(p.color)||'<span class="note">—</span>'}</td><td class="n${num(p.bat)>0&&num(p.bat)<80?' neg':''}">${num(p.bat)>0&&num(p.bat)<=100?esc(num(p.bat))+'%':'<span class="note">—</span>'}</td>${RO?'':`<td class="n">${esc($0(cost(p)))}</td>`}<td class="n">${pr}</td><td class="n" style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">${!RO&&p.estado!=='vendido'?`<button class="s p" data-sell="${esc(p.id)}">Vender</button> `:''}<button class="s" data-tog="${esc(p.id)}">${op?'Ocultar':'Mostrar'}</button></td></tr>${op?`<tr class="detr"><td colspan="${RO?6:7}">${det(p)}</td></tr>`:''}`}).join('')}</tbody>`:'<tbody><tr><td class="empty">Sin resultados.</td></tr></tbody>';
 }
 
@@ -504,8 +506,8 @@ function rCompras(){
   // Compras de verdad al proveedor: fuera lo recibido a cambio y lo reingresado, que no tienen precio de proveedor.
   const RB=P.filter(p=>p.ingreso&&num(p.costo)>0&&p.origen!=='cambio'&&!/^cambio/i.test(p.prov||'')&&!/detalle: cambio|reingres/i.test(p.notas||''));
   // Envío de cada compra. Si quedó sumado dentro del costo (envío 0), se separa con un gemelo: mismo modelo, misma fecha y mismo total.
-  const envDe=p=>num(p.extra)>0?num(p.extra):(RB.find(x=>num(x.extra)>0&&key(x)===key(p)&&x.ingreso===p.ingreso&&Math.abs(cost(x)-cost(p))<.01)?.extra??null);
-  const LB={};let envF='',envA=0;RB.forEach(p=>{const k=key(p),e=envDe(p),o=LB[k];if(!o||p.ingreso>o.f||(p.ingreso===o.f&&o.e==null&&e!=null))LB[k]={f:p.ingreso,tot:cost(p),e:e==null?null:num(e)};if(num(p.extra)>0&&(p.ingreso>envF||(p.ingreso===envF&&num(p.extra)>envA))){envF=p.ingreso;envA=num(p.extra)}});
+  const envDe=p=>num(p.extra)>0?envP(p):(z=>z?envP(z):null)(RB.find(x=>num(x.extra)>0&&key(x)===key(p)&&x.ingreso===p.ingreso&&Math.abs(cost(x)-cost(p))<.01));
+  const LB={};let envF='',envA=0;RB.forEach(p=>{const k=key(p),e=envDe(p),o=LB[k];if(!o||p.ingreso>o.f||(p.ingreso===o.f&&o.e==null&&e!=null))LB[k]={f:p.ingreso,tot:cost(p)-num(p.repara),e:e==null?null:num(e)};if(envP(p)>0&&(p.ingreso>envF||(p.ingreso===envF&&envP(p)>envA))){envF=p.ingreso;envA=envP(p)}});
   $('#envc').placeholder=envF?`El de la última compra de cada modelo (hasta $${envA})`:'0';const envFijo=$('#envc').value===''?null:Math.max(0,num($('#envc').value));const cutV=ymd(new Date(pd(t)-45*864e5));
   // Sin número escrito, cada modelo usa el envío de su propia última compra (si fue hace menos de 45 días); si no, el más reciente.
   const envR=k=>envFijo??(LB[k]?.e!=null&&LB[k].f>=cutV?LB[k].e:envA);
@@ -620,9 +622,9 @@ let editId=null,sellId=null,gId=null;
 const fP=$('#fP'),fS=$('#fS'),fG=$('#fG');
 let maxNew=0;const nextItem=()=>String(Math.max(0,maxNew,...P.map(p=>parseInt(p.id)||0))+1);
 // Duplicar: copia todo menos IMEI, batería, notas y estado, que son de cada teléfono.
-const DUPK=['categoria','marca','modelo','cap','color','cond','prov','costo','extra','precio'];
+const DUPK=['categoria','marca','modelo','cap','color','cond','prov','costo','extra','repara','precio'];
 const upCat=()=>{const c=fP.categoria.value;$('#dPt').textContent=(editId?'Editar ':'Agregar ')+(c==='Otro'?'equipo':c.toLowerCase());$('#imL').textContent=c==='Teléfono'?'IMEI / Serie':'Serie (o IMEI si tiene)'};fP.categoria.addEventListener('change',upCat);
-function dupP(src,fecha){openP();DUPK.forEach(k=>fP[k].value=k==='categoria'?catDe(src):src[k]??(k==='extra'?0:''));upCat();if(!num(src.precio))fP.precio.value='';fP.ingreso.value=fecha||today();$('#dupU').hidden=true;$('#dupN').hidden=false;$('#dupN').textContent=`Copiado de ${src.id?'#'+src.id+' · ':''}${name(src)}. Pon el IMEI y la batería de este.`;fP.bat.focus()}
+function dupP(src,fecha){openP();DUPK.forEach(k=>fP[k].value=k==='categoria'?catDe(src):k==='extra'?envP(src):k==='repara'?num(src.repara):src[k]??'');upCat();if(!num(src.precio))fP.precio.value='';fP.ingreso.value=fecha||today();$('#dupU').hidden=true;$('#dupN').hidden=false;$('#dupN').textContent=`Copiado de ${src.id?'#'+src.id+' · ':''}${name(src)}. Pon el IMEI y la batería de este.`;fP.bat.focus()}
 $('#dupU').onclick=()=>{const u=P.find(x=>x.id===$('#dupU').dataset.id);if(u){$('#dP').close('x');dupP(u)}};
 // Avisa si el IMEI ya está en otro teléfono sin vender (fácil que pase al duplicar).
 const limpio=v=>String(v??'').replace(/[\s-]/g,'').toUpperCase();
@@ -630,13 +632,13 @@ const imeiRep=(v,id)=>{v=limpio(v);if(!v)return[];const L=P.filter(q=>q.id!==id&
 const chkImei=()=>{const[x,v]=imeiRep(fP.imei.value,editId),m=$('#imM');fP.imei.setCustomValidity(x?`Ese IMEI ya está en el ítem ${x.id} (${name(x)}). No se puede repetir.`:'');m.hidden=!x&&!v;m.className='note'+(x?' neg':'');m.textContent=x?`Repetido: ya está en el ítem ${x.id} (${name(x)}). No se puede guardar.`:v?`Ojo: ya lo vendiste como ítem ${v.id}. Guárdalo solo si volvió a entrar.`:''};
 fP.imei.addEventListener('input',chkImei);$('#dP').addEventListener('click',e=>{if(e.target.closest('button[value=ok],button[value=otro]'))chkImei()},true);
 function openP(p){editId=p?.id||null;fP.imei.setCustomValidity('');$('#imM').hidden=true;const ul=p?null:P.filter(x=>x.origen!=='cambio'&&parseInt(x.id)).sort((a,b)=>parseInt(b.id)-parseInt(a.id))[0];$('#dupU').hidden=!ul;$('#dupN').hidden=true;if(ul){$('#dupU').dataset.id=ul.id;$('#dupU').textContent=`Copiar el anterior: #${ul.id} · ${name(ul)}${ul.color?' · '+ul.color:''}`}$('#otroP').style.display=p?'none':'';fP.reset();
-  const d=p?{...p,categoria:catDe(p),item:p.id}:{categoria:'Teléfono',ingreso:today(),estado:'disponible',extra:0,cond:'Seminuevo A',item:nextItem()};fP.item.readOnly=true;for(const el of fP.elements)if(el.name&&d[el.name]!=null)el.value=d[el.name];upCat();
+  const d=p?{...p,categoria:catDe(p),extra:envP(p),repara:num(p.repara),item:p.id}:{repara:0,categoria:'Teléfono',ingreso:today(),estado:'disponible',extra:0,cond:'Seminuevo A',item:nextItem()};fP.item.readOnly=true;for(const el of fP.elements)if(el.name&&d[el.name]!=null)el.value=d[el.name];upCat();
   $('#delP').style.display=p?'':'none';$('#dP').showModal()}
 $('#addP').onclick=()=>openP();
 $('#dP').addEventListener('close',async()=>{const rv=$('#dP').returnValue;if(rv!=='ok'&&rv!=='otro')return;const f=Object.fromEntries(new FormData(fP));const old=P.find(x=>x.id===editId);
   const nid=editId||nextItem();// el n.º de ítem nuevo siempre es el siguiente al más alto: no se puede repetir
   if(!editId&&String(f.item||'').trim()!==nid)toast('Se guardó como ítem '+nid+' (el siguiente libre)');delete f.item;
-  const o={...(old||{}),...norm(f),id:nid,costo:num(f.costo),extra:num(f.extra),precio:num(f.precio)};
+  const o={...(old||{}),...norm(f),id:nid,costo:num(f.costo),extra:Math.round((num(f.extra)+num(f.repara))*100)/100,repara:num(f.repara),precio:num(f.precio)};
   if(o.estado!=='vendido')delete o.venta;
   if(o.estado==='vendido'&&!o.venta)o.venta={fecha:today(),precio:o.precio,cliente:'',pago:'Efectivo',com:0};
   if(!editId)maxNew=Math.max(maxNew,parseInt(nid)||0);toast('Guardando…',20000);
@@ -798,7 +800,7 @@ const creds=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(
 const setCreds=c=>{try{c?localStorage.setItem(KEY,JSON.stringify(c)):localStorage.removeItem(KEY)}catch(e){}};
 function showLogin(m){$('#login').hidden=false;$('#le').textContent=m||''}
 async function call(fn,args){const c=creds()||{};const r=await fetch(API,{method:'POST',body:JSON.stringify({u:c.u,p:c.p,fn,args:args||[]}),credentials:'omit',redirect:'follow'});const d=await r.json();if(!d.ok&&d.err==='auth'){setCreds(null);showLogin('Entra con tu usuario.');throw new Error('auth')}if(!d.ok)throw new Error(d.err||'Error');return d.r}
-let S=null,LS=[],rT=null;const FINK=['categoria','costo','extra','prov','notas','comentario','origen','deItem','valorCambio'],VK=['fecha','precio','cliente','pago','com','nota','cobro','cobro_fecha','cobro_monto','cobro_ref','efectivo','transf','dinero','acordado','cambio','plazo'],VJ=['cambio','plazo'];
+let S=null,LS=[],rT=null;const FINK=['categoria','costo','extra','repara','prov','notas','comentario','origen','deItem','valorCambio'],VK=['fecha','precio','cliente','pago','com','nota','cobro','cobro_fecha','cobro_monto','cobro_ref','efectivo','transf','dinero','acordado','cambio','plazo'],VJ=['cambio','plazo'];
 const toPub=t=>{const o={};PUB.forEach(k=>{if(t[k]!==''&&t[k]!=null)o[k]=t[k]});o.id=String(t.id);return o};
 const toFin=t=>{const o={id:String(t.id)};FINK.forEach(k=>{if(t[k]!==''&&t[k]!=null)o[k]=t[k]});if(t.venta_fecha){o.venta={};VK.forEach(k=>{let v=t['venta_'+k];if(v!==''&&v!=null){if(VJ.includes(k)&&typeof v==='string')try{v=JSON.parse(v)}catch(e){return}o.venta[k]=v}});o.venta.fecha=String(o.venta.fecha)}return o};
 const snap=a=>({docs:a.map(x=>({id:String(x.id),data:()=>x}))});
