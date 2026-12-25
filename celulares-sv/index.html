@@ -339,7 +339,7 @@ const MES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Di
 const MESL=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const mlab=m=>{const[y,mo]=m.split('-');return MES[mo-1]+' '+y};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const toast=t=>{const m=$('#msg');m.textContent=t;m.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display='none',2200)};
+const toast=(t,ms)=>{const m=$('#msg');m.textContent=t;m.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display='none',ms||2200)};
 
 let OPEN=new Set(),VOPEN=new Set(),CJ={inicial:0,fecha:''},MV=[],FH=[],showFI=false,HC=[],HID=[],showH=false,P=[],G=[],GR=[],AC=[],AM=[],PH=[],FI={},db=null,RO=false,loaded={p:false,g:false};
 const PUB=['marca','modelo','cap','color','cond','bat','imei','precio','estado','ingreso'];
@@ -715,30 +715,34 @@ $('#csvF').onclick=()=>{const y=$('#fy').value;const r=[['Mes','Equipos','Ventas
 /* ---------- escáner IMEI ---------- */
 const cam=$('#cam');let camT=null;
 const luhn=s=>{let t=0;for(let i=0;i<s.length;i++){let d=+s[s.length-1-i];if(i%2){d*=2;if(d>9)d-=9}t+=d}return t%10===0};
-const pick=c=>{const all=c.flatMap(x=>String(x).match(/\d{14,17}/g)||[]);return all.find(x=>x.length===15&&luhn(x))||all.find(x=>x.length===15)||all[0]||c[0]||null};
+// Un IMEI son 15 números sueltos con dígito verificador. El EID (32 números) se descarta entero: nunca se corta.
+const imeiDe=x=>{const m=String(x).match(/(?:^|\D)(\d{15})(?!\d)/);return m&&luhn(m[1])?m[1]:null};
+const esEID=x=>/\d{20,}/.test(String(x).replace(/\s/g,''));
+// L: [{t:texto,y:altura en la foto}]. El EID va arriba de los IMEI; si sale abajo, la foto está al revés y se invierte el orden.
+const pick=L=>{const im=[],e=L.find(x=>esEID(x.t));L.slice().sort((a,b)=>a.y-b.y).forEach(x=>{const i=esEID(x.t)?null:imeiDe(x.t);if(i&&!im.some(z=>z.i===i))im.push({i,y:x.y})});if(e&&im.length>1&&e.y>im[im.length-1].y)im.reverse();
+  return{im:im.map(z=>z.i),eid:!!e,otro:L.map(x=>String(x.t).trim()).find(t=>t&&!esEID(t)&&!imeiDe(t))||null}};
+// Lector: zxing-wasm 3.1.9 (MIT), guardado en zx/. Lee todos los códigos de la foto de una vez, aunque esté girada.
 let zx=null;
-const loadZX=()=>zx||(zx=new Promise((r,j)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';t.onload=r;t.onerror=()=>{zx=null;j()};document.head.appendChild(t)}));
+const loadZX=()=>zx||(zx=new Promise((r,j)=>{const t=document.createElement('script');t.src='zx/reader.js';t.onload=()=>{ZXingWASM.prepareZXingModule({overrides:{locateFile:(f,pre)=>f.endsWith('.wasm')?new URL('zx/zxing_reader.wasm',document.baseURI).href:pre+f}});r()};t.onerror=()=>{zx=null;j()};document.head.appendChild(t)}));
 async function readCode(f){
-  const url=URL.createObjectURL(f);const img=new Image();
-  try{await new Promise((r,j)=>{img.onload=r;img.onerror=j;img.src=url})}catch(e){return null}
-  const c=[];
-  if('BarcodeDetector' in window){try{(await new BarcodeDetector().detect(img)).forEach(b=>c.push(b.rawValue))}catch(e){}}
-  if(c.length&&/\d{15}/.test(c.join(' ')))return pick(c);
-  try{await loadZX()}catch(e){return pick(c)}
-  const Z=window.ZXing;const h=new Map([[Z.DecodeHintType.TRY_HARDER,true]]);
-  for(const W of [1600,1000,2400])for(const rot of [0,90]){
-    const k=Math.min(1,W/Math.max(img.width,img.height));const w=Math.round(img.width*k),hh=Math.round(img.height*k);
-    const cv=document.createElement('canvas');cv.width=rot?hh:w;cv.height=rot?w:hh;const x=cv.getContext('2d');
-    if(rot){x.translate(hh,0);x.rotate(Math.PI/2)}x.drawImage(img,0,0,w,hh);
-    try{const r=new Z.MultiFormatReader().decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cv))),h);c.push(r.getText());if(/\d{15}/.test(r.getText()))return pick(c)}catch(e){}
-  }
-  URL.revokeObjectURL(url);return pick(c);
+  const url=URL.createObjectURL(f),img=new Image();
+  try{
+    await new Promise((r,j)=>{img.onload=r;img.onerror=j;img.src=url});const c=[];
+    try{await loadZX();
+      for(const W of [2000,1200,3200]){const k=Math.min(1,W/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,cv.width,cv.height);
+        for(const b of await ZXingWASM.readBarcodes(x.getImageData(0,0,cv.width,cv.height),{tryHarder:true,tryRotate:true,tryInvert:true,maxNumberOfSymbols:20})){
+          if(!b.text||c.some(z=>z.t===b.text))continue;const q=b.position,dx=q.topRight.x-q.topLeft.x,dy=q.topRight.y-q.topLeft.y,n=Math.hypot(dx,dy)||1;// altura medida en el sentido de lectura, por si la foto está girada
+          c.push({t:b.text,y:((q.topLeft.x+q.bottomRight.x)/2*-dy+(q.topLeft.y+q.bottomRight.y)/2*dx)/n/k})}
+        if(pick(c).im.length>1)break}
+    }catch(e){console.error(e);if('BarcodeDetector' in window)try{(await new BarcodeDetector().detect(img)).forEach(b=>c.push({t:b.rawValue,y:b.boundingBox?.y||0}))}catch(e){}}
+    return pick(c);
+  }catch(e){return pick([])}finally{URL.revokeObjectURL(url)}
 }
 const scan=t=>{camT=t;cam.value='';cam.click()};
 $('#scanI').onclick=()=>scan(fP.imei);$('#scanQ').onclick=()=>scan($('#q'));
-cam.onchange=async()=>{const f=cam.files[0];if(!f||!camT)return;toast('Leyendo código…');const code=await readCode(f);
-  if(!code){toast('No se pudo leer. Acerca la cámara solo al código de barras del IMEI, con buena luz, o escríbelo.');return}
-  camT.value=code;camT.dispatchEvent(new Event('input',{bubbles:true}));toast(code.length===15&&luhn(code)?'IMEI leído: '+code:'Leído: '+code+' (revisa que sea el IMEI)')};
+cam.onchange=async()=>{const f=cam.files[0],el=camT;if(!f||!el)return;toast('Leyendo código…',15000);const r=await readCode(f),code=r.im[0]||(r.eid?null:r.otro);
+  if(!code){toast(r.eid?'Solo se leyó el EID, que no sirve. Toma la foto más cerca, donde se vea bien el código del IMEI.':'No se pudo leer. Acerca la cámara solo al código de barras del IMEI, con buena luz, o escríbelo.',7000);return}
+  el.value=code;el.dispatchEvent(new Event('input',{bubbles:true}));toast(r.im[1]?`IMEI leído: ${code} (el IMEI2 es ${r.im[1]})`:r.im[0]?`IMEI leído: ${code}. Compáralo con el de la pantalla`:`Leído: ${code} (revisa que sea el IMEI)`,7000)};
 
 /* ---------- boot ---------- */
 route();render();
