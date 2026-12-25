@@ -188,7 +188,7 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 <label>Color<input name="color"></label>
 <label>Condición<select name="cond"><option>Nuevo</option><option>Seminuevo A</option><option>Usado B</option><option>Usado C</option><option>Para repuesto</option></select></label>
 <label>Batería %<input name="bat" type="number" min="0" max="100"></label>
-<label><span id="imL">IMEI / Serie</span><span class="imei"><input name="imei" inputmode="numeric"><button type="button" id="scanI">Escanear</button></span></label>
+<label><span id="imL">IMEI / Serie</span><span class="imei"><input name="imei" inputmode="numeric"><button type="button" id="scanI">Escanear</button></span><span id="imM" style="display:block;margin-top:4px" hidden></span></label>
 <label>Proveedor<input name="prov" list="lp"></label>
 <label>Fecha de compra<input name="ingreso" type="date" required></label>
 <label>Costo de compra US$<input name="costo" type="number" step="0.01" min="0" required></label>
@@ -351,7 +351,11 @@ let OPEN=new Set(),VOPEN=new Set(),CJ={inicial:0,fecha:''},MV=[],FH=[],showFI=fa
 const PUB=['marca','modelo','cap','color','cond','bat','imei','precio','estado','ingreso'];
 const pagoTxt=p=>{const v=p.venta||{};return v.pago==='Efectivo + transferencia'&&(num(v.efectivo)||num(v.transf))?`Efectivo ${$$(num(v.efectivo))} + transferencia ${$$(num(v.transf))}`:(v.pago||'')};
 const fd=s=>{if(!s)return'';const[y,m,d]=s.split('-');return d+'/'+m+'/'+y.slice(2)};
-const merge=()=>{P=PH.map(p=>({...(FI[p.id]||{}),...p}))};
+// Mismo nombre para el mismo equipo aunque se escriba distinto: «Iphone / 14 pro / 128» = «iPhone / 14 Pro / 128GB».
+const norm=p=>{const o={...p},t=x=>String(x??'').replace(/\s+/g,' ').trim();if(o.marca!=null){o.marca=t(o.marca);if(/^i ?phone$/i.test(o.marca))o.marca='iPhone'}
+  if(o.modelo!=null){let m=t(o.modelo);if(o.marca&&m.toLowerCase().startsWith(o.marca.toLowerCase()+' '))m=m.slice(o.marca.length+1);o.modelo=m.replace(/\b(pro|max|plus|mini|ultra|air)\b/gi,x=>x[0].toUpperCase()+x.slice(1).toLowerCase())}
+  if(o.cap!=null&&o.cap!==''){const c=t(o.cap);o.cap=/^\d{2,4}(\.0)?$/.test(c)?parseInt(c)+'GB':c.replace(/^(\d+) ?(gb|tb)$/i,(_,n,u)=>n+u.toUpperCase())}if(o.color!=null){const c=t(o.color);o.color=c?c[0].toUpperCase()+c.slice(1):''}return o};
+const merge=()=>{P=PH.map(p=>norm({...(FI[p.id]||{}),...p}))};
 const cost=p=>num(p.costo)+num(p.extra);
 // Categoría: la que se eligió; los equipos de antes no la tienen y se deduce de la marca o el modelo.
 const catDe=p=>{if(p.categoria)return p.categoria;const t=[p.marca,p.modelo].join(' ').toLowerCase();return/laptop|macbook|notebook/.test(t)?'Laptop':/ipad|tablet|\btab\b/.test(t)?'Tablet':/watch|reloj/.test(t)?'Smart watch':/gafas|ray-?ban/.test(t)?'Gafas':/dji|dron/.test(t)?'Dron':/^otro/.test(t)?'Otro':'Teléfono'};
@@ -502,7 +506,10 @@ function rCompras(){
   // Envío de cada compra. Si quedó sumado dentro del costo (envío 0), se separa con un gemelo: mismo modelo, misma fecha y mismo total.
   const envDe=p=>num(p.extra)>0?num(p.extra):(RB.find(x=>num(x.extra)>0&&key(x)===key(p)&&x.ingreso===p.ingreso&&Math.abs(cost(x)-cost(p))<.01)?.extra??null);
   const LB={};let envF='',envA=0;RB.forEach(p=>{const k=key(p),e=envDe(p),o=LB[k];if(!o||p.ingreso>o.f||(p.ingreso===o.f&&o.e==null&&e!=null))LB[k]={f:p.ingreso,tot:cost(p),e:e==null?null:num(e)};if(num(p.extra)>0&&(p.ingreso>envF||(p.ingreso===envF&&num(p.extra)>envA))){envF=p.ingreso;envA=num(p.extra)}});
-  $('#envc').placeholder=envF?`${envA} (última compra, ${fd(envF)})`:'0';const env=$('#envc').value===''?envA:Math.max(0,num($('#envc').value));
+  $('#envc').placeholder=envF?`El de la última compra de cada modelo (hasta $${envA})`:'0';const envFijo=$('#envc').value===''?null:Math.max(0,num($('#envc').value));const cutV=ymd(new Date(pd(t)-45*864e5));
+  // Sin número escrito, cada modelo usa el envío de su propia última compra (si fue hace menos de 45 días); si no, el más reciente.
+  const envR=k=>envFijo??(LB[k]?.e!=null&&LB[k].f>=cutV?LB[k].e:envA);
+
   P.forEach(p=>{const k=key(p);const g=grp[k]||(grp[k]={k,v:0,u:0,d:0,stock:0,c:0,cn:0,sp:0,cols:{},caps:{}});
     g.c+=cost(p);g.cn++;
     if(p.estado==='disponible')g.stock++;
@@ -510,7 +517,7 @@ function rCompras(){
       const co=nz(p.color),c=co?co[0].toUpperCase()+co.slice(1).toLowerCase():'Cualquier color';g.cols[c]=(g.cols[c]||0)+1;const cp=nz(p.cap);if(cp)g.caps[cp]=(g.caps[cp]||0)+1}});
   const R=Object.values(grp).map(g=>{const up=g.v?g.u/g.v:0,dp=g.v?g.d/g.v:0;const sug=Math.max(0,Math.round(g.v/90*42)-g.stock);const vr=(g.vs||[]).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,6).map(x=>x[1]).sort((a,b)=>a-b),m=vr.length>>1;return{...g,up,dp,ult:LB[g.k],cp:g.c/g.cn,sv:vr.length?(vr.length%2?vr[m]:(vr[m-1]+vr[m])/2):0,score:g.v?g.v*up/Math.max(dp,7):0,sug}}).sort((a,b)=>b.v-a.v||b.score-a.score||b.stock-a.stock);
   const mg=Math.max(0,num($('#mgn').value));try{localStorage.setItem('csv_mgn_usd',String(mg))}catch(e){}
-  const maxP=r=>Math.max(0,Math.floor((r.sv-mg-env)/5)*5);
+  const maxP=r=>Math.max(0,Math.floor((r.sv-mg-envR(r.k))/5)*5);
   const reparte=(cols,q)=>{const E=Object.entries(cols).sort((a,b)=>b[1]-a[1]);const tot=E.reduce((a,x)=>a+x[1],0);if(!tot)return'Cualquiera';
     const A=E.map(([c,n])=>{const x=n/tot*q;return[c,Math.floor(x),x-Math.floor(x)]});let f=q-A.reduce((a,x)=>a+x[1],0);
     A.slice().sort((a,b)=>b[2]-a[2]).forEach(x=>{if(f>0){x[1]++;f--}});return A.filter(x=>x[1]>0).map(x=>`${x[0]} ${x[1]}`).join(' · ')};
@@ -520,11 +527,11 @@ function rCompras(){
   for(const r of buy){const mx=maxP(r)||r.cp;let q=0;while(q<r.sug&&bud>=mx){q++;bud-=mx}if(q)plan.push([r,q])}
   const totQ=plan.reduce((a,x)=>a+x[1],0),totM=plan.reduce((a,[r,q])=>a+maxP(r)*q,0);
   $('#plan').innerHTML=!sold().length?'<div class="empty">Cuando registres ventas, aquí verás qué modelos comprar y cuántos.</div>':plan.length?
-  `<p style="font-size:17px;margin:4px 0 10px">Comprar <b>${totQ} equipos</b> · pagar como máximo <b class="rose">${esc($0(totM))}</b> en total al proveedor${env?` · con ${esc($0(env))} de envío por equipo serían ${esc($0(totM+env*totQ))}`:''}</p>
+  `<p style="font-size:17px;margin:4px 0 10px">Comprar <b>${totQ} equipos</b> · pagar como máximo <b class="rose">${esc($0(totM))}</b> en total al proveedor · con envío serían ${esc($0(plan.reduce((a,[r,q])=>a+(maxP(r)+envR(r.k))*q,0)))}</p>
   <div class="scroll"><table class="stack buyt"><thead><tr><th>Modelo</th><th class="n">Cantidad</th><th>Colores</th><th class="n">Última compra</th><th class="n">Máximo c/u</th></tr></thead><tbody>
-  ${plan.map(([r,q])=>{const mx=maxP(r),cap=capDe(r),u=r.ult;return`<tr><td><b>${esc(r.k)}</b>${cap?` <span class="note" style="display:inline">${esc(cap)}</span>`:''}</td><td class="n"><b style="font-size:18px">${q}</b></td><td>${esc(reparte(r.cols,q))}</td><td class="n">${u?(u.e!=null?`${esc($0(u.tot-u.e))}<br><small class="note">+ ${esc($0(u.e))} envío = ${esc($0(u.tot))}</small>`:`${esc($0(u.tot))}<br><small class="note">envío sin separar</small>`)+`<br><small class="note">${esc(fd(u.f))}</small>`:'—'}</td><td class="n"><b class="rose" style="font-size:18px">${esc($0(mx))}</b><br><small class="note">vendes ${esc($0(r.sv))} − ${esc($0(mg))} − envío ${esc($0(env))}</small></td></tr>`}).join('')}
+  ${plan.map(([r,q])=>{const mx=maxP(r),cap=capDe(r),u=r.ult;return`<tr><td><b>${esc(r.k)}</b>${cap?` <span class="note" style="display:inline">${esc(cap)}</span>`:''}</td><td class="n"><b style="font-size:18px">${q}</b></td><td>${esc(reparte(r.cols,q))}</td><td class="n">${u?(u.e!=null?`${esc($0(u.tot-u.e))}<br><small class="note">+ ${esc($0(u.e))} envío = ${esc($0(u.tot))}</small>`:`${esc($0(u.tot))}<br><small class="note">envío sin separar</small>`)+`<br><small class="note">${esc(fd(u.f))}</small>`:'—'}</td><td class="n"><b class="rose" style="font-size:18px">${esc($0(mx))}</b><br><small class="note">vendes ${esc($0(r.sv))} − ${esc($0(mg))} − envío ${esc($0(envR(r.k)))}</small></td></tr>`}).join('')}
   </tbody></table></div>
-  <p class="note">Precio máximo = lo que pagas al proveedor por cada uno, sin envío. Si te piden más, ya no te quedan los ${esc($0(mg))} de ganancia por equipo. «Vendes» es el precio típico de tus últimas 6 ventas (sin las que llevaron teléfono a cambio). El envío es el de tu última compra; si cambia (35, 40, 50…), escríbelo abajo. «Última compra» no cuenta teléfonos recibidos a cambio ni reingresados. Los colores se reparten según los que más vendiste.</p>`
+  <p class="note">Precio máximo = lo que pagas al proveedor por cada uno, sin envío. Si te piden más, ya no te quedan los ${esc($0(mg))} de ganancia por equipo. «Vendes» es el precio típico de tus últimas 6 ventas (sin las que llevaron teléfono a cambio). El envío es el de tu última compra de ese modelo; si cambia (35, 40, 50…), escríbelo abajo. «Última compra» no cuenta teléfonos recibidos a cambio ni reingresados. Los colores se reparten según los que más vendiste.</p>`
   :'<div class="empty">Por ahora no hace falta comprar: tienes suficiente de los modelos que más se venden.</div>';
   const nh=R.filter(r=>HID.includes(r.k)).length;$('#showH').textContent=showH?'Esconder ocultos':`Mostrar ocultos (${nh})`;$('#showH').hidden=!nh&&!showH;const RV=R.filter(r=>showH||!HID.includes(r.k));
   $('#rk').innerHTML=RV.length?`<thead><tr><th>Modelo</th><th class="n">Vendidos 90d</th><th class="n">Utilidad prom.</th><th class="n">Días prom.</th><th class="n">En stock</th><th class="n">Sugerido</th><th>Señal</th><th></th></tr></thead><tbody>${RV.map(r=>{const s=!r.v?(r.stock?'Sin ventas recientes':'—'):r.up<=0?'Pierde dinero':r.dp>45?'Lento':r.sug>0?'Comprar':'Stock suficiente';return`<tr><td>${esc(r.k)}</td><td class="n">${r.v}</td><td class="n ${r.up<0?'neg':''}">${r.v?esc($$(r.up)):'—'}</td><td class="n">${r.v?Math.round(r.dp):'—'}</td><td class="n">${r.stock}</td><td class="n">${r.sug||''}</td><td>${esc(s)}</td><td><button class="s" data-hide="${esc(r.k)}">${HID.includes(r.k)?'Mostrar':'Ocultar'}</button></td></tr>`}).join('')}</tbody>`:'';
@@ -618,19 +625,23 @@ const upCat=()=>{const c=fP.categoria.value;$('#dPt').textContent=(editId?'Edita
 function dupP(src,fecha){openP();DUPK.forEach(k=>fP[k].value=k==='categoria'?catDe(src):src[k]??(k==='extra'?0:''));upCat();if(!num(src.precio))fP.precio.value='';fP.ingreso.value=fecha||today();$('#dupU').hidden=true;$('#dupN').hidden=false;$('#dupN').textContent=`Copiado de ${src.id?'#'+src.id+' · ':''}${name(src)}. Pon el IMEI y la batería de este.`;fP.bat.focus()}
 $('#dupU').onclick=()=>{const u=P.find(x=>x.id===$('#dupU').dataset.id);if(u){$('#dP').close('x');dupP(u)}};
 // Avisa si el IMEI ya está en otro teléfono sin vender (fácil que pase al duplicar).
-const chkImei=()=>{const v=fP.imei.value.trim(),x=v&&P.find(q=>q.id!==editId&&q.estado!=='vendido'&&String(q.imei||'').trim()===v);fP.imei.setCustomValidity(x?`Ese IMEI ya está en el ítem ${x.id} (${name(x)})`:'')};fP.imei.addEventListener('input',chkImei);
-function openP(p){editId=p?.id||null;fP.imei.setCustomValidity('');const ul=p?null:P.filter(x=>x.origen!=='cambio'&&parseInt(x.id)).sort((a,b)=>parseInt(b.id)-parseInt(a.id))[0];$('#dupU').hidden=!ul;$('#dupN').hidden=true;if(ul){$('#dupU').dataset.id=ul.id;$('#dupU').textContent=`Copiar el anterior: #${ul.id} · ${name(ul)}${ul.color?' · '+ul.color:''}`}$('#otroP').style.display=p?'none':'';fP.reset();
+const limpio=v=>String(v??'').replace(/[\s-]/g,'').toUpperCase();
+const imeiRep=(v,id)=>{v=limpio(v);if(!v)return[];const L=P.filter(q=>q.id!==id&&limpio(q.imei)===v);return[L.find(q=>q.estado!=='vendido'),L.find(q=>q.estado==='vendido')]};
+const chkImei=()=>{const[x,v]=imeiRep(fP.imei.value,editId),m=$('#imM');fP.imei.setCustomValidity(x?`Ese IMEI ya está en el ítem ${x.id} (${name(x)}). No se puede repetir.`:'');m.hidden=!x&&!v;m.className='note'+(x?' neg':'');m.textContent=x?`Repetido: ya está en el ítem ${x.id} (${name(x)}). No se puede guardar.`:v?`Ojo: ya lo vendiste como ítem ${v.id}. Guárdalo solo si volvió a entrar.`:''};
+fP.imei.addEventListener('input',chkImei);$('#dP').addEventListener('click',e=>{if(e.target.closest('button[value=ok],button[value=otro]'))chkImei()},true);
+function openP(p){editId=p?.id||null;fP.imei.setCustomValidity('');$('#imM').hidden=true;const ul=p?null:P.filter(x=>x.origen!=='cambio'&&parseInt(x.id)).sort((a,b)=>parseInt(b.id)-parseInt(a.id))[0];$('#dupU').hidden=!ul;$('#dupN').hidden=true;if(ul){$('#dupU').dataset.id=ul.id;$('#dupU').textContent=`Copiar el anterior: #${ul.id} · ${name(ul)}${ul.color?' · '+ul.color:''}`}$('#otroP').style.display=p?'none':'';fP.reset();
   const d=p?{...p,categoria:catDe(p),item:p.id}:{categoria:'Teléfono',ingreso:today(),estado:'disponible',extra:0,cond:'Seminuevo A',item:nextItem()};fP.item.readOnly=true;for(const el of fP.elements)if(el.name&&d[el.name]!=null)el.value=d[el.name];upCat();
   $('#delP').style.display=p?'':'none';$('#dP').showModal()}
 $('#addP').onclick=()=>openP();
 $('#dP').addEventListener('close',async()=>{const rv=$('#dP').returnValue;if(rv!=='ok'&&rv!=='otro')return;const f=Object.fromEntries(new FormData(fP));const old=P.find(x=>x.id===editId);
   const nid=editId||nextItem();// el n.º de ítem nuevo siempre es el siguiente al más alto: no se puede repetir
   if(!editId&&String(f.item||'').trim()!==nid)toast('Se guardó como ítem '+nid+' (el siguiente libre)');delete f.item;
-  const o={...(old||{}),...f,id:nid,costo:num(f.costo),extra:num(f.extra),precio:num(f.precio)};
+  const o={...(old||{}),...norm(f),id:nid,costo:num(f.costo),extra:num(f.extra),precio:num(f.precio)};
   if(o.estado!=='vendido')delete o.venta;
   if(o.estado==='vendido'&&!o.venta)o.venta={fecha:today(),precio:o.precio,cliente:'',pago:'Efectivo',com:0};
   if(!editId)maxNew=Math.max(maxNew,parseInt(nid)||0);toast('Guardando…',20000);
   if(!await save('phones',o)){if(!$('#dP').open)$('#dP').showModal();return}// si falla, el formulario vuelve con lo escrito
+  {const i=P.findIndex(x=>x.id===nid);i<0?P.push(o):P[i]=o}// ya, sin esperar a la hoja: así el siguiente ve su IMEI
   toast(old?'Guardado':'Guardado como ítem '+nid);if(rv==='otro')dupP(o,o.ingreso)});
 $('#delP').onclick=async()=>{if(!editId)return;if($('#delP').dataset.c!=='1'){$('#delP').dataset.c='1';$('#delP').textContent='¿Seguro? Toca otra vez';return}$('#delP').dataset.c='';$('#delP').textContent='Eliminar';$('#dP').close();await del('phones',editId);toast('Eliminado')};
 
@@ -677,6 +688,7 @@ fCm.t.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#
 $('#dCm').addEventListener('close',async()=>{const rv=$('#dCm').returnValue;if(rv!=='ok'&&rv!=='del')return;const p=P.find(x=>x.id===cmId);if(!p)return;const t=rv==='del'?'':fCm.t.value.trim();if(t===(p.comentario||''))return;
   const old=p.comentario;p.comentario=t;rInv();
   try{if(db)await db.doc('coment/'+p.id).set({comentario:t});toast(t?'Comentario guardado':'Comentario quitado')}catch(e){const q=P.find(x=>x.id===p.id);if(q)q.comentario=old;rInv();toast('No se pudo guardar: '+e.message)}});
+const chkT=()=>{const[x]=fS.tcambio.checked?imeiRep(fS.timei.value):[];fS.timei.setCustomValidity(x?`Ese IMEI ya está en el ítem ${x.id} (${name(x)}). No se puede repetir.`:'')};fS.timei.addEventListener('input',chkT);$('#dS').addEventListener('click',e=>{if(e.target.closest('button[value=ok]'))chkT()},true);
 let cobId=null;const fC=$('#fC');
 function openC(p){if(!p||!p.venta)return;cobId=p.id;fC.reset();fC.monto.value=num(p.venta.precio)-num(p.venta.com);fC.fecha.value=today();$('#cInfo').textContent=`${name(p)} · vendido ${fd(p.venta.fecha)}${p.venta.cliente?' a '+p.venta.cliente:''} · ${$$(num(p.venta.precio))}`;upC();$('#dC').showModal()}
 function upC(){const p=P.find(x=>x.id===cobId);if(!p)return;const d=num(fC.monto.value)-(num(p.venta.precio)-num(p.venta.com));$('#cDif').innerHTML=Math.abs(d)>=0.01?`Ojo: recibes <b class="neg">${esc($$(d))}</b> distinto de lo que se vendió.`:''}
