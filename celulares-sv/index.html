@@ -105,7 +105,8 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 <div class="tools">
 <input id="q" placeholder="Buscar marca, modelo, IMEI…"><button id="scanQ">Escanear IMEI</button>
 <select id="fe"><option value="activo">En stock y apartados</option><option value="disponible">Disponibles</option><option value="apartado">Apartados</option><option value="cambio">En cambio / garantía</option><option value="vendido">Vendidos</option><option value="">Todos</option></select>
-<button class="p adm" id="addP">+ Agregar teléfono</button>
+<select id="fc" aria-label="Categoría"><option value="">Todas las categorías</option><option>Teléfono</option><option>Laptop</option><option>Tablet</option><option>Smart watch</option><option>Gafas</option><option>Dron</option><option>Otro</option></select>
+<button class="p adm" id="addP">+ Agregar equipo</button>
 <button class="adm" id="csvI">Copiar CSV</button>
 </div>
 <details id="colsBox" style="margin:0 0 10px" hidden><summary style="cursor:pointer;min-height:44px;padding:10px 0;color:var(--mute)">Mostrar u ocultar columnas</summary><div id="cols" style="display:flex;flex-wrap:wrap;gap:8px 16px"></div></details>
@@ -132,7 +133,7 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 <div class="kpis" id="ak"></div>
 <div class="tools" style="margin-top:12px"><input id="aq" type="search" placeholder="Buscar accesorio…" aria-label="Buscar accesorio"><button class="p" id="addA">+ Agregar accesorio</button><button id="csvA">Copiar CSV</button></div>
 <div class="scroll"><table class="stack" id="at"></table></div>
-<p class="note">Las compras nuevas se anotan solas en Gastos (categoría Accesorios), y las ventas suman a la utilidad neta y a la Caja. Por eso el valor de los accesorios no se suma al «Inventario al costo» de los teléfonos: contaría el mismo dinero dos veces.</p>
+<p class="note">Funciona igual que los teléfonos: lo que compras entra al inventario (no a Gastos) y su costo se resta cuando sale. Lo que regalas o se daña resta su costo de la utilidad. La Caja sí baja cuando compras y sube cuando vendes.</p>
 </section>
 <section id="v-gastos">
 <div class="tools"><select id="gm"></select><select id="gd"></select><select id="gh"></select><button class="p" id="addG">+ Anotar gasto</button><button id="csvG">Copiar CSV</button></div>
@@ -179,6 +180,7 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 <h2 style="margin-top:0" id="dPt">Teléfono</h2>
 <button type="button" class="s" id="dupU" style="margin:0 0 12px;text-align:start"></button><p class="note" id="dupN" style="margin:0 0 12px" hidden></p>
 <div class="grid">
+<label>Categoría<select name="categoria"><option>Teléfono</option><option>Laptop</option><option>Tablet</option><option>Smart watch</option><option>Gafas</option><option>Dron</option><option>Otro</option></select></label>
 <label>N.º de ítem (sticker, automático)<input name="item" inputmode="numeric" required readonly></label>
 <label>Marca<input name="marca" required list="lm"></label>
 <label>Modelo<input name="modelo" required></label>
@@ -186,7 +188,7 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 <label>Color<input name="color"></label>
 <label>Condición<select name="cond"><option>Nuevo</option><option>Seminuevo A</option><option>Usado B</option><option>Usado C</option><option>Para repuesto</option></select></label>
 <label>Batería %<input name="bat" type="number" min="0" max="100"></label>
-<label>IMEI / Serie<span class="imei"><input name="imei" inputmode="numeric"><button type="button" id="scanI">Escanear</button></span></label>
+<label><span id="imL">IMEI / Serie</span><span class="imei"><input name="imei" inputmode="numeric"><button type="button" id="scanI">Escanear</button></span></label>
 <label>Proveedor<input name="prov" list="lp"></label>
 <label>Fecha de compra<input name="ingreso" type="date" required></label>
 <label>Costo de compra US$<input name="costo" type="number" step="0.01" min="0" required></label>
@@ -270,9 +272,10 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 </div>
 <div class="grid" id="aNew" style="margin-top:10px">
 <label>¿Cuántos hay?<input name="cant" type="number" step="1" min="1" required></label>
-<label>¿Cuánto pagaste por todos? US$<input name="total" type="number" step="0.01" min="0" required></label>
-<label>Fecha<input name="fecha" type="date" required></label>
-<label>¿Ya está en Gastos?<select name="tipo" required><option value="">Elige…</option><option value="inicial">Sí, o ya los tenía</option><option value="compra">No, es compra nueva</option></select></label>
+<label>¿Ya anotaste esa compra en Gastos?<select name="tipo" required><option value="">Elige…</option><option value="compra">No</option><option value="inicial">Sí, ya está en Gastos</option></select></label>
+<label id="aTo">¿Cuánto pagaste por todos? US$<input name="total" type="number" step="0.01" min="0" required></label>
+<label>Fecha de compra<input name="fecha" type="date" required></label>
+<p class="note" id="aIni" style="grid-column:1/-1;margin:0" hidden>Entran con costo $0, porque ese dinero ya se restó en Gastos.</p>
 </div>
 <div id="aHist"></div>
 <div class="acts"><button type="button" id="delA" class="s">Eliminar</button><button value="x" formnovalidate>Cancelar</button><button class="p" value="ok">Guardar</button></div>
@@ -299,6 +302,7 @@ body.ro .adm{display:none!important}.dt{white-space:nowrap}
 <label>Monto US$<input name="monto" type="number" step="0.01" min="0" required></label>
 <label>Descripción<input name="desc"></label>
 </div>
+<p class="note" id="gAcc" hidden>Si son para vender o regalar (cargadores, cables…), agrégalos mejor en la pestaña Accesorios. Si los pones en las dos, se restan dos veces.</p>
 <div class="acts"><button type="button" id="delG" class="s">Eliminar</button><button value="x" formnovalidate>Cancelar</button><button class="p" value="ok">Guardar</button></div>
 </form></dialog>
 <dialog id="dM"><form id="fM" method="dialog">
@@ -349,6 +353,8 @@ const pagoTxt=p=>{const v=p.venta||{};return v.pago==='Efectivo + transferencia'
 const fd=s=>{if(!s)return'';const[y,m,d]=s.split('-');return d+'/'+m+'/'+y.slice(2)};
 const merge=()=>{P=PH.map(p=>({...(FI[p.id]||{}),...p}))};
 const cost=p=>num(p.costo)+num(p.extra);
+// Categoría: la que se eligió; los equipos de antes no la tienen y se deduce de la marca o el modelo.
+const catDe=p=>{if(p.categoria)return p.categoria;const t=[p.marca,p.modelo].join(' ').toLowerCase();return/laptop|macbook|notebook/.test(t)?'Laptop':/ipad|tablet|\btab\b/.test(t)?'Tablet':/watch|reloj/.test(t)?'Smart watch':/gafas|ray-?ban/.test(t)?'Gafas':/dji|dron/.test(t)?'Dron':/^otro/.test(t)?'Otro':'Teléfono'};
 const name=p=>[p.marca,p.modelo,p.cap].filter(Boolean).join(' ');
 const sold=()=>P.filter(p=>p.estado==='vendido'&&p.venta);
 const util=p=>num(p.venta?.precio)-num(p.venta?.com)-cost(p);
@@ -361,13 +367,22 @@ const plz=p=>{const z=p.venta?.plazo;if(!z)return null;const pag=(z.pagos||[]).r
   let acc=0,deb=0,prox=null;due.forEach(d=>{acc+=d.m;if(d.f<=t)deb=acc;if(!prox&&acc>pag+0.009)prox={f:d.f,m:Math.round((acc-pag)*100)/100}});
   const atr=Math.max(0,Math.round((Math.min(deb,sal0)-pag)*100)/100);const dAtr=atr>0&&prox?days(prox.f,t):0;
   return{pag,saldo,sal0,atr,dAtr,prox:saldo>0?prox:null,due,fin:saldo<=0.009}};
-const months=()=>{const s=new Set([today().slice(0,7)]);sold().forEach(p=>s.add(p.venta.fecha.slice(0,7)));G.forEach(g=>s.add(g.fecha.slice(0,7)));AM.forEach(x=>x.tipo==='venta'&&s.add(x.fecha.slice(0,7)));P.forEach(p=>p.ingreso&&s.add(p.ingreso.slice(0,7)));return[...s].sort().reverse()};
-// Accesorios: las compras entran como gasto (virtual, sale de AccMov) y las ventas suman directo a la utilidad neta; así no se cuenta dos veces.
-const accV=f=>AM.reduce((a,x)=>a+(x.tipo==='venta'&&f(x.fecha)?num(x.total):0),0);
+const months=()=>{const s=new Set([today().slice(0,7)]);sold().forEach(p=>s.add(p.venta.fecha.slice(0,7)));G.forEach(g=>s.add(g.fecha.slice(0,7)));AM.forEach(x=>x.tipo!=='inicial'&&s.add(x.fecha.slice(0,7)));P.forEach(p=>p.ingreso&&s.add(p.ingreso.slice(0,7)));return[...s].sort().reverse()};
+// Accesorios = inventario, igual que los teléfonos: la compra no es gasto; el costo se resta cuando sale (venta, regalo o pérdida).
+// El costo de cada salida es el promedio de lo que había ese día. Lo que «ya está en Gastos» (inicial) entra con costo 0 para no restarlo dos veces.
+let ACX={c:{},st:{}};
+const mixG=()=>{G=GR;const c={},st={};const ent=x=>x.tipo==='compra'||x.tipo==='inicial';
+  AM.slice().sort((a,b)=>a.fecha.localeCompare(b.fecha)).forEach(x=>{const s=st[x.acc]||(st[x.acc]={hay:0,val:0,cu:0,v:0,vt:0,g:0}),n=num(x.cant);
+    if(ent(x)){s.hay+=n;s.val+=x.tipo==='compra'?num(x.total):0;s.cu=s.hay>0?s.val/s.hay:0}
+    else{const k=n*s.cu;c[x.id]=k;s.hay-=n;s.val=Math.max(0,s.val-k);if(x.tipo==='venta'){s.v+=n;s.vt+=num(x.total);s.g+=num(x.total)-k}}});ACX={c,st}};
+const accSt=id=>ACX.st[id]||{hay:0,val:0,cu:0,v:0,vt:0,g:0};
+const accVal=()=>AC.reduce((a,x)=>a+accSt(x.id).val,0);
+const accSum=(f,g)=>AM.reduce((a,x)=>a+(f(x.fecha)?g(x):0),0);
+const accV=f=>accSum(f,x=>x.tipo==='venta'?num(x.total):0);
+const accG=f=>accSum(f,x=>(x.tipo==='venta'?num(x.total):0)-(ACX.c[x.id]||0));
+const accC=f=>accSum(f,x=>x.tipo==='compra'?num(x.total):0);
 const accNom=id=>AC.find(a=>a.id===id)?.nombre||'Accesorio';
-const mixG=()=>{G=[...GR,...AM.filter(x=>x.tipo==='compra'&&num(x.total)).map(x=>({id:'acc-'+x.id,fecha:x.fecha,cat:'Accesorios',monto:num(x.total),desc:`${num(x.cant)} × ${accNom(x.acc)}`,acc:1}))]};
-const accSt=id=>{let hay=0,ec=0,et=0,v=0,vt=0;AM.forEach(x=>{if(x.acc!==id)return;const c=num(x.cant);if(x.tipo==='compra'||x.tipo==='inicial'){hay+=c;ec+=c;et+=num(x.total)}else{hay-=c;if(x.tipo==='venta'){v+=c;vt+=num(x.total)}}});return{hay,cu:ec?et/ec:0,v,vt}};
-const monthStats=m=>{const acc=accV(d=>d.startsWith(m));const v=sold().filter(p=>p.venta.fecha.startsWith(m));const ventas=v.reduce((a,p)=>a+num(p.venta.precio),0);const com=v.reduce((a,p)=>a+num(p.venta.com),0);const cv=v.reduce((a,p)=>a+cost(p),0);const gs=G.filter(g=>g.fecha.startsWith(m)).reduce((a,g)=>a+num(g.monto),0);const compras=P.filter(p=>(p.ingreso||'').startsWith(m)).reduce((a,p)=>a+cost(p),0);return{n:v.length,ventas,com,cv,bruta:ventas-com-cv,gs,acc,neta:ventas-com-cv-gs+acc,compras}};
+const monthStats=m=>{const acc=accG(d=>d.startsWith(m));const v=sold().filter(p=>p.venta.fecha.startsWith(m));const ventas=v.reduce((a,p)=>a+num(p.venta.precio),0);const com=v.reduce((a,p)=>a+num(p.venta.com),0);const cv=v.reduce((a,p)=>a+cost(p),0);const gs=G.filter(g=>g.fecha.startsWith(m)).reduce((a,g)=>a+num(g.monto),0);const compras=P.filter(p=>(p.ingreso||'').startsWith(m)).reduce((a,p)=>a+cost(p),0)+accC(d=>d.startsWith(m));return{n:v.length,ventas,com,cv,bruta:ventas-com-cv,gs,acc,neta:ventas-com-cv-gs+acc,compras}};
 
 /* ---------- storage ---------- */
 async function save(col,obj){
@@ -412,7 +427,7 @@ function rng(){const v=$('#rp').value,t=today(),d=pd(t),Y=d.getFullYear(),M=d.ge
   if(v==='all')return['0000-01-01','9999-12-31','todo el historial'];
   if(v==='custom'){let a=$('#r1').value||ymd(new Date(Y,M,1)),b=$('#r2').value||t;if(a>b)[a,b]=[b,a];return[a,b,fd(a)+' al '+fd(b)]}
   return[ymd(new Date(Y,M,1)),t,MESL[M]]}
-const rStats=(a,b)=>{const acc=accV(d=>d>=a&&d<=b);const v=sold().filter(p=>p.venta.fecha>=a&&p.venta.fecha<=b);const ventas=v.reduce((x,p)=>x+num(p.venta.precio),0),com=v.reduce((x,p)=>x+num(p.venta.com),0),cv=v.reduce((x,p)=>x+cost(p),0),gs=G.filter(g=>g.fecha>=a&&g.fecha<=b).reduce((x,g)=>x+num(g.monto),0);return{n:v.length,ventas,bruta:ventas-com-cv,gs,acc,neta:ventas-com-cv-gs+acc}};
+const rStats=(a,b)=>{const acc=accG(d=>d>=a&&d<=b),accv=accV(d=>d>=a&&d<=b);const v=sold().filter(p=>p.venta.fecha>=a&&p.venta.fecha<=b);const ventas=v.reduce((x,p)=>x+num(p.venta.precio),0),com=v.reduce((x,p)=>x+num(p.venta.com),0),cv=v.reduce((x,p)=>x+cost(p),0),gs=G.filter(g=>g.fecha>=a&&g.fecha<=b).reduce((x,g)=>x+num(g.monto),0);return{n:v.length,ventas,bruta:ventas-com-cv,gs,acc,accv,neta:ventas-com-cv-gs+acc}};
 function rResumen(m){if(RO)return;
   const cu=$('#rp').value==='custom';$('#r1').hidden=$('#r2').hidden=!cu;const[ra,rb,rl]=rng();
   const st=rStats(ra,rb);const stock=P.filter(p=>p.estado!=='vendido');
@@ -420,8 +435,8 @@ function rResumen(m){if(RO)return;
   $('#title').innerHTML=P.length?`${esc(rl[0].toUpperCase()+rl.slice(1))}: <b class="${st.neta<0?'neg':'rose'}">${esc($0(st.neta))}</b> de utilidad neta`:'Control de Celulares El Salvador';
   $('#kpis').innerHTML=[
     ['Equipos en stock',stock.length,`${stock.filter(p=>p.estado==='apartado').length} apartados · ${stock.filter(p=>p.estado==='cambio').length} en cambio/garantía`],
-    ['Inventario al costo',$0(val),pv?`Vale ${$0(pv)} a precio de venta`:''],
-    [`Ventas · ${rl}`,$0(st.ventas),`${st.n} equipos · utilidad bruta ${$0(st.bruta)}${st.acc?` · aparte ${$0(st.acc)} en accesorios`:''}`],
+    ['Inventario al costo',$0(val+accVal()),(accVal()?`Equipos ${$0(val)} + accesorios ${$0(accVal())}`:'')+(pv?`${accVal()?' · ':''}${accVal()?'los equipos con precio valen':'Vale'} ${$0(pv)}${accVal()?'':' a precio de venta'}`:'')],
+    [`Ventas · ${rl}`,$0(st.ventas),`${st.n} equipos · utilidad bruta ${$0(st.bruta)}${st.accv||st.acc?` · aparte accesorios: ${$0(st.accv)}, ganancia ${$0(st.acc)}`:''}`],
     [`Gastos · ${rl}`,$0(st.gs),st.ventas?`Margen neto ${Math.round(st.neta/st.ventas*100)}%`:'']
   ].map(k=>`<div class="k"><span>${k[0]}</span><strong>${esc(k[1])}</strong><small>${esc(k[2])}</small></div>`).join('');
   const last=[];const d=new Date();for(let i=5;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);last.push(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'))}
@@ -436,15 +451,16 @@ function applyCols(){return;const t=$('#inv');if(!t.tHead)return;const hd=[...t.
   $('#cols').innerHTML=hd.filter(Boolean).map(h=>`<label style="display:flex;gap:6px;align-items:center;color:var(--ink);font-size:15px"><input type="checkbox" style="width:20px;min-height:20px" data-col="${esc(h)}" ${HC.includes(h)?'':'checked'}>${esc(h)}</label>`).join('');
   for(const row of t.rows)[...row.cells].forEach((c,i)=>c.hidden=HC.includes(hd[i]))}
 function _rInv(){
-  const q=$('#q').value.toLowerCase().trim(),fe=$('#fe').value;
+  const q=$('#q').value.toLowerCase().trim(),fe=$('#fe').value,fc=$('#fc').value;
   let L=P.filter(p=>fe==='activo'?p.estado!=='vendido':!fe||p.estado===fe);
-  if(q)L=L.filter(p=>[p.id,p.marca,p.modelo,p.cap,p.color,p.imei,p.prov,p.notas,p.comentario].join(' ').toLowerCase().includes(q));
+  if(fc)L=L.filter(p=>catDe(p)===fc);
+  if(q)L=L.filter(p=>[catDe(p),p.id,p.marca,p.modelo,p.cap,p.color,p.imei,p.prov,p.notas,p.comentario].join(' ').toLowerCase().includes(q));
   L.sort((a,b)=>(b.ingreso||'').localeCompare(a.ingreso||'')||(parseInt(b.id)||0)-(parseInt(a.id)||0));
   const c=L.reduce((a,p)=>a+cost(p),0),v=L.reduce((a,p)=>a+num(p.precio),0),Lp=L.filter(p=>num(p.precio)),cp=Lp.reduce((a,p)=>a+cost(p),0),vp=Lp.reduce((a,p)=>a+num(p.precio),0),ns=L.filter(p=>p.estado!=='vendido'&&!num(p.precio)).length;
   $('#invSum').textContent=RO?`${L.length} equipos · precio de venta ${$$(v)}`:`${L.length} equipos · costo ${$$(c)} · precio de venta ${$$(v)} · ganancia esperada ${$$(vp-cp)}${ns?` · ${ns} sin precio de venta`:''}`;
   const kv=(k,v)=>v===''||v==null?'':`<div><span class="note">${k}</span><br>${esc(v)}</div>`;
-  const det=p=>{const nv=p.estado==='vendido'&&!p.venta,g=p.estado==='vendido'?util(p):num(p.precio)-cost(p);return `<div class="det">${kv('Color',p.color)}${kv('Condición',p.cond)}${kv('Batería',p.bat?p.bat+'%':'')}${kv('IMEI',p.imei)}${kv('Ingreso',fd(p.ingreso))}${kv('Estado',p.estado==='cambio'?'en cambio / garantía':p.estado)}${RO?'':kv('Proveedor',p.prov)+kv('Precio proveedor',num(p.costo)?$$(num(p.costo)):'')+kv('Envío / impuesto',num(p.extra)?$$(num(p.extra)):'')+kv(p.estado==='vendido'?'Utilidad':'Ganancia esperada',nv||(!num(p.precio)&&p.estado!=='vendido')?'':$$(g))}${p.venta?kv('Vendido',fd(p.venta.fecha)+' · '+$$(num(p.venta.precio))+(p.venta.pago?' · '+pagoTxt(p):''))+kv('Comentario de pago',vnote(p)):''}${p.origen==='cambio'&&!RO?kv('Entró por cambio',`venta del ítem #${p.deItem||'?'} · valor reconocido ${$$(num(p.valorCambio))} · costo pendiente de recuperar ${$$(cost(p))}`):''}${RO?'':kv('Notas',p.notas)}</div>${RO?'':`<div style="margin-top:8px"><button class="s" data-edit="${esc(p.id)}">Editar</button> <button class="s" data-dup="${esc(p.id)}">Duplicar</button></div>`}`};
-  $('#inv').innerHTML=L.length?`<thead><tr><th>Ítem</th><th>Teléfono</th><th>Color</th><th class="n">Bat<span class="cml">ería</span></th>${RO?'':'<th class="n">Costo</th>'}<th class="n">Precio</th><th></th></tr></thead><tbody>${L.map(p=>{const nv=p.estado==='vendido'&&!p.venta,sp=p.estado!=='vendido'&&!num(p.precio),op=OPEN.has(p.id);const pr=nv?'—':sp?'<span class="note">sin precio</span>':esc($0(p.estado==='vendido'?num(p.venta?.precio):num(p.precio)));return`<tr><td class="dt">${esc(p.id)}</td><td><b>${esc(name(p))}</b>${p.estado!=='disponible'?` <span class="tag ${esc(p.estado.slice(0,4))}">${esc(p.estado==='cambio'?'en cambio':p.estado)}</span>`:''}${RO||(p.estado==='vendido'&&!p.comentario)?'':`<button class="cm${p.comentario?' on':''}" data-cm="${esc(p.id)}" aria-label="${p.comentario?'Editar comentario':'Agregar comentario'} del ítem ${esc(p.id)}">${p.comentario?'💬 '+esc(p.comentario):'💬+<span class="cml"> comentario</span>'}</button>`}</td><td>${esc(p.color)||'<span class="note">—</span>'}</td><td class="n${num(p.bat)>0&&num(p.bat)<80?' neg':''}">${num(p.bat)>0&&num(p.bat)<=100?esc(num(p.bat))+'%':'<span class="note">—</span>'}</td>${RO?'':`<td class="n">${esc($0(cost(p)))}</td>`}<td class="n">${pr}</td><td class="n" style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">${!RO&&p.estado!=='vendido'?`<button class="s p" data-sell="${esc(p.id)}">Vender</button> `:''}<button class="s" data-tog="${esc(p.id)}">${op?'Ocultar':'Mostrar'}</button></td></tr>${op?`<tr class="detr"><td colspan="${RO?6:7}">${det(p)}</td></tr>`:''}`}).join('')}</tbody>`:'<tbody><tr><td class="empty">Sin resultados.</td></tr></tbody>';
+  const det=p=>{const nv=p.estado==='vendido'&&!p.venta,g=p.estado==='vendido'?util(p):num(p.precio)-cost(p);return `<div class="det">${kv('Categoría',catDe(p))}${kv('Color',p.color)}${kv('Condición',p.cond)}${kv('Batería',p.bat?p.bat+'%':'')}${kv('IMEI',p.imei)}${kv('Ingreso',fd(p.ingreso))}${kv('Estado',p.estado==='cambio'?'en cambio / garantía':p.estado)}${RO?'':kv('Proveedor',p.prov)+kv('Precio proveedor',num(p.costo)?$$(num(p.costo)):'')+kv('Envío / impuesto',num(p.extra)?$$(num(p.extra)):'')+kv(p.estado==='vendido'?'Utilidad':'Ganancia esperada',nv||(!num(p.precio)&&p.estado!=='vendido')?'':$$(g))}${p.venta?kv('Vendido',fd(p.venta.fecha)+' · '+$$(num(p.venta.precio))+(p.venta.pago?' · '+pagoTxt(p):''))+kv('Comentario de pago',vnote(p)):''}${p.origen==='cambio'&&!RO?kv('Entró por cambio',`venta del ítem #${p.deItem||'?'} · valor reconocido ${$$(num(p.valorCambio))} · costo pendiente de recuperar ${$$(cost(p))}`):''}${RO?'':kv('Notas',p.notas)}</div>${RO?'':`<div style="margin-top:8px"><button class="s" data-edit="${esc(p.id)}">Editar</button> <button class="s" data-dup="${esc(p.id)}">Duplicar</button></div>`}`};
+  $('#inv').innerHTML=L.length?`<thead><tr><th>Ítem</th><th>Equipo</th><th>Color</th><th class="n">Bat<span class="cml">ería</span></th>${RO?'':'<th class="n">Costo</th>'}<th class="n">Precio</th><th></th></tr></thead><tbody>${L.map(p=>{const nv=p.estado==='vendido'&&!p.venta,sp=p.estado!=='vendido'&&!num(p.precio),op=OPEN.has(p.id);const pr=nv?'—':sp?'<span class="note">sin precio</span>':esc($0(p.estado==='vendido'?num(p.venta?.precio):num(p.precio)));return`<tr><td class="dt">${esc(p.id)}</td><td><b>${esc(name(p))}</b>${catDe(p)!=='Teléfono'?` <span class="tag">${esc(catDe(p))}</span>`:''}${p.estado!=='disponible'?` <span class="tag ${esc(p.estado.slice(0,4))}">${esc(p.estado==='cambio'?'en cambio':p.estado)}</span>`:''}${RO||(p.estado==='vendido'&&!p.comentario)?'':`<button class="cm${p.comentario?' on':''}" data-cm="${esc(p.id)}" aria-label="${p.comentario?'Editar comentario':'Agregar comentario'} del ítem ${esc(p.id)}">${p.comentario?'💬 '+esc(p.comentario):'💬+<span class="cml"> comentario</span>'}</button>`}</td><td>${esc(p.color)||'<span class="note">—</span>'}</td><td class="n${num(p.bat)>0&&num(p.bat)<80?' neg':''}">${num(p.bat)>0&&num(p.bat)<=100?esc(num(p.bat))+'%':'<span class="note">—</span>'}</td>${RO?'':`<td class="n">${esc($0(cost(p)))}</td>`}<td class="n">${pr}</td><td class="n" style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">${!RO&&p.estado!=='vendido'?`<button class="s p" data-sell="${esc(p.id)}">Vender</button> `:''}<button class="s" data-tog="${esc(p.id)}">${op?'Ocultar':'Mostrar'}</button></td></tr>${op?`<tr class="detr"><td colspan="${RO?6:7}">${det(p)}</td></tr>`:''}`}).join('')}</tbody>`:'<tbody><tr><td class="empty">Sin resultados.</td></tr></tbody>';
 }
 
 const PER=k=>{const sel=$('#'+k+'m').value,cur=today().slice(0,7);if(sel==='all')return()=>true;if(sel==='year')return d=>d.startsWith(cur.slice(0,4));if(sel==='range'){const a=$('#'+k+'d').value,b=$('#'+k+'h').value,lo=a<b?a:b,hi=a<b?b:a;return d=>d.slice(0,7)>=lo&&d.slice(0,7)<=hi}return d=>d.startsWith(sel)};
@@ -465,16 +481,16 @@ function rVentas(){
 function rAcc(){if(RO)return;const m=today().slice(0,7),q=$('#aq').value.trim().toLowerCase();
   const L=AC.map(a=>({...a,...accSt(a.id)})).sort((a,b)=>String(a.nombre).localeCompare(b.nombre,'es'));const low=a=>num(a.minimo)>0&&a.hay<=num(a.minimo);
   const vm=AM.filter(x=>x.tipo==='venta'&&x.fecha.startsWith(m)),lw=L.filter(low);
-  $('#ak').innerHTML=[['Accesorios en stock',L.reduce((a,x)=>a+x.hay,0),`${L.length} tipo${L.length===1?'':'s'}`],['Valor al costo',$$(L.reduce((a,x)=>a+Math.max(0,x.hay)*x.cu,0)),'ya está contado en Gastos'],['Vendido este mes',$$(vm.reduce((a,x)=>a+num(x.total),0)),`${vm.reduce((a,x)=>a+num(x.cant),0)} unidades`],['Por acabarse',lw.length,lw.map(a=>a.nombre).join(', ')||'nada por ahora']].map((k,i)=>`<div class="k"><span>${k[0]}</span><strong class="${i===3&&lw.length?'neg':''}">${esc(k[1])}</strong><small>${esc(k[2])}</small></div>`).join('');
+  $('#ak').innerHTML=[['Accesorios en stock',L.reduce((a,x)=>a+x.hay,0),`${L.length} tipo${L.length===1?'':'s'}`],['Valor al costo',$$(accVal()),'incluido en «Inventario al costo»'],['Vendido este mes',$$(vm.reduce((a,x)=>a+num(x.total),0)),`${vm.reduce((a,x)=>a+num(x.cant),0)} unidades · ganancia ${$$(vm.reduce((a,x)=>a+num(x.total)-(ACX.c[x.id]||0),0))}`],['Por acabarse',lw.length,lw.map(a=>a.nombre).join(', ')||'nada por ahora']].map((k,i)=>`<div class="k"><span>${k[0]}</span><strong class="${i===3&&lw.length?'neg':''}">${esc(k[1])}</strong><small>${esc(k[2])}</small></div>`).join('');
   const V=L.filter(a=>!q||String(a.nombre).toLowerCase().includes(q));
-  $('#at').innerHTML=V.length?`<thead><tr><th>Accesorio</th><th class="n">Hay</th><th class="n">Costo c/u</th><th class="n">Precio c/u</th><th class="n">Vendidos</th><th></th></tr></thead><tbody>${V.map(a=>`<tr><td><b>${esc(a.nombre)}</b>${low(a)?` <span class="tag camb">${a.hay>0?'quedan pocos':'se acabó'}</span>`:''}</td><td class="n"><b>${esc(a.hay)}</b></td><td class="n">${a.cu?esc($$(a.cu)):'—'}</td><td class="n">${num(a.precio)?esc($$(num(a.precio))):'<span class="note">sin precio</span>'}</td><td class="n">${a.v}${a.vt?`<br><small class="note">${esc($$(a.vt))}</small>`:''}</td><td class="n"><button class="s p" data-as="${esc(a.id)}"${a.hay>0?'':' disabled'}>Vender</button> <button class="s" data-ae="${esc(a.id)}">+ Entró</button> <button class="s" data-av="${esc(a.id)}">Ver</button></td></tr>`).join('')}</tbody>`:`<tbody><tr><td class="empty">${q?'No hay accesorios con ese nombre.':'Agrega tu primer accesorio, por ejemplo tus cargadores.'}</td></tr></tbody>`}
+  $('#at').innerHTML=V.length?`<thead><tr><th>Accesorio</th><th class="n">Hay</th><th class="n">Costo c/u</th><th class="n">Precio c/u</th><th class="n">Vendidos</th><th></th></tr></thead><tbody>${V.map(a=>`<tr><td><b>${esc(a.nombre)}</b>${low(a)?` <span class="tag camb">${a.hay>0?'quedan pocos':'se acabó'}</span>`:''}</td><td class="n"><b>${esc(a.hay)}</b></td><td class="n">${a.cu?esc($$(a.cu)):'—'}</td><td class="n">${num(a.precio)?esc($$(num(a.precio))):'<span class="note">sin precio</span>'}</td><td class="n">${a.v}${a.vt?`<br><small class="note">${esc($$(a.vt))} · gana ${esc($$(a.g))}</small>`:''}</td><td class="n"><button class="s p" data-as="${esc(a.id)}"${a.hay>0?'':' disabled'}>Vender</button> <button class="s" data-ae="${esc(a.id)}">+ Entró</button> <button class="s" data-av="${esc(a.id)}">Ver</button></td></tr>`).join('')}</tbody>`:`<tbody><tr><td class="empty">${q?'No hay accesorios con ese nombre.':'Agrega tu primer accesorio, por ejemplo tus cargadores.'}</td></tr></tbody>`}
 
 function rGastos(){
   const f=PER('g');let L=G.filter(g=>f(g.fecha)).sort((a,b)=>b.fecha.localeCompare(a.fecha));
   const t=L.reduce((a,g)=>a+num(g.monto),0);const by={};L.forEach(g=>by[g.cat]=(by[g.cat]||0)+num(g.monto));
   const cats=Object.entries(by).sort((a,b)=>b[1]-a[1]);
   $('#gcat').innerHTML=cats.length?`<div class="chart"><div class="legend">Total ${esc($$(t))}</div>${cats.map(([c,v])=>`<div class="row" style="grid-template-columns:minmax(0,11em) minmax(0,1fr) 6em"><span>${esc(c)}</span><div class="bars"><div class="b2" style="width:${v/cats[0][1]*100}%"></div></div><span class="n" style="text-align:right">${esc($$(v))}</span></div>`).join('')}</div>`:'';
-  $('#gt').innerHTML=L.length?`<thead><tr><th>Fecha</th><th>Categoría</th><th>Descripción</th><th class="n">Monto</th><th></th></tr></thead><tbody>${L.map(g=>`<tr><td class="dt">${esc(fd(g.fecha))}</td><td>${esc(g.cat)}</td><td>${esc(g.desc)}</td><td class="n">${esc($$(num(g.monto)))}</td><td>${g.acc?'<a class="note" href="#accesorios">En Accesorios</a>':`<button class="s" data-eg="${esc(g.id)}">Editar</button>`}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="empty">Sin gastos en este período.</td></tr></tbody>';
+  $('#gt').innerHTML=L.length?`<thead><tr><th>Fecha</th><th>Categoría</th><th>Descripción</th><th class="n">Monto</th><th></th></tr></thead><tbody>${L.map(g=>`<tr><td class="dt">${esc(fd(g.fecha))}</td><td>${esc(g.cat)}</td><td>${esc(g.desc)}</td><td class="n">${esc($$(num(g.monto)))}</td><td><button class="s" data-eg="${esc(g.id)}">Editar</button></td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="empty">Sin gastos en este período.</td></tr></tbody>';
 }
 
 function rCompras(){
@@ -517,18 +533,18 @@ function rCompras(){
 function rFin(){
   const y=$('#fy').value||today().slice(0,4);const ms=[];for(let i=1;i<=12;i++)ms.push(y+'-'+String(i).padStart(2,'0'));
   const S=ms.map(monthStats);const tot=k=>S.reduce((a,s)=>a+s[k],0);
-  const rows=[['Equipos vendidos','n',0],['Ventas','ventas',1],['(-) Comisiones/descuentos','com',1],['(-) Costo de lo vendido','cv',1],['Utilidad bruta','bruta',1,1],['(+) Venta de accesorios','acc',1],['(-) Gastos operativos','gs',1],['Utilidad neta','neta',1,1],['Compras de inventario','compras',1]];
+  const rows=[['Equipos vendidos','n',0],['Ventas','ventas',1],['(-) Comisiones/descuentos','com',1],['(-) Costo de lo vendido','cv',1],['Utilidad bruta','bruta',1,1],['(+) Ganancia de accesorios','acc',1],['(-) Gastos operativos','gs',1],['Utilidad neta','neta',1,1],['Compras de inventario','compras',1]];
   $('#ft').innerHTML=`<thead><tr><th></th>${ms.map(m=>`<th class="n">${esc(mlab(m).slice(0,3))}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>${rows.map(([l,k,mon,t])=>`<tr class="${t?'t':''}"><td>${l}</td>${S.map(s=>`<td class="n ${k==='neta'&&s[k]<0?'neg':''}">${s[k]?esc(mon?$0(s[k]):s[k]):'·'}</td>`).join('')}<td class="n">${esc(mon?$0(tot(k)):tot(k))}</td></tr>`).join('')}</tbody>`;
   const stock=P.filter(p=>p.estado!=='vendido');const inv=stock.reduce((a,p)=>a+cost(p),0);
   const allS=sold();const uB=allS.reduce((a,p)=>a+util(p),0),gT=G.reduce((a,g)=>a+num(g.monto),0);
-  const comprado=P.reduce((a,p)=>a+cost(p),0),aT=accV(()=>true);
-  $('#bal').innerHTML=[['Capital en inventario',$0(inv),`${stock.length} equipos al costo`],['Total invertido en equipos',$0(comprado),'histórico'],['Utilidad neta acumulada',$0(uB+aT-gT),`bruta ${$0(uB)}${aT?` + accesorios ${$0(aT)}`:''} − gastos ${$0(gT)}`],['Retorno sobre lo invertido',comprado?Math.round((uB+aT-gT)/comprado*100)+'%':'—','utilidad neta ÷ compras']].map(k=>`<div class="k"><span>${k[0]}</span><strong>${esc(k[1])}</strong><small>${esc(k[2])}</small></div>`).join('');
-  rInd(y,inv,stock.length);
+  const comprado=P.reduce((a,p)=>a+cost(p),0),aT=accG(()=>true),aI=accVal(),aC=accC(()=>true);
+  $('#bal').innerHTML=[['Capital en inventario',$0(inv+aI),`${stock.length} equipos al costo${aI?` ${$0(inv)} + accesorios ${$0(aI)}`:''}`],['Total invertido en compras',$0(comprado+aC),aC?`equipos ${$0(comprado)} + accesorios ${$0(aC)}`:'histórico'],['Utilidad neta acumulada',$0(uB+aT-gT),`bruta ${$0(uB)}${aT?` + accesorios ${$0(aT)}`:''} − gastos ${$0(gT)}`],['Retorno sobre lo invertido',comprado+aC?Math.round((uB+aT-gT)/(comprado+aC)*100)+'%':'—','utilidad neta ÷ compras']].map(k=>`<div class="k"><span>${k[0]}</span><strong>${esc(k[1])}</strong><small>${esc(k[2])}</small></div>`).join('');
+  rInd(y,inv+aI,stock.length);
 }
 
 function rInd(y,inv,nStock){
   const Y=sold().filter(p=>p.venta.fecha.startsWith(y)),GY=G.filter(g=>g.fecha.startsWith(y));
-  const ven=Y.reduce((a,p)=>a+num(p.venta.precio)-num(p.venta.com),0),br=Y.reduce((a,p)=>a+util(p),0),gs=GY.reduce((a,g)=>a+num(g.monto),0),ne=br-gs+accV(d=>d.startsWith(y)),n=Y.length;
+  const ven=Y.reduce((a,p)=>a+num(p.venta.precio)-num(p.venta.com),0),br=Y.reduce((a,p)=>a+util(p),0),gs=GY.reduce((a,g)=>a+num(g.monto),0),ne=br-gs+accG(d=>d.startsWith(y)),n=Y.length;
   const mAct=Math.max(1,new Set([...Y.map(p=>p.venta.fecha.slice(0,7)),...GY.map(g=>g.fecha.slice(0,7))]).size);
   const dd=n?Y.reduce((a,p)=>a+days(p.ingreso,p.venta.fecha),0)/n:0,perDay=n/(mAct*30);
   const gm=gs/mAct,mb=ven?br/ven:0,ub=n?br/n:0;
@@ -571,6 +587,7 @@ function ledger(){const f=CJ.fecha||'0000-00-00';const L=[];
   sold().filter(p=>p.venta.fecha>=f).forEach(p=>{const z=p.venta.plazo;L.push({fecha:p.venta.fecha,d:(z?'Prima · ':'Venta · ')+name(p)+(p.venta.pago?' · '+p.venta.pago:'')+(p.venta.cambio?' · + teléfono a cambio':''),m:z?num(z.prima)-num(p.venta.com):dinero(p)});if(z)(z.pagos||[]).filter(x=>x.fecha>=f).forEach(x=>L.push({fecha:x.fecha,d:'Cuota · '+name(p)+(p.venta.cliente?' · '+p.venta.cliente:'')+' · '+x.forma,m:num(x.monto)}))});
   P.filter(p=>p.ingreso&&p.ingreso>=f&&cost(p)&&p.origen!=='cambio').forEach(p=>L.push({fecha:p.ingreso,d:'Compra · '+name(p),m:-cost(p)}));
   G.filter(g=>g.fecha>=f).forEach(g=>L.push({fecha:g.fecha,d:'Gasto · '+g.cat+(g.desc?' · '+g.desc:''),m:-num(g.monto)}));
+  AM.filter(x=>x.tipo==='compra'&&x.fecha>=f&&num(x.total)).forEach(x=>L.push({fecha:x.fecha,d:`Compra · ${num(x.cant)} × ${accNom(x.acc)}`,m:-num(x.total)}));
   AM.filter(x=>x.tipo==='venta'&&x.fecha>=f&&num(x.total)).forEach(x=>L.push({fecha:x.fecha,d:`Accesorio · ${num(x.cant)} × ${accNom(x.acc)}${x.pago?' · '+x.pago:''}`,m:num(x.total)}));
   MV.filter(x=>x.tipo!=='conteo'&&x.fecha>=f).forEach(x=>L.push({fecha:x.fecha,d:(x.tipo==='entrada'?'Entrada':'Salida')+(x.desc?' · '+x.desc:''),m:x.tipo==='entrada'?num(x.monto):-num(x.monto),id:x.id}));
   L.sort((a,b)=>a.fecha.localeCompare(b.fecha)||b.m-a.m);let t=num(CJ.inicial);L.forEach(x=>{t+=x.m;x.s=t});return L}
@@ -596,13 +613,14 @@ let editId=null,sellId=null,gId=null;
 const fP=$('#fP'),fS=$('#fS'),fG=$('#fG');
 let maxNew=0;const nextItem=()=>String(Math.max(0,maxNew,...P.map(p=>parseInt(p.id)||0))+1);
 // Duplicar: copia todo menos IMEI, batería, notas y estado, que son de cada teléfono.
-const DUPK=['marca','modelo','cap','color','cond','prov','costo','extra','precio'];
-function dupP(src,fecha){openP();DUPK.forEach(k=>fP[k].value=src[k]??(k==='extra'?0:''));if(!num(src.precio))fP.precio.value='';fP.ingreso.value=fecha||today();$('#dupU').hidden=true;$('#dupN').hidden=false;$('#dupN').textContent=`Copiado de ${src.id?'#'+src.id+' · ':''}${name(src)}. Pon el IMEI y la batería de este.`;fP.bat.focus()}
+const DUPK=['categoria','marca','modelo','cap','color','cond','prov','costo','extra','precio'];
+const upCat=()=>{const c=fP.categoria.value;$('#dPt').textContent=(editId?'Editar ':'Agregar ')+(c==='Otro'?'equipo':c.toLowerCase());$('#imL').textContent=c==='Teléfono'?'IMEI / Serie':'Serie (o IMEI si tiene)'};fP.categoria.addEventListener('change',upCat);
+function dupP(src,fecha){openP();DUPK.forEach(k=>fP[k].value=k==='categoria'?catDe(src):src[k]??(k==='extra'?0:''));upCat();if(!num(src.precio))fP.precio.value='';fP.ingreso.value=fecha||today();$('#dupU').hidden=true;$('#dupN').hidden=false;$('#dupN').textContent=`Copiado de ${src.id?'#'+src.id+' · ':''}${name(src)}. Pon el IMEI y la batería de este.`;fP.bat.focus()}
 $('#dupU').onclick=()=>{const u=P.find(x=>x.id===$('#dupU').dataset.id);if(u){$('#dP').close('x');dupP(u)}};
 // Avisa si el IMEI ya está en otro teléfono sin vender (fácil que pase al duplicar).
 const chkImei=()=>{const v=fP.imei.value.trim(),x=v&&P.find(q=>q.id!==editId&&q.estado!=='vendido'&&String(q.imei||'').trim()===v);fP.imei.setCustomValidity(x?`Ese IMEI ya está en el ítem ${x.id} (${name(x)})`:'')};fP.imei.addEventListener('input',chkImei);
-function openP(p){editId=p?.id||null;fP.imei.setCustomValidity('');const ul=p?null:P.filter(x=>x.origen!=='cambio'&&parseInt(x.id)).sort((a,b)=>parseInt(b.id)-parseInt(a.id))[0];$('#dupU').hidden=!ul;$('#dupN').hidden=true;if(ul){$('#dupU').dataset.id=ul.id;$('#dupU').textContent=`Copiar el anterior: #${ul.id} · ${name(ul)}${ul.color?' · '+ul.color:''}`}$('#otroP').style.display=p?'none':'';$('#dPt').textContent=p?'Editar teléfono':'Agregar teléfono';fP.reset();
-  const d=p?{...p,item:p.id}:{ingreso:today(),estado:'disponible',extra:0,cond:'Seminuevo A',item:nextItem()};fP.item.readOnly=true;for(const el of fP.elements)if(el.name&&d[el.name]!=null)el.value=d[el.name];
+function openP(p){editId=p?.id||null;fP.imei.setCustomValidity('');const ul=p?null:P.filter(x=>x.origen!=='cambio'&&parseInt(x.id)).sort((a,b)=>parseInt(b.id)-parseInt(a.id))[0];$('#dupU').hidden=!ul;$('#dupN').hidden=true;if(ul){$('#dupU').dataset.id=ul.id;$('#dupU').textContent=`Copiar el anterior: #${ul.id} · ${name(ul)}${ul.color?' · '+ul.color:''}`}$('#otroP').style.display=p?'none':'';fP.reset();
+  const d=p?{...p,categoria:catDe(p),item:p.id}:{categoria:'Teléfono',ingreso:today(),estado:'disponible',extra:0,cond:'Seminuevo A',item:nextItem()};fP.item.readOnly=true;for(const el of fP.elements)if(el.name&&d[el.name]!=null)el.value=d[el.name];upCat();
   $('#delP').style.display=p?'':'none';$('#dP').showModal()}
 $('#addP').onclick=()=>openP();
 $('#dP').addEventListener('close',async()=>{const rv=$('#dP').returnValue;if(rv!=='ok'&&rv!=='otro')return;const f=Object.fromEntries(new FormData(fP));const old=P.find(x=>x.id===editId);
@@ -666,28 +684,30 @@ fC.addEventListener('input',upC);
 $('#dC').addEventListener('close',async()=>{if($('#dC').returnValue!=='ok')return;const p=P.find(x=>x.id===cobId);if(!p)return;const f=Object.fromEntries(new FormData(fC));
   await save('phones',{...p,venta:{...p.venta,cobro:'si',cobro_fecha:f.fecha,cobro_monto:num(f.monto),cobro_ref:f.ref}});toast('Pago confirmado')});
 
-let aId=null,amId=null,amIn=false;const fA=$('#fA'),fAM=$('#fAM');const ATX={compra:'Compra',inicial:'Ya los tenía',venta:'Venta',regalo:'Regalo',perdida:'Dañado o perdido'};
+let aId=null,amId=null,amIn=false;const fA=$('#fA'),fAM=$('#fAM');const ATX={compra:'Compra',inicial:'Ya en Gastos (costo $0)',venta:'Venta',regalo:'Regalo',perdida:'Dañado o perdido'};
 async function accDo(f,ok){try{if(!db)throw new Error('sin conexión');await f();toast(ok)}catch(e){toast('No se pudo guardar: '+e.message)}}
 const accMov=o=>db.doc('accmov/'+o.id).set({...o,accesorio:o.accesorio||accNom(o.acc)});
 function hist(){const H=AM.filter(x=>x.acc===aId).sort((a,b)=>b.fecha.localeCompare(a.fecha));$('#aHist').innerHTML=H.length?`<h2 style="font-size:16px;margin:18px 0 6px">Movimientos</h2><div style="max-height:220px;overflow:auto"><table><tbody>${H.map(x=>`<tr><td class="dt">${esc(fd(x.fecha))}</td><td>${esc(ATX[x.tipo]||x.tipo)}${x.nota?`<br><small class="note">${esc(x.nota)}</small>`:''}</td><td class="n">${['compra','inicial'].includes(x.tipo)?'+':'−'}${esc(num(x.cant))}</td><td class="n">${num(x.total)?esc($$(num(x.total))):''}</td><td class="n"><button type="button" class="s" data-ax="${esc(x.id)}">Borrar</button></td></tr>`).join('')}</tbody></table></div>`:''}
-function openA(a){aId=a?.id||null;fA.reset();$('#dAt').textContent=a?'Accesorio':'Agregar accesorio';$('#aNew').hidden=!!a;$('#aNew').style.display=a?'none':'';for(const k of['cant','total','fecha','tipo'])fA[k].disabled=!!a;fA.fecha.value=today();if(a)for(const k of['nombre','precio','minimo'])fA[k].value=a[k]??'';$('#delA').style.display=a?'':'none';$('#delA').dataset.c='';$('#delA').textContent='Eliminar';hist();$('#dA').returnValue='';$('#dA').showModal()}
+function openA(a){aId=a?.id||null;fA.reset();$('#dAt').textContent=a?'Accesorio':'Agregar accesorio';$('#aNew').hidden=!!a;$('#aNew').style.display=a?'none':'';for(const k of['cant','total','fecha','tipo'])fA[k].disabled=!!a;fA.fecha.value=today();upA();if(a)for(const k of['nombre','precio','minimo'])fA[k].value=a[k]??'';$('#delA').style.display=a?'':'none';$('#delA').dataset.c='';$('#delA').textContent='Eliminar';hist();$('#dA').returnValue='';$('#dA').showModal()}
+const upA=()=>{const i=fA.tipo.value==='inicial';$('#aTo').style.display=i?'none':'';fA.total.disabled=i||!!aId;$('#aIni').hidden=!i};fA.tipo.addEventListener('change',upA);
 $('#addA').onclick=()=>openA();$('#aq').addEventListener('input',rAcc);
-$('#dA').addEventListener('close',()=>{if($('#dA').returnValue!=='ok')return;const id=aId||uid(),o={id,nombre:fA.nombre.value.trim(),precio:fA.precio.value===''?'':num(fA.precio.value),minimo:fA.minimo.value===''?'':num(fA.minimo.value)},mv=aId?null:{id:uid(),fecha:fA.fecha.value,acc:id,accesorio:o.nombre,tipo:fA.tipo.value,cant:num(fA.cant.value),total:num(fA.total.value),pago:'',nota:''};
+$('#dA').addEventListener('close',()=>{if($('#dA').returnValue!=='ok')return;const id=aId||uid(),o={id,nombre:fA.nombre.value.trim(),precio:fA.precio.value===''?'':num(fA.precio.value),minimo:fA.minimo.value===''?'':num(fA.minimo.value)},mv=aId?null:{id:uid(),fecha:fA.fecha.value,acc:id,accesorio:o.nombre,tipo:fA.tipo.value,cant:num(fA.cant.value),total:fA.tipo.value==='compra'?num(fA.total.value):0,pago:'',nota:''};
   const ya=aId?null:AC.find(a=>String(a.nombre).trim().toLowerCase()===o.nombre.toLowerCase());if(ya){accDo(()=>accMov({...mv,acc:ya.id,accesorio:ya.nombre}),`Ya existía: se sumaron ${mv.cant} a ${ya.nombre}`);return}
   accDo(async()=>{await db.doc('accesorios/'+id).set(o);if(mv)await accMov(mv)},'Accesorio guardado')});
 $('#delA').onclick=()=>{if(!aId)return;const b=$('#delA');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent=AM.some(x=>x.acc===aId)?'¿Seguro? Borra también sus movimientos':'¿Seguro? Toca otra vez';return}const id=aId,ms=AM.filter(x=>x.acc===id);$('#dA').close('x');accDo(async()=>{for(const x of ms)await db.doc('accmov/'+x.id).delete();await db.doc('accesorios/'+id).delete()},'Eliminado')};
 $('#aHist').addEventListener('click',e=>{const b=e.target.closest('[data-ax]');if(!b)return;if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='¿Seguro?';return}const id=b.dataset.ax;b.disabled=true;accDo(async()=>{await db.doc('accmov/'+id).delete();AM=AM.filter(x=>x.id!==id);mixG();render();hist()},'Movimiento borrado')});
 // Costo c/u de la última entrada: al anotar «traje 7» solo se escribe la cantidad y el total se llena solo (se puede cambiar).
-const ultCu=id=>{const x=AM.filter(m=>m.acc===id&&['compra','inicial'].includes(m.tipo)&&num(m.total)&&num(m.cant)).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];return x?num(x.total)/num(x.cant):0};let amAuto=true;
+const ultCu=id=>{const x=AM.filter(m=>m.acc===id&&m.tipo==='compra'&&num(m.total)&&num(m.cant)).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];return x?num(x.total)/num(x.cant):0};let amAuto=true;
 fAM.total.addEventListener('input',()=>{amAuto=fAM.total.value===''});
 fAM.cant.addEventListener('input',()=>{const u=ultCu(amId),c=num(fAM.cant.value);if(amIn&&amAuto&&u)fAM.total.value=c?(Math.round(c*u*100)/100):''});
-function openAM(a,entra){if(!a)return;amId=a.id;amIn=entra;amAuto=true;fAM.reset();const st=accSt(a.id);$('#amT').textContent=(entra?'Entró: ':'Salió: ')+a.nombre;$('#amI').textContent=`Hay ${st.hay}${st.cu?` · costo ${$$(st.cu)} c/u`:''}`;fAM.tipo.innerHTML=(entra?[['compra','Compra nueva (se anota en Gastos)'],['inicial','Ya los tenía o ya está en Gastos']]:[['venta','Venta'],['regalo','Regalo con un teléfono'],['perdida','Dañado o perdido']]).map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('');fAM.cant.value=entra?'':1;fAM.cant.max=entra?'':st.hay;fAM.precio.value=num(a.precio)||'';fAM.fecha.value=today();upAM();$('#dAM').returnValue='';$('#dAM').showModal();fAM.cant.focus();fAM.cant.select()}
-function upAM(){const t=fAM.tipo.value,v=t==='venta',a=AC.find(x=>x.id===amId),st=accSt(amId),c=num(fAM.cant.value);const sh=(el,inp,on)=>{el.style.display=on?'':'none';inp.disabled=!on;inp.required=on};sh($('#amP'),fAM.precio,v);sh($('#amTo'),fAM.total,amIn);$('#amF').style.display=v?'':'none';
-  $('#amR').innerHTML=v&&c?`Total <b class="rose">${esc($$(c*num(fAM.precio.value)))}</b>${st.cu?` · ganancia ${esc($$(c*(num(fAM.precio.value)-st.cu)))}`:''} · quedan ${esc(st.hay-c)}`:amIn&&c&&num(fAM.total.value)?`Sale a <b class="rose">${esc($$(num(fAM.total.value)/c))}</b> c/u · quedan ${esc(st.hay+c)}${amAuto?'<br><span class="note">Mismo costo de la última vez. Si pagaste otro, cambia el total.</span>':''}`:c?`Quedan ${esc(amIn?st.hay+c:st.hay-c)}`:''}
+function openAM(a,entra){if(!a)return;amId=a.id;amIn=entra;amAuto=true;fAM.reset();const st=accSt(a.id);$('#amT').textContent=(entra?'Entró: ':'Salió: ')+a.nombre;$('#amI').textContent=`Hay ${st.hay}${st.cu?` · costo ${$$(st.cu)} c/u`:''}`;fAM.tipo.innerHTML=(entra?[['compra','Compra'],['inicial','Ya la anoté en Gastos (costo $0)']]:[['venta','Venta'],['regalo','Regalo con un teléfono'],['perdida','Dañado o perdido']]).map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('');fAM.cant.value=entra?'':1;fAM.cant.max=entra?'':st.hay;fAM.precio.value=num(a.precio)||'';fAM.fecha.value=today();upAM();$('#dAM').returnValue='';$('#dAM').showModal();fAM.cant.focus();fAM.cant.select()}
+function upAM(){const t=fAM.tipo.value,v=t==='venta',a=AC.find(x=>x.id===amId),st=accSt(amId),c=num(fAM.cant.value);const sh=(el,inp,on)=>{el.style.display=on?'':'none';inp.disabled=!on;inp.required=on};sh($('#amP'),fAM.precio,v);sh($('#amTo'),fAM.total,amIn&&t!=='inicial');$('#amF').style.display=v?'':'none';
+  $('#amR').innerHTML=v&&c?`Total <b class="rose">${esc($$(c*num(fAM.precio.value)))}</b>${st.cu?` · ganancia ${esc($$(c*(num(fAM.precio.value)-st.cu)))}`:''} · quedan ${esc(st.hay-c)}`:amIn&&t!=='inicial'&&c&&num(fAM.total.value)?`Sale a <b class="rose">${esc($$(num(fAM.total.value)/c))}</b> c/u · quedan ${esc(st.hay+c)}${amAuto?'<br><span class="note">Mismo costo de la última vez. Si pagaste otro, cambia el total.</span>':''}`:c?`Quedan ${esc(amIn?st.hay+c:st.hay-c)}`:''}
 fAM.addEventListener('input',upAM);fAM.addEventListener('change',upAM);
-$('#dAM').addEventListener('close',()=>{if($('#dAM').returnValue!=='ok')return;const t=fAM.tipo.value,c=num(fAM.cant.value);const o={id:uid(),fecha:fAM.fecha.value,acc:amId,tipo:t,cant:c,total:t==='venta'?Math.round(c*num(fAM.precio.value)*100)/100:amIn?num(fAM.total.value):0,pago:t==='venta'?fAM.pago.value:'',nota:fAM.nota.value.trim()};accDo(()=>accMov(o),t==='venta'?'Venta guardada':'Guardado')});
+$('#dAM').addEventListener('close',()=>{if($('#dAM').returnValue!=='ok')return;const t=fAM.tipo.value,c=num(fAM.cant.value);const o={id:uid(),fecha:fAM.fecha.value,acc:amId,tipo:t,cant:c,total:t==='venta'?Math.round(c*num(fAM.precio.value)*100)/100:t==='compra'?num(fAM.total.value):0,pago:t==='venta'?fAM.pago.value:'',nota:fAM.nota.value.trim()};accDo(()=>accMov(o),t==='venta'?'Venta guardada':'Guardado')});
 $('#csvA').onclick=()=>copy(csv([['Accesorio','Hay','Costo c/u','Precio c/u','Vendidos','Total vendido'],...AC.map(a=>{const s=accSt(a.id);return[a.nombre,s.hay,s.cu.toFixed(2),a.precio,s.v,s.vt.toFixed(2)]})]));
-function openG(g){gId=g?.id||null;fG.reset();const d=g||{fecha:today()};for(const el of fG.elements)if(el.name&&d[el.name]!=null)el.value=d[el.name];$('#delG').style.display=g?'':'none';$('#dG').showModal()}
+const upG=()=>{$('#gAcc').hidden=fG.cat.value!=='Accesorios'};fG.cat.addEventListener('change',upG);
+function openG(g){gId=g?.id||null;fG.reset();const d=g||{fecha:today()};for(const el of fG.elements)if(el.name&&d[el.name]!=null)el.value=d[el.name];$('#delG').style.display=g?'':'none';upG();$('#dG').showModal()}
 $('#addG').onclick=()=>openG();
 $('#dG').addEventListener('close',async()=>{if($('#dG').returnValue!=='ok')return;const f=Object.fromEntries(new FormData(fG));await save('gastos',{...f,id:gId||uid(),monto:num(f.monto)});toast('Gasto guardado')});
 $('#delG').onclick=async()=>{if(!gId)return;if($('#delG').dataset.c!=='1'){$('#delG').dataset.c='1';$('#delG').textContent='¿Seguro? Toca otra vez';return}$('#delG').dataset.c='';$('#delG').textContent='Eliminar';$('#dG').close();await del('gastos',gId);toast('Eliminado')};
@@ -716,13 +736,13 @@ document.body.addEventListener('click',async e=>{const b=e.target.closest('butto
   if(b.dataset.undo){const p=P.find(x=>x.id===b.dataset.undo);const ci=p?.venta?.cambio?.item,tp=ci&&P.find(x=>x.id===ci);if(tp&&tp.estado==='vendido'){toast('El teléfono recibido (#'+ci+') ya se vendió: anula esa venta primero');return}if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent=p?.venta?.plazo?'¿Anular? Se borran sus pagos':'¿Anular?';return}const o={...p,estado:'disponible'};delete o.venta;await save('phones',o);if(tp)await del('phones',ci);toast('Venta anulada; el equipo volvió al inventario'+(tp?' y se quitó el teléfono recibido':''))}});
 
 ['rp','r1','r2'].forEach(i=>$('#'+i).addEventListener('change',()=>rResumen(today().slice(0,7))));
-['#q','#fe'].forEach(s=>$(s).addEventListener('input',rInv));
+['#q','#fe','#fc'].forEach(s=>$(s).addEventListener('input',rInv));
 ['vm','vd','vh','gm','gd','gh'].forEach(i=>$('#'+i).addEventListener('change',()=>{const k=i[0];const rg=$('#'+k+'m').value==='range';$('#'+k+'d').hidden=$('#'+k+'h').hidden=!rg;k==='v'?rVentas():rGastos()}));$('#fy').addEventListener('change',rFin);$('#bud').addEventListener('input',rCompras);try{const m=localStorage.getItem('csv_mgn_usd');if(m!=null)$('#mgn').value=m}catch(e){}$('#mgn').addEventListener('input',rCompras);$('#envc').addEventListener('input',rCompras);
 
 /* ---------- CSV copy ---------- */
 const csv=rows=>rows.map(r=>r.map(v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\n');
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copiado: pégalo en Excel o Sheets')}catch(e){toast('No se pudo copiar')}}
-$('#csvI').onclick=()=>copy(csv([['Marca','Modelo','Capacidad','Color','Condición','Batería','IMEI','Proveedor','Ingreso','Costo','Extra','Precio','Estado','Fecha venta','Precio vendido','Cliente','Utilidad','Comentario'],...P.map(p=>[p.marca,p.modelo,p.cap,p.color,p.cond,p.bat,p.imei,p.prov,p.ingreso,p.costo,p.extra,p.precio,p.estado,p.venta?.fecha,p.venta?.precio,p.venta?.cliente,p.venta?util(p).toFixed(2):'',p.comentario])]));
+$('#csvI').onclick=()=>copy(csv([['Categoría','Marca','Modelo','Capacidad','Color','Condición','Batería','IMEI','Proveedor','Ingreso','Costo','Extra','Precio','Estado','Fecha venta','Precio vendido','Cliente','Utilidad','Comentario'],...P.map(p=>[catDe(p),p.marca,p.modelo,p.cap,p.color,p.cond,p.bat,p.imei,p.prov,p.ingreso,p.costo,p.extra,p.precio,p.estado,p.venta?.fecha,p.venta?.precio,p.venta?.cliente,p.venta?util(p).toFixed(2):'',p.comentario])]));
 $('#csvV').onclick=()=>copy(csv([['Fecha','Equipo','Cliente','Pago','Precio','Costo','Comisión','Utilidad'],...sold().map(p=>[p.venta.fecha,name(p),p.venta.cliente,p.venta.pago,p.venta.precio,cost(p).toFixed(2),p.venta.com,util(p).toFixed(2)])]));
 $('#csvG').onclick=()=>copy(csv([['Fecha','Categoría','Descripción','Monto'],...G.map(g=>[g.fecha,g.cat,g.desc,g.monto])]));
 $('#csvF').onclick=()=>{const y=$('#fy').value;const r=[['Mes','Equipos','Ventas','Comisiones','Costo vendido','Utilidad bruta','Gastos','Utilidad neta','Compras']];for(let i=1;i<=12;i++){const m=y+'-'+String(i).padStart(2,'0');const s=monthStats(m);r.push([mlab(m),s.n,s.ventas,s.com,s.cv.toFixed(2),s.bruta.toFixed(2),s.gs,s.neta.toFixed(2),s.compras.toFixed(2)])}copy(csv(r))};
@@ -766,7 +786,7 @@ const creds=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(
 const setCreds=c=>{try{c?localStorage.setItem(KEY,JSON.stringify(c)):localStorage.removeItem(KEY)}catch(e){}};
 function showLogin(m){$('#login').hidden=false;$('#le').textContent=m||''}
 async function call(fn,args){const c=creds()||{};const r=await fetch(API,{method:'POST',body:JSON.stringify({u:c.u,p:c.p,fn,args:args||[]}),credentials:'omit',redirect:'follow'});const d=await r.json();if(!d.ok&&d.err==='auth'){setCreds(null);showLogin('Entra con tu usuario.');throw new Error('auth')}if(!d.ok)throw new Error(d.err||'Error');return d.r}
-let S=null,LS=[],rT=null;const FINK=['costo','extra','prov','notas','comentario','origen','deItem','valorCambio'],VK=['fecha','precio','cliente','pago','com','nota','cobro','cobro_fecha','cobro_monto','cobro_ref','efectivo','transf','dinero','acordado','cambio','plazo'],VJ=['cambio','plazo'];
+let S=null,LS=[],rT=null;const FINK=['categoria','costo','extra','prov','notas','comentario','origen','deItem','valorCambio'],VK=['fecha','precio','cliente','pago','com','nota','cobro','cobro_fecha','cobro_monto','cobro_ref','efectivo','transf','dinero','acordado','cambio','plazo'],VJ=['cambio','plazo'];
 const toPub=t=>{const o={};PUB.forEach(k=>{if(t[k]!==''&&t[k]!=null)o[k]=t[k]});o.id=String(t.id);return o};
 const toFin=t=>{const o={id:String(t.id)};FINK.forEach(k=>{if(t[k]!==''&&t[k]!=null)o[k]=t[k]});if(t.venta_fecha){o.venta={};VK.forEach(k=>{let v=t['venta_'+k];if(v!==''&&v!=null){if(VJ.includes(k)&&typeof v==='string')try{v=JSON.parse(v)}catch(e){return}o.venta[k]=v}});o.venta.fecha=String(o.venta.fecha)}return o};
 const snap=a=>({docs:a.map(x=>({id:String(x.id),data:()=>x}))});
